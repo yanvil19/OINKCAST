@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+ * Oinkcast design tokens. STYLES.md section 6 is the source of truth: change it there first.
+ * Only these colors exist, so components can't use random hex values or Tailwind's own palette.
+ */
+@theme {
+  /* Remove Tailwind's built-in colors, so only Oinkcast colors exist */
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* Pastel palette */
+  --color-grape: #a888b5;
+  --color-bubblegum: #efb6c8;
+  --color-fog: #b3c8cf;
+  --color-mint: #d0e8c5;
+  --color-peach: #fddbbb;
+  --color-blush: #ffe3e3;
+  --color-sky: #a2d2df;
+  --color-lavender: #e5d9f2;
+  --color-rose: #ffc6c6;
+  --color-latte: #f3d7ca;
+  --color-seafoam: #bed7dc;
+  --color-lemon: #f1ef99;
+
+  /* Support colors */
+  --color-ink: #2e2440;
+  --color-ink-soft: #5b4a6e;
+  --color-cream: #fff9f5;
+
+  /* Fonts (loaded in main.tsx) */
+  --font-pixel: "Pixelify Sans", monospace;
+  --font-body: "Nunito", sans-serif;
+
+  /* Pixel shadows */
+  --shadow-pixel: 4px 4px 0 #2e2440;
+  --shadow-pixel-sm: 2px 2px 0 #2e2440;
+}
+
+@layer base {
+  /* STYLES.md section 2 and 4: Cream page, Ink text, readable body font. */
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  /* STYLES.md section 4: headings use the pixel font. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-pixel);
+  }
+
+  /*
+   * STYLES.md section 7: keyboard focus is a 3px Ink outline with a gap.
+   * Not Grape: it doesn't have enough contrast on Cream, Blush or Lavender.
+   */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

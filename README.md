@@ -10,9 +10,9 @@ exchanged, and they have no real-world value.
 ## Status
 
 - **Backend (Django):** V1 is built and tested.
-- **Frontend (React):** the project is set up (Vite, TypeScript, Tailwind, React Router,
-  TanStack Query, Vitest, ESLint, Prettier). The pages in `frontend/src/` are not written
-  yet, so `npm run dev` doesn't show anything yet.
+- **Frontend (React):** the skeleton runs: the pixel theme (colors and fonts from
+  `STYLES.md`), the page layout with the coins footer, and the not-found and error pages.
+  The real pages (login, piggy bank, rooms, predictions...) are not written yet.
 
 ## Backend
 

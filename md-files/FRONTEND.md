@@ -51,7 +51,10 @@ frontend/
 │   ├── hooks/
 │   ├── styles/
 │   │   └── index.css       # Tailwind v4 import + @theme tokens (no tailwind.config.js)
-│   ├── App.tsx
+│   ├── test/
+│   │   └── setup.ts        # Vitest setup (jest-dom matchers, cleanup between tests)
+│   ├── App.tsx             # providers: TanStack Query cache + router
+│   ├── routes.tsx          # every route from section 3 (tests load it into a memory router)
 │   └── main.tsx
 ├── index.html
 ├── vite.config.ts
