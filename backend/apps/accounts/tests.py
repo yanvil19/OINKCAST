@@ -441,10 +441,13 @@ EMAIL_TEMPLATES = [
     "mfa/email/recovery_codes_generated",
 ]
 GAMBLING_WORDS = ("bet", "betting", "wager", "gamble", "gambling", "jackpot", "odds", "payout", "winnings")
+# STYLES.md section 13: no emojis and no em dashes in any text players see.
+EMOJI_PATTERN = re.compile("[\U0001f000-\U0001faff☀-➿⬀-⯿]")
+EM_DASH = "—"
 
 
-@pytest.mark.parametrize("template_prefix", EMAIL_TEMPLATES)
-def test_every_email_has_oinkcast_html_and_plain_text(template_prefix: str, rf) -> None:
+def render_sample_email(template_prefix: str, rf: RequestFactory):
+    """Render one allauth email with sample values for every placeholder our templates use."""
     sample_context = {
         **email_links(),
         "activate_url": "http://localhost:5173/verify-email/sample-key",
@@ -457,14 +460,27 @@ def test_every_email_has_oinkcast_html_and_plain_text(template_prefix: str, rf) 
         "timestamp": clock.now(),
     }
     with context.request_context(rf.get("/")):
-        message = get_account_adapter().render_mail(template_prefix, "pig@example.com", sample_context)
+        return get_account_adapter().render_mail(template_prefix, "pig@example.com", sample_context)
+
+
+@pytest.mark.parametrize("template_prefix", EMAIL_TEMPLATES)
+def test_every_email_has_oinkcast_html_and_plain_text(template_prefix: str, rf) -> None:
+    message = render_sample_email(template_prefix, rf)
 
     html_body = message.alternatives[0][0]
     assert message.subject.startswith("Oinkcast: ")
     assert "free game points with no real-world value" in message.body
     assert "free game points with no real-world value" in html_body
-    assert "/email/piggy-logo.png" in html_body
     assert "{{" not in message.body + html_body
     all_text = f"{message.subject} {message.body} {html_body}".lower()
     for word in GAMBLING_WORDS:
         assert not re.search(rf"{word}", all_text), word
+
+
+@pytest.mark.parametrize("template_prefix", EMAIL_TEMPLATES)
+def test_emails_have_no_emojis_or_em_dashes(template_prefix: str, rf) -> None:
+    message = render_sample_email(template_prefix, rf)
+
+    all_text = f"{message.subject} {message.body} {message.alternatives[0][0]}"
+    assert not EMOJI_PATTERN.search(all_text)
+    assert EM_DASH not in all_text

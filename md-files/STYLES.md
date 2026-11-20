@@ -384,19 +384,21 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
 
 ## 18. Email Templates 🟢 V1
 
-Emails keep the **original pastel look** for now. They don't follow the site's light and dark themes (many email apps ignore them anyway), so their colors are written inline:
+Emails use the site's monochrome look in its **light colors only** (`color-scheme: light only`): many email apps ignore dark-mode styles or invert colors on their own. Styles must be inline, so the hex values are written out:
 
-- Simple, light HTML that works in all email apps (inline styles, no web fonts required, a fallback font like Arial).
-- **Cream** `#FFF9F5` background, **White** card with an **Ink** `#2E2440` border, Ink text, **Ink Soft** `#5B4A6E` for small print.
-- Small pixel piggy logo at the top (PNG image), with alt text "Oinkcast".
-- One clear **Grape** `#A888B5` button with Ink text (e.g. "Verify my email", "Reset password"), plus the plain link below it.
+- Simple, light HTML that works in all email apps: table layout, inline styles, no web fonts required.
+- **Fonts:** Geist if the reader has it installed, otherwise the system font (`-apple-system`, `Segoe UI`, Helvetica, Arial). Outlook is forced to Arial. Mono text (the wordmark, codes, `© Oinkcast`) uses Geist Mono, otherwise Menlo or Consolas.
+- **Colors:** Surface `#FAFAFA` background, a Page `#FFFFFF` card with a 1px Line `#E9E9E9` border and 12px corners, Ink `#0A0A0A` text, Ink Soft `#525252` for small print, Ink Faint `#737373` for the footer.
+- The **"Oinkcast" wordmark** as text above the card (like the site's header), not an image, so it shows even when the email app blocks images.
+- One clear **Ink button** (`#0A0A0A` with white text, pill shaped), e.g. "Verify my email", "Reset password", plus the plain link below it.
+- Codes (the login code) sit in a Surface box with a Line border, in large mono text.
 - Short, friendly copy in Oinkcast's voice, for example:
   - Verify: *"Oink! Tap below to verify your email and start predicting."*
   - Reset: *"Forgot your password? No worries. This link works for 1 hour."*
   - Password changed: *"Your password was just changed. If this wasn't you, reset it right away."*
 - Every email has a **plain-text version**.
 - Footer: *"Oinkcast coins are free game points with no real-world value."* and `© Oinkcast`.
-- Never use gambling words, emojis or em dashes in emails (see section 13 and PROJECT-PROTECTION.md).
+- Never use gambling words, emojis or em dashes in emails (see section 13 and PROJECT-PROTECTION.md). `backend/apps/accounts/tests.py` checks every email template for all three.
 
 ## 19. Later ⚪
 

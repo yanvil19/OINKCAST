@@ -48,8 +48,6 @@ def email_links() -> dict[str, str]:
     """Links every Oinkcast email template can use (templates/account/email/)."""
     return {
         "frontend_url": settings.FRONTEND_URL,
-        # Served by the frontend (frontend/public/email/), so it's on the same domain as the links.
-        "logo_url": f"{settings.FRONTEND_URL}/email/piggy-logo.png",
         "forgot_password_url": f"{settings.FRONTEND_URL}/forgot-password",
         "support_email": settings.SUPPORT_EMAIL,
     }

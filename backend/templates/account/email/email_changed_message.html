@@ -1,5 +1,5 @@
 {% extends "account/email/base_notification_email.html" %}
 {% block heading %}Your email was changed{% endblock %}
 {% block notification_message %}Your Oinkcast email was just changed from {{ from_email }} to {{ to_email }}. This address won't get Oinkcast emails anymore.{% endblock %}
-{% block if_not_you %}If this wasn't you, email us right away at <a href="mailto:{{ support_email }}" style="color:#2E2440;">{{ support_email }}</a> so we can lock your account.{% endblock %}
+{% block if_not_you %}If this wasn't you, email us right away at <a href="mailto:{{ support_email }}" style="color:#0A0A0A;text-decoration:underline;">{{ support_email }}</a> so we can lock your account.{% endblock %}
 {% block notification_button %}{% endblock %}
