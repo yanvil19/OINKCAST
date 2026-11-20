@@ -32,7 +32,7 @@ frontend/
 ├── src/
 │   ├── api/                # client.ts (cookies, CSRF, errors) + one file per area: auth, me, siteConfig...
 │   ├── realtime/           # WebSocket connection + auto-reconnect
-│   ├── components/         # shared UI: Button, Card, Modal, Loader, PixelArt, PiggyFace
+│   ├── components/         # shared UI: Button, Card, Checkbox, Modal, Loader, PixelArt, PiggyFace
 │   ├── features/
 │   │   ├── auth/           # login, sign-up, verify email, forgot/reset password, 2FA step
 │   │   ├── onboarding/     # welcome step: username, age, Terms
@@ -118,7 +118,7 @@ The details are in STYLES.md.
 - Buttons for Google and Discord (only the ones `/api/config` lists in `login_providers`), and the email form.
 - Uses django-allauth headless API with session cookies (`credentials: "include"` on every request).
 - Every request goes through `src/api/client.ts`. It sends the CSRF token from the `csrftoken` cookie (asking `/api/config` for one first if the browser has none) and turns every failure into an `ApiError` with a stable `code`.
-- After login, each account type goes to its own landing page: players to `/`, Oinkcast Admins and the Super Admin to the admin dashboard `/admin` (the logo still takes them to the player home). Someone already logged in who opens `/login` goes to their landing page the same way.
+- After login, each account type goes to its own landing page: players to `/`, Oinkcast Admins and the Super Admin to the admin dashboard `/admin` (the logo still takes them to the player home). A new account goes to the welcome step `/welcome` first. Someone already logged in who opens `/login` or `/signup` goes to their landing page the same way.
 - Protected pages redirect visitors to `/login`.
 - Google and Discord logins start with a form post to allauth and always come back to `/login` (the `callback_url`): logged in, the page goes home; with `?error=<code>`, it shows a message.
 - Login messages:
@@ -133,18 +133,24 @@ The details are in STYLES.md.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
 
 ### Welcome Step 🟢 V1
-- Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint after the user stops typing.
+- Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint (the server's message, e.g. *"That name is free!"*) once the user stops typing for 400ms. The server checks the name again when the form is sent.
 - Checkbox: *"I'm at least {minimum_age} years old"* (minimum age comes from `/api/config`).
 - Checkbox: *"I agree to the Terms of Service and Community Rules"* (links open in a new tab).
-- Button: *"Let's go!"*. On success, show the welcome coins bouncing into the piggy.
-- When only the Terms changed, the page shows just the Terms checkbox.
+- Button: *"Let's go!"*. On success, show the welcome coins bouncing into the piggy (*"You got 100 welcome coins!"*), with a "Continue" button to the landing page.
+- When only the Terms changed, the page shows just the Terms checkbox, then goes straight to the landing page (no coins the second time).
+- Visitors who aren't logged in are sent to `/login`, and players who are done are sent to their landing page.
 
 ## 6. Account Emails (Brevo) 🟢 V1
 
 The emails are sent by the backend through Brevo. The frontend provides the pages the email links open.
 
-- **Sign up (email):** after signing up, show *"Check your inbox! We sent a link to verify your email."* with a "Resend email" button (with a cooldown).
-- **Verify email page:** reads the key from the link, confirms it, then shows success or "This link expired" with a resend option.
+- **Sign up (email):** email and password (at least 8 characters, not only numbers; the server's message shows when a rule fails). After signing up, show *"Check your inbox! We sent a link to verify your email."* with a "Resend email" button.
+  - allauth can only resend codes, not links. "Resend email" logs in again with the email and password the player just typed: logging in with an unverified email makes allauth send a new link.
+  - allauth sends at most one link every 3 minutes, so the button counts down from 3:00 after each email (*"Resend email in 2:59"*).
+  - An email that already has an account gets the same "Check your inbox!" (allauth emails the owner instead), and its resend says a new link was sent too, so the page never tells who has an account.
+  - If the email was verified in the meantime, the resend just logs the player in.
+  - While registration is closed, the page shows *"Oinkcast isn't taking new players right now. Check back soon."* instead of the form.
+- **Verify email page:** reads the key from the link and confirms it once, then shows *"Your email is verified!"* with a "Log in" button (confirming doesn't log anyone in). An old, used or made-up key shows *"This link expired"* with a "Log in" button: logging in with an unverified email sends a new link.
 - **Forgot password:** enter email → always show the same message: *"If an account exists for this email, we sent a reset link."* (never say whether the email exists).
 - **Reset password page:** new password + confirm, then log in.
 - **Account settings:**

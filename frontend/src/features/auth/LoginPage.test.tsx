@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fakeApi, NOT_LOGGED_IN_ANSWER, type FakeAnswer } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe, sampleSiteConfig } from "../../test/sampleData";
+import { sampleMe, sampleNewPlayer, sampleSiteConfig } from "../../test/sampleData";
 
 const LOGIN_REQUEST = "POST /_allauth/browser/v1/auth/login";
 
@@ -73,6 +73,22 @@ describe("LoginPage", () => {
     await logInWithEmail(user);
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/admin"));
+  });
+
+  it("sends a new player to the welcome step after their first login", async () => {
+    let isLoggedIn = false;
+    fakeApi({
+      "GET /api/me": () => (isLoggedIn ? { status: 200, body: sampleNewPlayer() } : NOT_LOGGED_IN_ANSWER),
+      [LOGIN_REQUEST]: () => {
+        isLoggedIn = true;
+        return LOGGED_IN_ANSWER;
+      },
+    });
+    const { user, router } = renderApp("/login");
+
+    await logInWithEmail(user);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/welcome"));
   });
 
   it("shows a friendly message when the email and password don't match", async () => {

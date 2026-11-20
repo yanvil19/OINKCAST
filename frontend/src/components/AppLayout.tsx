@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration } from "react-router";
 
+import { WelcomeStepGate } from "../features/onboarding/WelcomeStepGate";
 import { ThemePaintCursor } from "../features/theme/ThemePaintCursor";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -13,7 +14,9 @@ export function AppLayout() {
           of the page, not only the centered column (themePaint.ts). */}
       <main data-theme-paint-part="main" className="flex-1 bg-page">
         <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-16">
-          <Outlet />
+          <WelcomeStepGate>
+            <Outlet />
+          </WelcomeStepGate>
         </div>
       </main>
       <SiteFooter />

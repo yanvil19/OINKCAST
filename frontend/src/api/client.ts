@@ -47,6 +47,17 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * What to tell the player when a request fails: the server's own message (written for players,
+ * e.g. "This password is too common."), or a friendly fallback for anything else.
+ */
+export function describeApiError(error: Error): string {
+  if (error instanceof ApiError) {
+    return error.message;
+  }
+  return UNEXPECTED_ERROR_MESSAGE;
+}
+
 /** Send a request and return the JSON body. Any answer other than 2xx throws an `ApiError`. */
 export async function apiRequest<ResponseBody>(
   path: string,

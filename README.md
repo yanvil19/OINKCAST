@@ -12,10 +12,11 @@ exchanged, and they have no real-world value.
 - **Backend (Django):** V1 is built and tested.
 - **Frontend (React):** the theme from `STYLES.md` (monochrome colors with light and
   dark modes, Geist fonts), the page layout with the coins footer, the not-found and
-  error pages, the login page (email, plus Google and Discord when their keys are
-  set), and a welcome section for each landing page: visitors and players at `/`,
-  admins and the Super Admin at `/admin`. Sign-up, email verification, the 2FA step, the welcome step and the game pages
-  (piggy bank, rooms, predictions...) are not written yet.
+  error pages, the login and sign-up pages (email, plus Google and Discord when their
+  keys are set), email verification, the welcome step (username, age, Terms, welcome
+  coins), and a welcome section for each landing page: visitors and players at `/`,
+  admins and the Super Admin at `/admin`. The 2FA step, forgot and reset password, and
+  the game pages (piggy bank, rooms, predictions...) are not written yet.
 
 ## Backend
 
@@ -33,7 +34,8 @@ uvicorn config.asgi:application --reload    # http://localhost:8000
 
 - No Docker needed: with `DATABASE_URL` and `REDIS_URL` empty, Django uses SQLite and
   in-memory stand-ins for Redis (fine for one developer).
-- Emails print in the terminal until `BREVO_API_KEY` is set.
+- Emails print in the terminal until `BREVO_API_KEY` is set. They're quoted-printable: to
+  open a verification link, join the lines that end in `=` and turn `=3D` back into `=`.
 - Without `AI_API_KEY`, AI features act as unavailable: coin designs and public names wait
   for an admin to review them.
 - API docs (only with `DEBUG=true`): http://localhost:8000/api/docs

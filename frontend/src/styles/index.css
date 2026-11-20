@@ -37,6 +37,8 @@
   --color-seafoam: #bed7dc;
   --color-lemon: #f1ef99;
   --color-on-pastel: #0a0a0a;
+  /* Coin outlines (STYLES.md section 9). Not the interface's Ink: coins look the same in both themes. */
+  --color-coin-ink: #2e2440;
   --color-scrim: rgb(10 10 10 / 0.5);
 
   /* Fonts (bundled from npm and imported in main.tsx) */
@@ -47,6 +49,38 @@
   /* Soft shadows */
   --shadow-card: 0 8px 22px -14px rgb(10 10 10 / 0.25);
   --shadow-card-hover: 0 18px 36px -20px rgb(10 10 10 / 0.35);
+
+  /* Coins dropping into the piggy, and the piggy bouncing as each one lands (STYLES.md section 10) */
+  --animate-coin-drop: coin-drop 900ms ease-in both;
+  --animate-piggy-bounce: piggy-bounce 250ms ease-out 3;
+
+  @keyframes coin-drop {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    70% {
+      transform: translateY(96px);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(120px) scale(0.5);
+      opacity: 0;
+    }
+  }
+
+  @keyframes piggy-bounce {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
 }
 
 @layer base {

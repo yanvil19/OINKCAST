@@ -204,6 +204,8 @@ Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.co
   --color-seafoam: #bed7dc;
   --color-lemon: #f1ef99;
   --color-on-pastel: #0a0a0a;
+  /* Coin outlines (section 9). Not the interface's Ink: coins look the same in both themes. */
+  --color-coin-ink: #2e2440;
   --color-scrim: rgb(10 10 10 / 0.5);
 
   /* Fonts (bundled from npm and imported in main.tsx) */
@@ -214,6 +216,11 @@ Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.co
   /* Soft shadows */
   --shadow-card: 0 8px 22px -14px rgb(10 10 10 / 0.25);
   --shadow-card-hover: 0 18px 36px -20px rgb(10 10 10 / 0.35);
+
+  /* Coins dropping into the piggy, and the piggy bouncing as each one lands (section 10).
+     The @keyframes for both sit inside @theme in index.css. */
+  --animate-coin-drop: coin-drop 900ms ease-in both;
+  --animate-piggy-bounce: piggy-bounce 250ms ease-out 3;
 }
 
 @layer base {
@@ -247,9 +254,10 @@ The same file also sets the page background and text color, headings in Geist Pi
 
 | Component | Look |
 |---|---|
-| `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-full` |
+| `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-full`. `ButtonLink` is the same look for a link to another page (e.g. "Log in" after verifying an email) |
 | `Card` | Page background, Line border, `rounded-xl`, `shadow-card`, `p-4`/`p-6` |
 | `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text. An icon (envelope for email, padlock for password) and the label start inside the empty field like a placeholder (Ink Faint). When the field is focused (they turn Ink) or filled, they slide up together onto the top border, smaller, with a Page background that cuts the border line behind them. The typed text then uses the whole field |
+| `Checkbox` | The browser's checkbox in Ink (`accent-ink`), 20px, with its label on the right. The label is at least 44px tall to tap and can hold links (e.g. to the Terms) |
 | `Modal` | A Card centered on a Scrim overlay |
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, On Pastel text, `rounded-lg` |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
@@ -322,7 +330,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
 - Use **steps** (`steps(4)`) for sprite animations so they feel pixel-like.
 - Key moments:
   - Gift wiggle when ready
-  - Coins bouncing into the piggy on collect
+  - Coins bouncing into the piggy on collect. After the welcome step, three default coins drop one after another (250ms apart, 900ms each) behind the piggy's head and fade into it, and the piggy bounces as each one lands. With reduced motion only the piggy shows, standing still
   - Prediction bars sliding smoothly as picks come in
   - **Win:** pixel confetti and coins raining in the room's coin design
   - **Lose:** piggy sad face, gentle shake

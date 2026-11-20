@@ -1,11 +1,11 @@
 import { Navigate, useSearchParams } from "react-router";
 
-import type { Me } from "../../api/me";
 import { Card } from "../../components/Card";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
+import { landingPathFor } from "./landingPath";
 import { LoginForm } from "./LoginForm";
 import { describeProviderLoginError } from "./loginMessages";
 import { ProviderLoginButtons } from "./ProviderLoginButtons";
@@ -47,13 +47,4 @@ export function LoginPage() {
       </p>
     </section>
   );
-}
-
-/** Where each account type lands after logging in: admins on their dashboard, players at home. */
-function landingPathFor(me: Me): string {
-  // is_admin is also true for the Super Admin.
-  if (me.is_admin) {
-    return "/admin";
-  }
-  return "/";
 }

@@ -1,6 +1,7 @@
 /**
- * Logging in and out through django-allauth's headless API (FRONTEND.md section 5).
- * allauth's endpoints live under /_allauth/, not /api/ (BACKEND.md section 4).
+ * Signing up, verifying the email, and logging in and out through django-allauth's headless
+ * API (FRONTEND.md sections 5 and 6). allauth's endpoints live under /_allauth/, not /api/
+ * (BACKEND.md section 4).
  */
 import {
   API_URL,
@@ -18,12 +19,19 @@ const LOGIN_PAGE_PATH = "/login";
 const HTTP_OK = 200;
 // allauth answers 401 for "not logged in (yet)", listing the login step that's still missing.
 const HTTP_NOT_LOGGED_IN = 401;
+// allauth answers 403 to a sign-up while registration is closed in the system settings.
+const HTTP_FORBIDDEN = 403;
 // allauth answers 409 when this browser is already logged in.
 const HTTP_ALREADY_LOGGED_IN = 409;
 
 // Doesn't say "banned": the same answer could come from any switched-off account.
 const ACCOUNT_INACTIVE_MESSAGE =
   "This account can't log in right now. If you think that's a mistake, contact support.";
+
+// allauth's error code for a wrong email or password.
+const WRONG_EMAIL_OR_PASSWORD_CODE = "email_password_mismatch";
+
+export const SIGNUP_CLOSED_MESSAGE = "Oinkcast isn't taking new players right now. Check back soon.";
 
 /** What happens after the email and password are accepted. */
 export type LoginResult = "logged_in" | "needs_email_verification" | "needs_two_factor";
@@ -53,6 +61,82 @@ export async function logInWithPassword(email: string, password: string): Promis
     throw new ApiError("account_inactive", ACCOUNT_INACTIVE_MESSAGE, response.status);
   }
 
+  throw errorFromResponse(response);
+}
+
+/** What happens after a sign-up is accepted. */
+export type SignupResult = "logged_in" | "needs_email_verification";
+
+/**
+ * Make an account with email and password. Problems (a weak password, a bad email, sign-up
+ * closed) throw an `ApiError`.
+ *
+ * An email that already has an account gets the same "check your inbox" answer as a new one,
+ * so nobody can find out which emails have accounts (`ACCOUNT_PREVENT_ENUMERATION`). allauth
+ * emails the owner instead.
+ */
+export async function signUp(email: string, password: string): Promise<SignupResult> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/signup`, {
+    method: "POST",
+    body: { email, password },
+  });
+
+  if (response.status === HTTP_OK || response.status === HTTP_ALREADY_LOGGED_IN) {
+    return "logged_in";
+  }
+  if (response.status === HTTP_NOT_LOGGED_IN && findPendingLoginStep(response.body) === "verify_email") {
+    return "needs_email_verification";
+  }
+  if (response.status === HTTP_FORBIDDEN) {
+    throw new ApiError("signup_closed", SIGNUP_CLOSED_MESSAGE, response.status);
+  }
+  throw errorFromResponse(response);
+}
+
+/**
+ * Send a new verification link after signing up, for "Resend email".
+ *
+ * allauth can only resend codes, not links (`/auth/email/verify/resend` answers 409 for links).
+ * But logging in with an email that isn't verified yet makes it send a new link, so this logs
+ * in with the details the player just signed up with. allauth sends at most one link every
+ * 3 minutes. If the email was verified in the meantime, this simply logs the player in.
+ */
+export async function resendVerificationEmail(email: string, password: string): Promise<LoginResult> {
+  try {
+    return await logInWithPassword(email, password);
+  } catch (error) {
+    // The email already had an account with another password, so signing up didn't make one
+    // (allauth emailed the owner instead). Answer like a resend: sign-up never says which
+    // emails have accounts (ACCOUNT_PREVENT_ENUMERATION).
+    if (error instanceof ApiError && error.code === WRONG_EMAIL_OR_PASSWORD_CODE) {
+      return "needs_email_verification";
+    }
+    throw error;
+  }
+}
+
+/** After the email is confirmed: logged in (e.g. confirming a new email while logged in), or log in next. */
+export type VerifyEmailResult = "verified_and_logged_in" | "verified";
+
+/**
+ * Confirm an email address with the key from the link in the email. An expired, used or made-up
+ * key throws an `ApiError` with the code `invalid_or_expired_key`.
+ *
+ * Confirming never logs anyone in (`ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is off), so a new
+ * player logs in next.
+ */
+export async function verifyEmail(key: string): Promise<VerifyEmailResult> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/email/verify`, {
+    method: "POST",
+    body: { key },
+  });
+
+  if (response.status === HTTP_OK) {
+    return "verified_and_logged_in";
+  }
+  if (response.status === HTTP_NOT_LOGGED_IN) {
+    return "verified";
+  }
   throw errorFromResponse(response);
 }
 

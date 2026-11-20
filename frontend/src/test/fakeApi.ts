@@ -12,6 +12,8 @@ export type FakeAnswer = {
 export type SentRequest = {
   method: string;
   path: string;
+  /** The query string, e.g. `query.get("username")`. */
+  query: URLSearchParams;
   headers: Headers;
   body: unknown;
 };
@@ -84,6 +86,7 @@ function describeRequest(input: RequestInfo | URL, init: RequestInit | undefined
   return {
     method: init?.method ?? "GET",
     path: url.pathname,
+    query: url.searchParams,
     headers: new Headers(init?.headers),
     body,
   };

@@ -2,6 +2,9 @@ import type { RouteObject } from "react-router";
 
 import { AppLayout } from "./components/AppLayout";
 import { LoginPage } from "./features/auth/LoginPage";
+import { SignupPage } from "./features/auth/SignupPage";
+import { VerifyEmailPage } from "./features/auth/VerifyEmailPage";
+import { WelcomePage } from "./features/onboarding/WelcomePage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -22,6 +25,10 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           { path: "login", element: <LoginPage /> },
+          { path: "signup", element: <SignupPage /> },
+          // The link in the verification email (HEADLESS_FRONTEND_URLS in the backend settings).
+          { path: "verify-email/:key", element: <VerifyEmailPage /> },
+          { path: "welcome", element: <WelcomePage /> },
           {
             path: "admin",
             // A separate code chunk, so players never download the admin pages (FRONTEND.md section 20).

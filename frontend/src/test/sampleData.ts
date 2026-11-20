@@ -65,3 +65,22 @@ export function sampleMe(overrides: Partial<Me> = {}): Me {
     ...overrides,
   };
 }
+
+/** GET /api/me for a new player right after their first login: the welcome step isn't done. */
+export function sampleNewPlayer(overrides: Partial<Me> = {}): Me {
+  return sampleMe({
+    // The server picks a temporary username until the player chooses one.
+    username: "piggy_7ctzkn",
+    balance: 0,
+    is_new_account: true,
+    onboarding: {
+      needs_onboarding: true,
+      needs_username: true,
+      needs_age_confirmation: true,
+      needs_terms: true,
+      minimum_age: 18,
+      terms_version: "2026-11-draft",
+    },
+    ...overrides,
+  });
+}
