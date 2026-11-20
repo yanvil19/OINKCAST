@@ -1,0 +1,3 @@
+{% extends "account/email/base_notification.txt" %}
+{% block notification_message %}{% autoescape off %}Your Oinkcast email was just changed from {{ from_email }} to {{ to_email }}. This address won't get Oinkcast emails anymore.{% endautoescape %}{% endblock notification_message %}
+{% block if_not_you %}If this wasn't you, email us right away at {{ support_email }} so we can lock your account.{% endblock if_not_you %}

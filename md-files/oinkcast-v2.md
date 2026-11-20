@@ -77,6 +77,7 @@ Everything from version 1 stays (see `oinkcast-v1.md`).
 | AI coin starter | Same AI SDK as version 1, returning a grid of colors as JSON |
 | Hosting | Move the backend to always-on paid hosting (Render paid or Railway Hobby) with a Celery worker. Cloudflare Pages stays free. |
 | Metrics snapshots | Celery beat job saving daily numbers |
+| Forgotten predictions | The same Celery beat runs the overdue refund sweep daily (V1 runs it lazily and by hand) |
 
 ---
 

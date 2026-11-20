@@ -14,44 +14,55 @@ PostgreSQL tables (Django models) for Oinkcast. Hosted on **Neon** (see HOSTING.
 ```
 User ─┬─ PiggyBank ── CoinLedger
       ├─ RoomMembership ── Room ─┬─ CoinDesign
-      │                          ├─ Prediction ─┬─ Answer
-      │                          │              └─ Pick
+      │   (role: owner,          ├─ Prediction ─┬─ Answer
+      │    mod, member)          │              └─ Pick
       │                          └─ RoomSubscription 🔵
       ├─ Report
+      ├─ FlaggedContent
       ├─ AIUsage
       ├─ EmailLog
       ├─ AdminAuditLog (as admin)
       └─ OwnedItem 🔵 ── StoreItem 🔵
 
-SystemSettings (one row)      DailyMetrics 🔵 (one row per day)
+SystemSettings (one row)      CoinTemplate      DailyMetrics 🔵 (one row per day)
 ```
 
 **Golden rules**
 - Coin balances only change through the service layer, and every change writes a `CoinLedger` row.
 - Coins and picks are stored only in PostgreSQL, never in Redis.
 - Use database constraints so bad data can't be saved even if code has a bug.
+- **Users are never hard-deleted.** Deleting an account anonymizes the row (see BACKEND.md section 5, "Accounts"). Foreign keys to `User` from coin and audit tables use `PROTECT`, so a hard delete fails loudly.
+- `CoinLedger` and `AdminAuditLog` are **append-only**: never edited or deleted, also not from Django Admin.
 
 ---
 
 ## 2. Accounts 🟢 V1
 
 ### User
-Django's built-in user (or a custom user model, recommended from day one).
+A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set up from day one. The fields below don't exist on Django's built-in user, and switching later is painful.
 
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
-| username | text, unique | Shown in rooms |
-| email | text, unique | |
+| username | text | Shown in rooms. **Unique ignoring case** (`UNIQUE (lower(username))`). Placeholder `piggy_xxxxxx` until the welcome step |
+| email | text | Empty for some social accounts and deleted accounts. **Unique ignoring case when not empty** |
 | avatar_url | text, nullable | From Google or Discord |
 | date_joined | timestamp | Used for anti-cheat limits |
+| is_active | bool | Turned off for banned and deleted accounts (ends their sessions) |
 | is_banned | bool | default false |
 | banned_reason | text, nullable | Set by an admin |
 | last_active_at | timestamp, nullable | Updated at most once per hour, for active-user metrics |
-| is_staff | bool | **Oinkcast Admin** (together with the "Oinkcast Admin" group) |
+| age_confirmed_at | timestamp, nullable | When they confirmed the minimum age in the welcome step |
+| terms_accepted_at | timestamp, nullable | When they accepted the Terms and Community Rules |
+| terms_version | text | Which Terms version they accepted, e.g. `2026-11-draft` |
+| username_changed_at | timestamp, nullable | For the 30-day username change limit |
+| deleted_at | timestamp, nullable | Set when the account is deleted (anonymized) |
+| is_staff | bool | **Oinkcast Admin** |
 | is_superuser | bool | **Super Admin** (you) |
 
-Social login accounts, email addresses (verified or not) and email confirmations are stored by django-allauth's own tables. Admin roles use Django's built-in groups and permissions.
+The welcome step is done when `age_confirmed_at` is set and `terms_version` is the current one.
+
+Social login accounts, email addresses (verified or not), email confirmations and 2FA authenticators are stored by django-allauth's own tables.
 
 ## 3. Piggy Bank 🟢 V1
 
@@ -73,12 +84,13 @@ Every coin movement, for history and debugging.
 | amount | integer | + for coins in, - for coins out |
 | reason | enum | `welcome`, `daily_gift`, `pick`, `reward`, `refund`, `admin_adjust` (reason text + admin required); 🔵 V2: `store_purchase`, `coin_redesign`, `ai_coin_starter` |
 | prediction | FK Prediction, nullable | |
-| balance_after | integer | |
+| balance_after | integer | **CHECK balance_after >= 0** |
 | admin | FK User, nullable | Set for `admin_adjust` |
-| note | text, nullable | Required for `admin_adjust` |
+| note | text | Required for `admin_adjust` |
 | created_at | timestamp | |
 
 Index: `(user, created_at)`.
+Constraint: **CHECK** `reason <> 'admin_adjust' OR (admin IS NOT NULL AND note <> '')`.
 
 ## 4. Rooms 🟢 V1
 
@@ -86,26 +98,29 @@ Index: `(user, created_at)`.
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
-| name | text | |
-| owner | FK User | Max 3 rooms per owner (checked in service) |
+| name | text | Max 40 characters |
 | visibility | enum | `private`, `public` |
-| invite_code | text, unique | e.g. `BUNNY-42` |
-| member_limit | integer | **CHECK 2–30** in V1; 🔵 V2 up to 500 by tier |
-| member_count | integer | Kept in sync for quick "full" checks |
+| invite_code | text, unique | e.g. `BUNNY-7KQ2MX` (word + 6 random characters), can be replaced by the owner |
+| member_limit | integer | **CHECK 2–500** (sanity range for every tier). The tier's real limit (2–30 in V1, from system settings) is checked in the service |
+| member_count | integer | **CHECK >= 0**. Kept in sync (inside the room row lock) for quick "full" checks |
 | tier | enum | `free` in V1; 🔵 V2: `tier1`, `tier2` |
 | created_at | timestamp | |
-| is_deleted | bool | Soft delete |
+| deleted_at | timestamp, nullable | Soft delete |
+
+The owner is not stored on `Room`. It's the membership with role `owner` (see below), so there's only one place to look.
+
+Index: `(visibility, deleted_at, created_at)` for browsing public rooms.
 
 ### RoomMembership
 | Field | Type | Notes |
 |---|---|---|
 | room | FK Room | |
 | user | FK User | |
-| role | enum | `owner`, `mod`, `member` |
+| role | enum | `owner`, `mod`, `member`. **The only record of who owns a room** |
 | joined_at | timestamp | |
-| is_banned | bool | If kick/ban is added |
 
-Constraint: **unique (room, user)**.
+Constraints: **unique (room, user)**, and **unique (room) where role = 'owner'** (one owner per room).
+Max 3 owned rooms per user is checked in the service (inside a lock on the user's row).
 
 ## 5. Coin Designs 🟢 V1
 
@@ -139,28 +154,32 @@ When status isn't `approved`, the app shows the default coin.
 | id | bigint PK | |
 | room | FK Room | |
 | created_by | FK User | Owner or mod |
-| question | text | |
-| rules | text, nullable | From AI helper or typed by mod |
+| question | text | Max 200 characters |
+| rules | text | Max 500 characters, may be empty. From AI helper or typed by mod |
 | status | enum | `open`, `resolved`, `cancelled` ("locked" = open and past `locks_at`) |
-| locks_at | timestamp | Server rejects picks after this |
+| locks_at | timestamp | Server rejects picks after this. "Lock now" sets it to the current time |
 | correct_answer | FK Answer, nullable | |
 | resolved_by | FK User, nullable | |
 | resolved_at | timestamp, nullable | |
+| cancelled_by | FK User, nullable | Empty for automatic refunds |
+| cancelled_at | timestamp, nullable | |
+| cancel_reason | enum, nullable | `mod`, `admin`, `overdue`, `room_deleted` |
+| removed_at | timestamp, nullable | Set when an admin removes it; hidden everywhere after that |
 | created_at | timestamp | |
 
-Index: `(room, status, created_at)`.
+Index: `(room, status, created_at)`, `(status, locks_at)` for finding forgotten predictions.
 
 ### Answer
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | prediction | FK Prediction | |
-| text | text | |
-| order | integer | Display order |
-| total_coins | integer | Running total, updated with each pick |
-| picker_count | integer | Running count |
+| text | text | Max 60 characters |
+| order | integer | Display order, **unique per prediction** |
+| total_coins | integer | Running total, updated with each pick. **CHECK >= 0** |
+| picker_count | integer | Running count. **CHECK >= 0** |
 
-At least 2 answers per prediction (checked in service).
+2 to 10 answers per prediction (checked in service).
 
 ### Pick
 | Field | Type | Notes |
@@ -169,8 +188,8 @@ At least 2 answers per prediction (checked in service).
 | prediction | FK Prediction | |
 | answer | FK Answer | |
 | user | FK User | |
-| amount | integer | **CHECK amount > 0** |
-| reward | integer, nullable | Set when resolved or refunded |
+| amount | integer | **CHECK amount > 0**. Total coins on this pick, including top-ups |
+| reward | integer, nullable | Set when resolved or refunded. **CHECK reward >= 0** |
 | created_at / updated_at | timestamp | |
 
 Constraint: **unique (prediction, user)**, so one answer per user. Predicting again adds to `amount`.
@@ -184,23 +203,45 @@ Constraint: **unique (prediction, user)**, so one answer per user. Predicting ag
 | reporter | FK User | |
 | room | FK Room | |
 | target | enum | `coin_design` (later: `room_name`, `prediction`) |
-| reason | text | |
+| reason | enum | `inappropriate`, `hateful`, `sexual`, `other` |
+| details | text | Optional, max 300 characters |
 | status | enum | `open`, `reviewed`, `dismissed` |
+| reviewed_by | FK User, nullable | |
+| reviewed_at | timestamp, nullable | |
 | created_at | timestamp | |
 
-Constraint: unique (reporter, room, target) while open, to stop spam reports.
+Constraint: unique (reporter, room, target) while open (`WHERE status = 'open'`), to stop spam reports.
+
+### FlaggedContent
+Text that was saved while AI moderation was off or not answering, waiting for an admin to look at it.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | PK | |
+| kind | enum | `username`, `room_name`, `prediction` |
+| author | FK User | Who wrote it |
+| room | FK Room, nullable | |
+| prediction | FK Prediction, nullable | |
+| text | text | Copy of the text when it was saved |
+| reason | enum | `ai_unavailable` |
+| status | enum | `open`, `reviewed`, `dismissed` |
+| reviewed_by | FK User, nullable | |
+| reviewed_at | timestamp, nullable | |
+| created_at | timestamp | |
+
+Index: `(status, created_at)`.
 
 ## 8. AI Usage 🟢 V1
 
 ### AIUsage
 | Field | Type | Notes |
 |---|---|---|
-| user | FK User | |
-| feature | enum | `prediction_helper`; 🔵 V2: `coin_starter` |
-| date | date | |
-| count | integer | Compared with the daily limit |
+| user | FK User | Who used it, or whose action triggered it |
+| feature | enum | `prediction_helper`, `coin_check`, `text_moderation`; 🔵 V2: `coin_starter` |
+| date | date | A calendar day in Asia/Manila |
+| count | integer | Every call is counted. Only `prediction_helper` has a daily limit in V1 |
 
-Constraint: unique (user, feature, date).
+Constraint: unique (user, feature, date). The row is locked (`select_for_update`) while checking and adding to `count`, so two requests at once can't go past the limit.
 
 ## 9. Emails 🟢 V1
 
@@ -215,39 +256,43 @@ Tracks emails sent through Brevo (for the 300/day limit and admin metrics). No e
 | status | enum | `sent`, `failed`, `skipped_limit` |
 | created_at | timestamp | |
 
-Index: `(created_at)` for counting today's emails.
+Index: `(created_at)` for counting the emails sent in the last 24 hours.
 
 ## 10. Oinkcast Admin 🟢 V1
 
 ### SystemSettings
 **One row only** (singleton). Read through a cached getter.
 
-| Field | Type | Default | Notes |
-|---|---|---|---|
-| daily_gift_coins | integer | 50 | CHECK > 0 |
-| welcome_coins | integer | decide | Coins for new users |
-| max_coins_per_pick | integer | decide | |
-| new_account_days | integer | decide | Accounts younger than this have limits |
-| new_account_max_coins_per_pick | integer | decide | |
-| max_owned_rooms | integer | 3 | |
-| free_room_member_limit | integer | 30 | |
-| ai_helper_daily_limit | integer | decide | Per user |
-| ai_features_enabled | bool | true | Turns AI on or off |
-| registration_open | bool | true | |
-| maintenance_mode | bool | false | Pauses picks and creation |
-| maintenance_message | text | | Shown in a banner |
-| updated_by | FK User | | Last admin who changed it |
-| updated_at | timestamp | | |
-| 🔵 V2: coin_redesign_price, ai_coin_starter_price, ai_coin_starter_daily_limit | integer | decide | |
+| Field | Type | Default | Allowed | Notes |
+|---|---|---|---|---|
+| daily_gift_coins | integer | 50 | 1–1,000 | |
+| welcome_coins | integer | 100 | 0–10,000 | Given once, after the welcome step |
+| max_coins_per_pick | integer | 1,000 | 1–1,000,000 | Total per prediction, including top-ups |
+| new_account_days | integer | 3 | 0–90 | Accounts younger than this have the lower limit |
+| new_account_max_coins_per_pick | integer | 50 | 1–1,000,000 | Must not be above `max_coins_per_pick` |
+| max_owned_rooms | integer | 3 | 1–20 | |
+| free_room_member_limit | integer | 30 | 2–30 | V1 rooms can't go above 30 |
+| prediction_timer_min_seconds | integer | 30 | 10–3,600 | |
+| prediction_timer_max_seconds | integer | 604,800 (7 days) | 60–2,592,000 | Must be above the minimum |
+| overdue_refund_days | integer | 7 | 1–90 | Forgotten predictions are refunded this long after they lock |
+| ai_helper_daily_limit | integer | 5 | 0–100 | Per user, per Manila day |
+| ai_features_enabled | bool | true | | Turns AI on or off |
+| minimum_age | integer | 18 | 13–21 | Shown in the welcome step. **Decide with a lawyer** |
+| registration_open | bool | true | | |
+| maintenance_mode | bool | false | | Pauses picks, gifts, room creation and new predictions |
+| maintenance_message | text | "" | max 200 | Shown in a banner |
+| updated_by | FK User, nullable | | | Last admin who changed it |
+| updated_at | timestamp | | | |
+| 🔵 V2: coin_redesign_price, ai_coin_starter_price, ai_coin_starter_daily_limit | integer | decide | | |
 
-Every change also writes an `AdminAuditLog` row with the old and new values.
+The "Allowed" ranges are checked in the service and as database CHECK constraints. Every change also writes an `AdminAuditLog` row with the old and new values. Changes only affect new actions, never past picks or rewards.
 
 ### AdminAuditLog
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
 | admin | FK User | Who did it |
-| action | enum | `ban_user`, `unban_user`, `adjust_coins`, `delete_user`, `resend_verification`, `send_password_reset`, `approve_coin`, `reject_coin`, `resolve_report`, `delete_room`, `cancel_prediction`, `update_settings`, `add_admin`, `remove_admin`; 🔵 V2: `update_store_item` |
+| action | enum | `ban_user`, `unban_user`, `adjust_coins`, `delete_user`, `reset_username`, `resend_verification`, `send_password_reset`, `approve_coin`, `reject_coin`, `resolve_report`, `resolve_flagged_content`, `delete_room`, `cancel_prediction`, `remove_prediction`, `update_settings`, `add_admin`, `remove_admin`; 🔵 V2: `update_store_item` |
 | target_user | FK User, nullable | |
 | target_room | FK Room, nullable | |
 | target_prediction | FK Prediction, nullable | |
@@ -267,7 +312,7 @@ One row per day, saved by a scheduled Celery job, used for admin charts.
 | rooms_created, predictions_created, picks_made | integer |
 | coins_in_circulation, coins_from_gifts | bigint |
 | emails_sent, ai_uses | integer |
-| paid_rooms, revenue_php | integer |
+| paid_rooms, revenue_centavos | integer |
 
 ## 11. Store 🔵 V2
 
@@ -307,7 +352,7 @@ Constraint: unique (user, item). Account-wide, usable in any owned room.
 |---|---|---|
 | id | PK | |
 | subscription | FK RoomSubscription | |
-| amount_php | integer | In centavos |
+| amount_centavos | integer | ₱1 = 100 centavos |
 | status | enum | `paid`, `failed`, `refunded` |
 | paymongo_event_id | text, unique | Prevents processing a webhook twice |
 | created_at | timestamp | |
@@ -324,6 +369,7 @@ Real money tables never touch `PiggyBank` or `CoinLedger`.
 
 - Use the **pooled** connection string with `sslmode=require`.
 - Django: `conn_max_age=0` and `DISABLE_SERVER_SIDE_CURSORS = True` (details in HOSTING.md).
+- Local development can use SQLite (leave `DATABASE_URL` empty). SQLite ignores `select_for_update()`, so the tests for two requests at once only run against PostgreSQL (`TEST_DATABASE_URL`).
 - Free plan: 1 GB storage per project. Coin designs and picks are tiny, so this goes a long way.
 - Run migrations on each deploy (`python manage.py migrate`).
 - Take a manual `pg_dump` backup before big changes and before launch.

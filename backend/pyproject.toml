@@ -1,0 +1,58 @@
+[project]
+name = "oinkcast-backend"
+version = "1.0.0"
+description = "Oinkcast API: Django, Django Ninja, Channels"
+requires-python = ">=3.14"
+
+[tool.ruff]
+line-length = 110
+target-version = "py314"
+# Django writes these; hand-written data migrations follow the same style anyway.
+extend-exclude = ["apps/*/migrations/0001_initial.py"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes (unused imports, undefined names)
+    "I",   # import order
+    "B",   # likely bugs
+    "UP",  # modern Python syntax
+    "N",   # PEP 8 names
+    "SIM", # simpler code
+    "DJ",  # Django rules
+    "RUF", # Ruff's own rules
+]
+ignore = [
+    # Nullable text columns that DATABASE.md marks as nullable (e.g. cancel_reason).
+    "DJ001",
+    # Friendly messages use typographic characters like "×" and "–" on purpose.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # Django's Meta.indexes/constraints and Schema defaults are meant to be class-level lists.
+    "RUF012",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Django Ninja reads query parameters from `Query(...)` defaults.
+"apps/*/api.py" = ["B008"]
+# Test settings must set environment variables before importing the settings.
+"config/test_settings.py" = ["E402", "F403", "F405"]
+# Migrations get `apps` and `schema_editor` from Django, with Django's own names.
+"apps/*/migrations/*.py" = ["N806"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.test_settings"
+python_files = ["tests.py", "test_*.py"]
+addopts = "--strict-markers"
+filterwarnings = [
+    # daphne (only used by channels' test helpers) sets an event loop policy Python 3.16 removes.
+    "ignore:'asyncio.*' is deprecated:DeprecationWarning:daphne",
+]
+markers = [
+    "postgres: needs a real PostgreSQL database (set TEST_DATABASE_URL), for row-lock race tests",
+]

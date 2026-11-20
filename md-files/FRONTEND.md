@@ -15,9 +15,9 @@ The React app people see and use: piggy bank, rooms, predictions, pixel coin des
 |---|---|
 | Framework | **React + Vite** |
 | Language | **TypeScript** |
-| Styling | **Tailwind CSS** |
+| Styling | **Tailwind CSS v4** (theme set in CSS, see STYLES.md section 6) |
 | Routing | **React Router** |
-| Server data (fetching, caching) | **TanStack Query** (recommended) |
+| Server data (fetching, caching) | **TanStack Query** (required, see CODING-RULES.md) |
 | Live updates | Browser **WebSocket** to Django Channels |
 | Pixel coin editor | HTML **canvas** or a grid of buttons |
 | Hosting | **Cloudflare Pages** (see HOSTING.md) |
@@ -33,8 +33,10 @@ frontend/
 │   ├── realtime/           # WebSocket connection + auto-reconnect
 │   ├── components/         # shared UI: PixelButton, PixelBox, Modal, Loader
 │   ├── features/
-│   │   ├── auth/           # login, sign-up, verify email, forgot/reset password
-│   │   ├── account/        # change password, change email
+│   │   ├── auth/           # login, sign-up, verify email, forgot/reset password, 2FA step
+│   │   ├── onboarding/     # welcome step: username, age, Terms
+│   │   ├── account/        # change password, email, username; 2FA setup; delete account
+│   │   ├── legal/          # Terms, Privacy, Community Rules, Help pages
 │   │   ├── admin/          # Oinkcast Admin dashboard
 │   │   ├── piggybank/
 │   │   ├── rooms/
@@ -48,10 +50,11 @@ frontend/
 │   ├── pages/
 │   ├── hooks/
 │   ├── styles/
+│   │   └── index.css       # Tailwind v4 import + @theme tokens (no tailwind.config.js)
 │   ├── App.tsx
 │   └── main.tsx
 ├── index.html
-├── tailwind.config.js
+├── vite.config.ts
 └── package.json
 ```
 
@@ -61,17 +64,21 @@ frontend/
 |---|---|---|
 | `/` | Home: my rooms, piggy bank, gift box | 🟢 V1 |
 | `/login` | Login (Google, Discord, email) | 🟢 V1 |
+| `/login/2fa` | Enter the authenticator code (accounts with 2FA, i.e. admins) | 🟢 V1 |
+| `/welcome` | Welcome step: username, age, Terms | 🟢 V1 |
 | `/explore` | Browse public rooms | 🟢 V1 |
 | `/join/:code` | Join a private room by invite code | 🟢 V1 |
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
-| `/room/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
-| `/room/:roomId/settings` | Room settings, mods, coin design | 🟢 V1 |
+| `/rooms/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
+| `/rooms/:roomId/settings` | Room settings, mods, invite code, coin design, delete room | 🟢 V1 |
 | `/profile` | My profile, coin history | 🟢 V1 |
 | `/signup` | Sign up with email | 🟢 V1 |
 | `/verify-email/:key` | Confirm email from Brevo link | 🟢 V1 |
 | `/forgot-password` | Ask for a reset link | 🟢 V1 |
 | `/reset-password/:key` | Set a new password from Brevo link | 🟢 V1 |
-| `/settings/account` | Change password, change email | 🟢 V1 |
+| `/settings/account` | Change password, email and username; delete account | 🟢 V1 |
+| `/settings/security` | Set up 2FA (shown to admins) | 🟢 V1 |
+| `/terms`, `/privacy`, `/rules`, `/help` | Legal and help pages (no login needed) | 🟢 V1 |
 | `/admin` | Oinkcast Admin: overview metrics | 🟢 V1 (admins only) |
 | `/admin/users` | User search and list | 🟢 V1 (admins only) |
 | `/admin/users/:userId` | User details and actions | 🟢 V1 (admins only) |
@@ -98,6 +105,16 @@ frontend/
 - Buttons for Google, Discord and email.
 - Uses django-allauth headless API with session cookies (`credentials: "include"` on every request).
 - Redirect to `/` after login; protected pages redirect to `/login`.
+- If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
+- If `/api/me` says the welcome step isn't done (`needs_onboarding`), every page except the legal pages redirects to `/welcome`.
+- If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
+
+### Welcome Step 🟢 V1
+- Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint after the user stops typing.
+- Checkbox: *"I'm at least {minimum_age} years old"* (minimum age comes from `/api/config`).
+- Checkbox: *"I agree to the Terms of Service and Community Rules"* (links open in a new tab).
+- Button: *"Let's go! 🐷"*. On success, show the welcome coins bouncing into the piggy.
+- When only the Terms changed, the page shows just the Terms checkbox.
 
 ## 6. Account Emails (Brevo) 🟢 V1
 
@@ -110,8 +127,14 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **Account settings:**
   - **Change password:** current password + new password. The user gets a "password changed" email.
   - **Change email:** enter new email → *"Check your new inbox to confirm."* The email only changes after the link is clicked.
+  - **Change username:** same rules as the welcome step; shows when the next change is allowed (once every 30 days).
   - Google and Discord users see their login provider instead of password options.
-- Show a friendly message if emails are temporarily unavailable (e.g. the daily 300 limit is reached): *"Piggy's mailbag is full for today. Try again tomorrow 🥲"*.
+  - **Delete account** (danger zone, Rose):
+    - Explains what happens: personal data is removed, rooms you own are deleted and their open predictions refunded, your coins are gone.
+    - Confirm dialog: type your username.
+    - If the server says a fresh login is needed, ask for the password (email accounts) or send the user through Google/Discord again, then retry.
+    - After deleting: log out and show *"Your piggy bank is closed. Bye for now 🐷"*.
+- Show a friendly message if emails are temporarily unavailable (`email_limit_reached`): *"Piggy's mailbag is full for today. Try again tomorrow 🥲"*.
 
 ## 7. Piggy Bank and Daily Gift 🟢 V1
 
@@ -125,21 +148,31 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 - **Create room:** name, private or public, member limit (2–30 in V1), then design the coin.
 - Each account can own up to 3 rooms. Hide or disable "Create room" at 3.
-- **Join:** invite link or room code (e.g. `BUNNY-42`), or from Explore for public rooms.
+- **Join:** invite link or room code (e.g. `BUNNY-7KQ2MX`), or from Explore for public rooms.
 - **Room page:** active predictions, past predictions, member list, room coin shown everywhere.
-- **Settings (owner):** pick or remove mods, edit room details, edit coin.
+- **Settings (owner):**
+  - pick or remove mods, edit room details, edit coin
+  - copy the invite link, or **make a new invite code** (confirm: "The old link will stop working")
+  - **delete room** (Rose button, confirm by typing the room name; "Open predictions will be cancelled and everyone gets their coins back")
+- Members and mods have a **Leave room** button. The owner doesn't (they delete the room instead).
 - "Room is full 🥺" message when at the limit.
+- If the room is deleted while someone has it open (`room_deleted` event), show *"This room was closed 🥲"* and go home.
 
 ## 9. Predictions 🟢 V1
 
-- **Create (owner or mod):** question, 2+ answers, timer.
-- **Pick:** choose an answer, enter coin amount, confirm.
+- **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
+- **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
 - **Live totals:** `PixelBar` per answer with total coins, percentage, number of people, and reward ratio.
 - **Locked:** picks close when the timer ends. Show "Locked 🔒".
-- **Resolve (owner or mod):** pick the correct answer.
+  - The countdown uses the server's clock: the browser compares `server_time` from the API with its own clock and corrects the difference.
+- **Lock now (owner or mod):** closes picks before the timer ends.
+- **Resolve (owner or mod):** pick the correct answer (locks first if the timer is still running).
 - **Cancel (owner or mod):** refunds everyone.
+- **Nobody called it:** *"Nobody picked this one. Everyone got their coins back 🐷"*.
+- **Forgotten predictions:** locked predictions show *"Refunded automatically if there's no result by {date}"*. Cancelled ones show why (cancelled by a mod, by an admin, no result in time, room closed).
 - **Win moment:** pixel confetti and coins raining in the room's coin design.
 - Past predictions list with results.
+- After `prediction_resolved` or `prediction_cancelled`, refetch `/api/me` so the balance updates (events never carry balances).
 
 ## 10. Coin Designer 🟢 V1
 
@@ -169,9 +202,11 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 ## 13. Live Updates (WebSocket) 🟢 V1
 
-- Connect to `wss://api.oinkcast.com/ws/rooms/<roomId>/` when a room page opens.
-- Events received: `pick_made` (new totals), `prediction_created`, `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `member_joined`.
+- Connect to `wss://api.oinkcast.com/ws/rooms/<roomId>/` when a room page opens (members only).
+- Events received: `prediction_created`, `pick_made` (new totals), `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `prediction_removed`, `member_joined`, `member_left`, `room_updated`, `room_deleted`.
+- Each event carries `server_time` for clock correction.
 - **Auto-reconnect** with backoff, then re-fetch the room's current state.
+- The socket only receives. Every action goes through the normal API.
 
 ## 14. Server Wake-Up Loader 🟢 V1
 
@@ -209,7 +244,9 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 A separate area at `/admin`, only for Oinkcast Admins. It uses the same pixel style but calmer (see STYLES.md).
 
-- **Access:** the link only appears for admins, and every admin API call is checked on the server. Admins must have **2FA** turned on.
+- **Access:** the link only appears for admins, and every admin API call is checked on the server. Admins must have **2FA** turned on, and log in with it.
+  - If the API answers `admin_2fa_required`, show *"Set up 2FA and log in with it to use the admin area"* with a link to `/settings/security`.
+  - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
 - **Overview (metrics):** number cards for:
   - Total users, new sign-ups (today, 7 days), active users (today, 7 days)
   - Rooms (public and private), predictions and picks today
@@ -219,10 +256,10 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same pixel st
 - **Users:**
   - Search by username or email, filter by banned, unverified, new
   - User page: balance, coin history, rooms, reports, login method, email verified, joined, last active
-  - Actions: ban or unban (reason), adjust coins (reason required, shows before and after), resend verification, send password reset, delete account
+  - Actions: ban or unban (reason), adjust coins (reason required, shows before and after), resend verification, send password reset, reset username (reason), delete account (reason)
   - Dangerous actions use a confirm dialog that asks the admin to type the username
-- **Moderation:** reports list, coin designs waiting for review (approve or reject), delete rooms or predictions, cancel and refund predictions.
-- **System settings:** a form grouped by Coins, Rooms, AI, Accounts and Site. Shows who changed each setting and when. Changes need a confirm step.
+- **Moderation:** reports list, coin designs waiting for review (approve or reject), **text waiting for review** (saved while the AI was unavailable: dismiss, or jump to the room/user to act), delete rooms, remove predictions, cancel and refund predictions.
+- **System settings:** a form grouped by Coins, Predictions, Rooms, AI, Accounts and Site. Shows who changed the settings last and when. Changes need a confirm step. Turning AI off shows: *"While AI is off, new coin designs wait for review and public text goes to the review queue."*
 - **Audit log:** list of admin actions with filters (admin, action, user, date).
 - **Admins (Super Admin only):** add or remove Oinkcast Admins.
 
@@ -232,18 +269,28 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same pixel st
 - **Store management:** add, edit or hide items and set prices
 - Subscription and payment details on room and user pages
 
-## 21. Later ⚪
+## 21. Legal and Help Pages 🟢 V1
+
+- `/terms`, `/privacy`, `/rules`, `/help`: plain pages, readable body font, no login needed.
+- Terms, Privacy and Community Rules start as **drafts** with a visible note: *"Draft: being reviewed by a lawyer before launch."* (see PROJECT-PROTECTION.md section 12).
+- Help explains: how the daily gift works, how rewards are calculated (with a small example), that owners and mods decide results, and that coins have no real-world value.
+- **Footer on every page:** *"Oinkcast coins are free game points. They can't be bought, sold, traded or exchanged for money or prizes, and they have no real-world value."*, links to Terms, Privacy, Rules and Help, and `© 2026 Oinkcast`.
+- Sign-up and the welcome step link to the Terms and Community Rules.
+
+## 22. Later ⚪
 
 - Weekly room recaps view
 - Shareable result images for social media
 - Referral invite page
 - Mobile app (same API)
 
-## 22. Environment Variables 🟢 V1
+## 23. Environment Variables 🟢 V1
 
 | Name | Example |
 |---|---|
-| `VITE_API_URL` | `https://api.oinkcast.com` |
-| `VITE_WS_URL` | `wss://api.oinkcast.com/ws` |
+| `VITE_API_URL` | `https://api.oinkcast.com` (leave empty locally: Vite forwards `/api`, `/_allauth` and `/ws` to Django) |
+| `VITE_WS_URL` | `wss://api.oinkcast.com/ws` (leave empty locally) |
 
 Anything starting with `VITE_` is public. Never put secrets in the frontend.
+
+**Preview deployments** on `*.pages.dev` can't log in to the real API, because the login cookie belongs to `oinkcast.com`. Use them for looking at pages, not for testing login.

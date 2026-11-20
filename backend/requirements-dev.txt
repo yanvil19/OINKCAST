@@ -1,0 +1,10 @@
+# Oinkcast backend: tools for tests and code checks (not installed in production).
+# Install: pip install -r requirements-dev.txt
+
+-r requirements.txt
+
+pytest==9.2.0
+pytest-django==4.14.0
+ruff==0.17.5
+# channels.testing (WebSocket tests) imports daphne.
+daphne==4.2.3

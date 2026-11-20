@@ -1,0 +1,9 @@
+{% extends "account/email/base_email.html" %}
+{% block preheader %}This email already has an Oinkcast account.{% endblock %}
+{% block heading %}You already have an account{% endblock %}
+{% block content %}
+<p style="margin:0 0 12px;">Someone (hopefully you!) tried to sign up with <strong>{{ email }}</strong>, but this email already has an Oinkcast account.</p>
+<p style="margin:0 0 12px;">Forgot your password? Reset it here:</p>
+{% include "account/email/_button.html" with button_url=password_reset_url button_label="Reset password" %}
+<p style="margin:16px 0 0;font-size:13px;color:#5B4A6E;">Didn't try to sign up? You can ignore this email.</p>
+{% endblock %}

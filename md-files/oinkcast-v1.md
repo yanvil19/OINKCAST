@@ -11,14 +11,23 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 - Sign up and log in with **Google, Discord or email**.
 - Each user gets a **piggy bank** 🐷 when they sign up.
 - Email accounts can **change their password**, **reset a forgotten password** and **change their email**.
+- **Welcome step** (everyone, right after the first login, including Google and Discord):
+  - pick a **username**
+  - confirm they're at least the **minimum age** (system setting, **18** until a lawyer reviews it)
+  - accept the **Terms** and **Community Rules**
+  - Nothing else works until this is done. Only timestamps are saved, never a date of birth.
+- **Usernames** can be changed once every **30 days**. They're checked by AI text moderation because everyone in a room sees them.
+- **Delete my account:** anyone can delete their own account from account settings (details in BACKEND.md section 5, "Accounts").
+- If a Google or Discord login uses an email that already has an Oinkcast account, it's connected only when **both** emails are verified. Otherwise the person is asked to log in with their email and password.
 
 ## 2. Piggy Bank and Coins
 
 - **One piggy bank per user**, used in every room.
 - The piggy bank always looks the same.
+- **Welcome coins:** **100 coins** when the welcome step is finished (system setting, given once).
 - **Daily gift box** 🎁:
   - Click it to get **50 coins** (amount set in system settings).
-  - It refills every day, with a countdown until the next gift.
+  - It refills **24 hours after it was last opened**, with a countdown until the next gift.
 - In version 1, coins are used **only for predicting**.
 - Coins are **in-game only** and can never be bought with or turned into real money.
 
@@ -30,16 +39,22 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 - **Public** rooms: anyone can find and join until it's full.
 - **Room size:** 2 to **30 members** (free tier only in version 1).
 - The owner picks **mods** from the room's members.
+- Invite codes look like `BUNNY-7KQ2MX` (hard to guess). The owner can **make a new code**, and the old one stops working.
+- **Full room:** shows "Room is full 🥺" (no waitlist).
+- **Owners can't leave their own room.** They can **delete** it instead, which cancels and refunds every open prediction in it. (Handing a room to someone else comes later.)
 
 ## 4. Predictions
 
-- The **owner or a mod** posts a question with two or more answers and sets a timer.
+- The **owner or a mod** posts a question with 2 to 10 answers and sets a timer (**30 seconds to 7 days**, system settings).
 - **Everyone picks one answer and puts coins on it**, including the owner and mods.
+- **Coins per pick:** 1 to **1,000** coins **in total per prediction** (adding more coins to your pick counts toward the same limit). Accounts younger than **3 days** can put in up to **50**. All three numbers are system settings.
 - **Live totals and coin pool** update for everyone in the room (WebSockets).
-- When the timer ends, **picks lock**.
-- The **owner or a mod picks the result**.
+- When the timer ends, **picks lock**. The owner or a mod can also **lock now** before the timer ends.
+- The **owner or a mod picks the result**. Picking the result before the timer ends locks the prediction first.
 - **People who picked the correct answer share the coin pool** in proportion to the coins they put in. Everyone else loses what they put in.
+- If **nobody picked the correct answer**, or **only one answer has picks**, everyone gets their coins back.
 - **Cancel and refund:** the owner or a mod can cancel a prediction, and everyone gets their coins back.
+- **Forgotten predictions:** a prediction that still has no result **7 days after it locked** is cancelled and refunded automatically (system setting).
 
 ## 5. Room Coin Designer
 
@@ -51,9 +66,11 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 ## 6. Safety and Moderation
 
 - Members can **report** inappropriate coin designs.
-- The site admin reviews reports in the **Django admin**.
+- Oinkcast Admins review reports in the **Oinkcast Admin dashboard**.
 - **AI coin design checker:** checks new coin designs and flags inappropriate ones for review.
-- **AI text moderation:** checks room names, prediction questions and answers in public rooms.
+- **AI text moderation:** checks usernames, and room names, prediction questions, answers and result rules in public rooms.
+  - Flagged text is refused with a friendly "try rewording it" message.
+  - If the AI is off or not answering, the text is saved and added to the admin review queue instead.
 
 ## 7. AI Prediction Helper
 
@@ -96,7 +113,8 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
   - Ban and unban (with a reason)
   - Fix coin mistakes with a logged adjustment (reason required)
   - Resend verification email, send password reset email
-  - Delete an account
+  - Reset an offensive username (the user picks a new one)
+  - Delete an account (same as the user deleting it: personal data removed)
 - **Metrics:**
   - Total users, new sign-ups (today, 7 days), active users (today, 7 days)
   - Rooms (public and private), predictions and picks today
@@ -107,9 +125,10 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
   - Daily gift amount, welcome coins
   - Max coins per pick, new-account limits
   - Max owned rooms, free room member limit
+  - Prediction timer limits, days before forgotten predictions are refunded
   - AI daily limits, AI features on or off
-  - Registration open or closed, maintenance mode
-- **Moderation:** reports, coin review, delete rooms or predictions, cancel and refund predictions.
+  - Minimum age, registration open or closed, maintenance mode
+- **Moderation:** reports, coin review, text waiting for review (when the AI was unavailable), delete rooms, remove predictions, cancel and refund predictions.
 - **Audit log** of every admin action.
 - **Super Admin** (you) is the only one who can add or remove Oinkcast Admins.
 - **Django Admin** stays available to the Super Admin as a backup for deep data fixes.
@@ -124,39 +143,56 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
 | Login | **django-allauth (headless mode)** |
 | Emails | **Brevo** via **django-anymail** |
 | Live totals | **Django Channels + Redis** (WebSockets) |
-| Background jobs | None in V1 (AI checks run in the request). Celery comes in V2. |
+| Cache and rate limits | **Redis** (the same Render Key Value) through Django's cache |
+| Background jobs | None in V1 (AI checks run in the request, forgotten predictions are refunded when someone opens them, plus a manual command). Celery comes in V2. |
 | Admin | **Oinkcast Admin dashboard** (React) + **Django Admin** (Super Admin backup) |
-| AI | **Claude or OpenAI Python SDK**, called only from the server |
+| AI | **Claude** (Anthropic Python SDK), called only from the server |
 | Server | **Uvicorn** (ASGI) |
 | Frontend hosting | **Cloudflare Pages** (free) |
 | Backend hosting | **Render** free web service + free Key Value |
 | Database hosting | **Neon** free |
 
-**Coin safety:** predicting, collecting the gift, rewards and refunds each run in one database transaction (`transaction.atomic()` + `select_for_update()`). The server rejects picks after the lock time.
+**Coin safety:** predicting, collecting the gift, rewards and refunds each run in one database transaction (`transaction.atomic()` + `select_for_update()`). A pick locks the prediction row before the piggy bank, so it can't slip in while a prediction is being resolved or cancelled. The server rejects picks after the lock time.
 
-## 12. Not in Version 1
+## 12. Legal and Help Pages
+
+- **Terms of Service** (`/terms`), **Privacy Policy** (`/privacy`), **Community Rules** (`/rules`) and **Help** (`/help`).
+- The first three start as **drafts marked "needs lawyer review"** (see PROJECT-PROTECTION.md section 12).
+- Help explains the daily gift, how rewards are calculated, and that owners and mods decide results.
+- Every page has a footer: *"Oinkcast coins are free game points. They can't be bought, sold, traded or exchanged for money or prizes, and they have no real-world value."* plus links to these pages and `© 2026 Oinkcast`.
+
+## 13. Not in Version 1
 
 - Store, bigger grids and new palettes
 - Coin redesign cost
 - Paid room tiers (rooms over 30 members) and payments
 - AI coin starter and piggy commentary
 - 8-bit sounds
+- Owners kicking or banning members, handing a room to someone else
+- Two-factor login for regular users (admins have it in V1)
 
 See `oinkcast-v2.md`.
 
 ---
 
-## Decide Before Building
+## Decisions Made
 
-- [ ] Starting coins for new users
-- [ ] Gift refill timing: midnight, or 24 hours after last opened?
-- [ ] Minimum and maximum coins per pick
-- [ ] Longest allowed prediction timer
-- [ ] What happens when a room is full
-- [ ] Can owners kick or ban members?
-- [ ] Are public room coin designs reviewed before they appear?
-- [ ] Anti-cheat limits for new accounts
-- [ ] AI provider: Claude or OpenAI
-- [ ] Default values for each system setting
+- [x] Starting coins: **100 welcome coins**, given once after the welcome step
+- [x] Gift refill timing: **24 hours after the gift was last opened**
+- [x] Coins per pick: **1 to 1,000 in total per prediction**
+- [x] Prediction timer: **30 seconds to 7 days**
+- [x] Full room: "Room is full 🥺", no waitlist
+- [x] Public room coin designs appear right away unless the AI checker flags them (or can't check them)
+- [x] Anti-cheat for new accounts: up to **50 coins per prediction** for the first **3 days**
+- [x] AI provider: **Claude**. Only `backend/apps/ai/client.py` talks to the provider, so switching later touches one file.
+- [x] Default values for each system setting: see DATABASE.md section 10
+- [x] "Today" means a day in **Asia/Manila** time (AI daily limits, metrics)
+- [x] Forgotten predictions: refunded **7 days** after they lock
+
+## Still Open
+
+- [ ] Minimum age (set to **18** until a lawyer reviews it, changeable in system settings)
+- [ ] Can owners kick or ban members? (not in V1)
 - [ ] Who besides you will be an Oinkcast Admin
 - [ ] Domain and social handles for Oinkcast
+- [ ] Lawyer review of the Terms, Privacy Policy and Community Rules drafts

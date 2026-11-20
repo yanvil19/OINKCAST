@@ -1,0 +1,7 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}{% block notification_message %}{% endblock notification_message %}
+
+{% block if_not_you %}If this wasn't you, reset your password right away:
+{{ forgot_password_url }}{% endblock if_not_you %}
+
+When: {{ timestamp|date:"M j, Y, g:i A" }} (Philippine time){% endautoescape %}{% endblock content %}

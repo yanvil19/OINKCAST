@@ -1,0 +1,470 @@
+"""
+Account tests: the welcome step, usernames, account deletion, Google/Discord
+email matching and allauth's email flows (BACKEND.md section 10).
+"""
+
+import re
+from datetime import timedelta
+from urllib.parse import unquote
+
+import pytest
+from allauth.account.adapter import get_adapter as get_account_adapter
+from allauth.account.models import EmailAddress
+from allauth.core import context
+from allauth.socialaccount.adapter import get_adapter as get_social_adapter
+from allauth.socialaccount.models import SocialAccount, SocialLogin
+from django.core.exceptions import ValidationError
+from django.test import RequestFactory
+
+from apps.accounts import services as account_services
+from apps.accounts.emails import email_links, send_email_within_daily_limit
+from apps.accounts.errors import (
+    InvalidUsernameError,
+    ReservedUsernameError,
+    UsernameChangeTooSoonError,
+    UsernameTakenError,
+)
+from apps.accounts.models import EmailLog, User
+from apps.common import clock
+from apps.piggybank.models import CoinLedger
+from apps.predictions.models import Pick, Prediction
+from conftest import TEST_PASSWORD, balance_of, change_settings, make_pick, save_login_records
+
+ALLAUTH = "/_allauth/browser/v1"
+
+
+def post_json(client, url: str, body: dict) -> object:
+    return client.post(url, body, content_type="application/json")
+
+
+# --- Who can use the API ----------------------------------------------------
+
+
+def test_logged_out_requests_get_401(api_client) -> None:
+    response = api_client().get("/api/piggybank")
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_logged_in"
+
+
+def test_api_refuses_users_who_have_not_finished_the_welcome_step(make_user, api_client) -> None:
+    new_user = make_user(finished_welcome_step=False)
+    client = api_client(new_user)
+
+    blocked_response = client.get("/api/piggybank")
+    me_response = client.get("/api/me")
+
+    assert blocked_response.status_code == 403
+    assert blocked_response.json()["code"] == "onboarding_required"
+    assert me_response.status_code == 200
+    assert me_response.json()["onboarding"]["needs_onboarding"] is True
+
+
+def test_config_endpoint_works_without_login(api_client, db) -> None:
+    response = api_client().get("/api/config")
+
+    assert response.status_code == 200
+    assert response.json()["minimum_age"] == 18
+    assert response.json()["login_providers"] == ["discord", "google"]
+
+
+# --- Welcome step -----------------------------------------------------------
+
+
+def finish_welcome_step(client, **overrides: object) -> object:
+    body = {"username": "PinkPig", "age_confirmed": True, "terms_accepted": True, **overrides}
+    return post_json(client, "/api/me/onboarding", body)
+
+
+def test_welcome_step_gives_welcome_coins_once(make_user, api_client) -> None:
+    new_user = make_user(finished_welcome_step=False, coins=0)
+    client = api_client(new_user)
+
+    first_response = finish_welcome_step(client)
+    second_response = finish_welcome_step(client, username="OtherPig")
+
+    assert first_response.status_code == 200
+    assert first_response.json()["welcome_coins_given"] == 100
+    assert first_response.json()["me"]["username"] == "PinkPig"
+    assert second_response.status_code == 409
+    assert balance_of(new_user) == 100
+    assert CoinLedger.objects.filter(user=new_user, reason="welcome").count() == 1
+
+
+def test_welcome_step_needs_age_and_terms(make_user, api_client) -> None:
+    client = api_client(make_user(finished_welcome_step=False))
+
+    no_age_response = finish_welcome_step(client, age_confirmed=False)
+    no_terms_response = finish_welcome_step(client, terms_accepted=False)
+
+    assert no_age_response.json()["code"] == "age_not_confirmed"
+    assert no_terms_response.json()["code"] == "terms_not_accepted"
+
+
+def test_new_terms_version_asks_again_without_new_coins(make_user, api_client, settings) -> None:
+    user = make_user(coins=0)
+    settings.TERMS_VERSION = "2099-01-01"
+    client = api_client(user)
+
+    blocked_response = client.get("/api/piggybank")
+    me_response = client.get("/api/me")
+    accept_response = post_json(
+        client, "/api/me/onboarding", {"age_confirmed": False, "terms_accepted": True}
+    )
+
+    assert blocked_response.json()["code"] == "onboarding_required"
+    assert me_response.json()["onboarding"]["needs_terms"] is True
+    assert me_response.json()["onboarding"]["needs_username"] is False
+    assert accept_response.status_code == 200
+    assert accept_response.json()["welcome_coins_given"] == 0
+    assert client.get("/api/piggybank").status_code == 200
+
+
+# --- Usernames --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("bad_username", ["ab", "a" * 21, "has space", "dash-name", "émile", "pig!"])
+def test_usernames_must_follow_the_rules(make_user, bad_username: str) -> None:
+    user = make_user()
+
+    with pytest.raises(InvalidUsernameError):
+        account_services.ensure_username_allowed(bad_username, current_user=user)
+
+
+@pytest.mark.parametrize(
+    "reserved_username", ["admin", "Admin", "MODERATOR", "piggy_abc123", "deleted_7", "OinkcastFan"]
+)
+def test_reserved_usernames_are_refused(make_user, reserved_username: str) -> None:
+    user = make_user()
+
+    with pytest.raises(ReservedUsernameError):
+        account_services.ensure_username_allowed(reserved_username, current_user=user)
+
+
+def test_usernames_are_unique_ignoring_case(make_user) -> None:
+    make_user(username="PinkPig")
+    other_user = make_user()
+
+    with pytest.raises(UsernameTakenError):
+        account_services.ensure_username_allowed("pinkpig", current_user=other_user)
+
+
+def test_username_check_endpoint_gives_a_live_hint(make_user, api_client) -> None:
+    make_user(username="PinkPig")
+    client = api_client(make_user())
+
+    taken_response = client.get("/api/me/username-check?username=PINKPIG")
+    free_response = client.get("/api/me/username-check?username=BluePig")
+
+    assert taken_response.json() == {
+        "available": False,
+        "reason": "username_taken",
+        "message": taken_response.json()["message"],
+    }
+    assert free_response.json()["available"] is True
+
+
+def test_username_can_change_once_every_30_days(make_user) -> None:
+    user = make_user(username="PinkPig")
+
+    account_services.change_username(user=user, new_username="BluePig")
+    with pytest.raises(UsernameChangeTooSoonError):
+        account_services.change_username(user=user, new_username="GreenPig")
+
+    User.objects.filter(pk=user.pk).update(username_changed_at=clock.now() - timedelta(days=30, seconds=1))
+    user.refresh_from_db()
+    account_services.change_username(user=user, new_username="GreenPig")
+    user.refresh_from_db()
+    assert user.username == "GreenPig"
+
+
+def test_new_accounts_get_a_random_placeholder_username(db) -> None:
+    username = account_services.generate_placeholder_username()
+
+    assert re.fullmatch(r"piggy_[a-z0-9]{6}", username)
+
+
+# --- Deleting an account ----------------------------------------------------
+
+
+def test_delete_account_removes_personal_data_and_keeps_coin_history(
+    make_user, make_room, make_prediction, api_client
+) -> None:
+    leaving_user = make_user(username="LeavingPig")
+    friend = make_user()
+    own_room = make_room(owner=leaving_user, members=(friend,))
+    own_prediction = make_prediction(room=own_room)
+    make_pick(friend, own_prediction, answer_index=0, amount=40)
+    other_room = make_room(owner=friend, members=(leaving_user,), name="Friend's room")
+    other_prediction = make_prediction(room=other_room)
+    make_pick(leaving_user, other_prediction, answer_index=1, amount=25)
+    client = api_client(leaving_user)
+
+    response = post_json(client, "/api/me/delete", {"confirm_username": "LeavingPig"})
+
+    assert response.status_code == 200
+    leaving_user.refresh_from_db()
+    assert leaving_user.username == f"deleted_{leaving_user.pk}"
+    assert leaving_user.email == ""
+    assert leaving_user.is_active is False
+    assert leaving_user.has_usable_password() is False
+    assert leaving_user.deleted_at is not None
+    assert not EmailAddress.objects.filter(user=leaving_user).exists()
+
+    # Their own room is deleted, and its open prediction refunded.
+    own_room.refresh_from_db()
+    assert own_room.deleted_at is not None
+    assert balance_of(friend) == 1_000
+    own_prediction.refresh_from_db()
+    assert own_prediction.status == Prediction.Status.CANCELLED
+
+    # They left the other room, but their pick and coin history stay.
+    other_room.refresh_from_db()
+    assert other_room.member_count == 1
+    assert Pick.objects.filter(user=leaving_user, prediction=other_prediction).exists()
+    assert CoinLedger.objects.filter(user=leaving_user, reason="pick").exists()
+
+    # The session ended.
+    assert client.get("/api/me").status_code == 401
+
+
+def test_delete_account_needs_the_exact_username(make_user, api_client) -> None:
+    user = make_user(username="StayingPig")
+
+    response = post_json(api_client(user), "/api/me/delete", {"confirm_username": "stayingpig"})
+
+    assert response.json()["code"] == "username_mismatch"
+    user.refresh_from_db()
+    assert user.deleted_at is None
+
+
+def test_delete_account_needs_a_login_in_the_last_5_minutes(make_user, api_client) -> None:
+    user = make_user(username="StayingPig")
+    client = api_client(user)
+    save_login_records(client, user, methods=["password"], seconds_ago=6 * 60)
+
+    response = post_json(client, "/api/me/delete", {"confirm_username": "StayingPig"})
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "reauthentication_required"
+
+
+def test_admins_cannot_delete_their_own_account(make_user, api_client) -> None:
+    admin = make_user(username="AdminPig", is_staff=True)
+
+    response = post_json(api_client(admin), "/api/me/delete", {"confirm_username": "AdminPig"})
+
+    assert response.json()["code"] == "admin_cannot_delete_account"
+
+
+# --- Google and Discord logins with an email that has an account ------------
+
+
+def social_login_with_email(email: str, *, provider_verified: bool) -> SocialLogin:
+    return SocialLogin(
+        user=User(email=email),
+        account=SocialAccount(provider="google", uid="google-user-1"),
+        email_addresses=[EmailAddress(email=email, verified=provider_verified, primary=True)],
+    )
+
+
+def look_up_social_login(sociallogin: SocialLogin) -> None:
+    """What allauth does when a Google/Discord login comes back (lookup, then our hook)."""
+    request = RequestFactory().get("/")
+    with context.request_context(request):
+        sociallogin.lookup()
+        get_social_adapter().pre_social_login(request, sociallogin)
+
+
+def test_social_login_connects_when_both_emails_are_verified(make_user) -> None:
+    existing_user = make_user()
+    sociallogin = social_login_with_email(existing_user.email.upper(), provider_verified=True)
+
+    look_up_social_login(sociallogin)
+
+    assert sociallogin.user == existing_user
+
+
+def test_social_login_is_refused_when_the_existing_email_is_not_verified(make_user) -> None:
+    existing_user = make_user()
+    EmailAddress.objects.filter(user=existing_user).update(verified=False)
+    sociallogin = social_login_with_email(existing_user.email, provider_verified=True)
+
+    with pytest.raises(ValidationError) as error:
+        look_up_social_login(sociallogin)
+
+    assert error.value.code == "email_in_use"
+
+
+def test_social_login_is_refused_when_the_provider_did_not_verify_the_email(make_user) -> None:
+    existing_user = make_user()
+    sociallogin = social_login_with_email(existing_user.email, provider_verified=False)
+
+    with pytest.raises(ValidationError):
+        look_up_social_login(sociallogin)
+
+
+def test_social_login_with_a_new_email_starts_a_new_account(db) -> None:
+    sociallogin = social_login_with_email("brand-new@example.com", provider_verified=True)
+
+    look_up_social_login(sociallogin)
+
+    assert sociallogin.user.pk is None
+
+
+# --- allauth email flows ----------------------------------------------------
+
+
+def test_forgot_password_gives_the_same_answer_for_known_and_unknown_emails(
+    make_user, client, mailoutbox
+) -> None:
+    user = make_user()
+
+    known_response = post_json(client, f"{ALLAUTH}/auth/password/request", {"email": user.email})
+    unknown_response = post_json(client, f"{ALLAUTH}/auth/password/request", {"email": "nobody@example.com"})
+
+    assert known_response.status_code == unknown_response.status_code
+    assert known_response.json() == unknown_response.json()
+    # Only the real account gets an email (no "unknown account" emails).
+    assert [message.to for message in mailoutbox] == [[user.email]]
+    assert EmailLog.objects.get().email_type == EmailLog.EmailType.PASSWORD_RESET
+
+
+def test_email_change_only_applies_after_the_new_email_is_verified(make_user, api_client, mailoutbox) -> None:
+    user = make_user()
+    old_email = user.email
+    client = api_client(user)
+
+    # Changing email needs "confirm it's you" first.
+    refused_response = post_json(client, f"{ALLAUTH}/account/email", {"email": "new-pig@example.com"})
+    reauth_response = post_json(client, f"{ALLAUTH}/auth/reauthenticate", {"password": TEST_PASSWORD})
+    change_response = post_json(client, f"{ALLAUTH}/account/email", {"email": "new-pig@example.com"})
+
+    assert refused_response.status_code == 401
+    assert reauth_response.status_code == 200
+    assert change_response.status_code == 200
+    user.refresh_from_db()
+    assert user.email == old_email
+
+    verification_email = mailoutbox[-1]
+    assert verification_email.to == ["new-pig@example.com"]
+    # The key is URL-encoded in the link; the frontend decodes it (React Router does).
+    verification_key = unquote(re.search(r"/verify-email/([^\s/]+)", verification_email.body).group(1))
+    verify_response = post_json(client, f"{ALLAUTH}/auth/email/verify", {"key": verification_key})
+
+    assert verify_response.status_code == 200
+    user.refresh_from_db()
+    assert user.email == "new-pig@example.com"
+    assert list(EmailAddress.objects.filter(user=user).values_list("email", flat=True)) == [
+        "new-pig@example.com"
+    ]
+    # The old address is told about the change.
+    assert any(message.to == [old_email] for message in mailoutbox)
+
+
+def test_no_emails_are_sent_once_the_daily_limit_is_reached(make_user, client, mailoutbox, settings) -> None:
+    settings.BREVO_DAILY_LIMIT = 3
+    user = make_user()
+    EmailLog.objects.bulk_create(
+        [EmailLog(email_type=EmailLog.EmailType.OTHER, status=EmailLog.Status.SENT) for _ in range(3)]
+    )
+
+    response = post_json(client, f"{ALLAUTH}/auth/password/request", {"email": user.email})
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "email_limit_reached"
+    assert mailoutbox == []
+
+
+def test_email_guard_skips_and_logs_emails_over_the_limit(make_user, settings) -> None:
+    settings.BREVO_DAILY_LIMIT = 1
+    user = make_user()
+    sent_emails: list[str] = []
+
+    first_sent = send_email_within_daily_limit(
+        email_type=EmailLog.EmailType.OTHER, user=user, send=lambda: sent_emails.append("first")
+    )
+    second_sent = send_email_within_daily_limit(
+        email_type=EmailLog.EmailType.OTHER, user=user, send=lambda: sent_emails.append("second")
+    )
+
+    assert (first_sent, second_sent) == (True, False)
+    assert sent_emails == ["first"]
+    statuses = list(EmailLog.objects.order_by("id").values_list("status", flat=True))
+    assert statuses == [EmailLog.Status.SENT, EmailLog.Status.SKIPPED_LIMIT]
+
+
+def test_signup_is_refused_when_registration_is_closed(client, db) -> None:
+    change_settings(registration_open=False)
+
+    response = post_json(
+        client,
+        f"{ALLAUTH}/auth/signup",
+        {"email": "late-pig@example.com", "password": "pink-piggy-password-42"},
+    )
+
+    assert response.status_code == 403
+    assert not User.objects.filter(email="late-pig@example.com").exists()
+
+
+def test_signup_gives_a_placeholder_username_and_needs_the_welcome_step(client, db, mailoutbox) -> None:
+    response = post_json(
+        client,
+        f"{ALLAUTH}/auth/signup",
+        {"email": "new-pig@example.com", "password": "pink-piggy-password-42"},
+    )
+
+    # Email verification is mandatory, so the account waits for the email link.
+    assert response.status_code == 401
+    user = User.objects.get(email="new-pig@example.com")
+    assert user.username.startswith("piggy_")
+    assert user.has_finished_welcome_step is False
+    assert mailoutbox[0].to == ["new-pig@example.com"]
+
+
+# --- Email templates --------------------------------------------------------
+
+EMAIL_TEMPLATES = [
+    "account/email/email_confirmation_signup",
+    "account/email/email_confirmation",
+    "account/email/password_reset_key",
+    "account/email/account_already_exists",
+    "account/email/login_code",
+    "account/email/password_changed",
+    "account/email/password_reset",
+    "account/email/password_set",
+    "account/email/email_changed",
+    "account/email/email_confirm",
+    "account/email/email_deleted",
+    "mfa/email/totp_activated",
+    "mfa/email/totp_deactivated",
+    "mfa/email/recovery_codes_generated",
+]
+GAMBLING_WORDS = ("bet", "betting", "wager", "gamble", "gambling", "jackpot", "odds", "payout", "winnings")
+
+
+@pytest.mark.parametrize("template_prefix", EMAIL_TEMPLATES)
+def test_every_email_has_oinkcast_html_and_plain_text(template_prefix: str, rf) -> None:
+    sample_context = {
+        **email_links(),
+        "activate_url": "http://localhost:5173/verify-email/sample-key",
+        "password_reset_url": "http://localhost:5173/reset-password/sample-key",
+        "code": "PIG123",
+        "email": "pig@example.com",
+        "from_email": "old-pig@example.com",
+        "to_email": "new-pig@example.com",
+        "deleted_email": "spare-pig@example.com",
+        "timestamp": clock.now(),
+    }
+    with context.request_context(rf.get("/")):
+        message = get_account_adapter().render_mail(template_prefix, "pig@example.com", sample_context)
+
+    html_body = message.alternatives[0][0]
+    assert message.subject.startswith("Oinkcast: ")
+    assert "free game points with no real-world value" in message.body
+    assert "free game points with no real-world value" in html_body
+    assert "/email/piggy-logo.png" in html_body
+    assert "{{" not in message.body + html_body
+    all_text = f"{message.subject} {message.body} {html_body}".lower()
+    for word in GAMBLING_WORDS:
+        assert not re.search(rf"{word}", all_text), word

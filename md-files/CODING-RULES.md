@@ -11,6 +11,7 @@ Readable code beats short code. If making code shorter makes it harder to unders
 ## 0. Before You Write Code
 
 1. Read the docs for the part you're working on:
+   - `oinkcast-v1.md` (what V1 includes and the decisions made)
    - `FRONTEND.md`, `BACKEND.md`, `DATABASE.md`, `HOSTING.md`, `SECURITY.md`, `STYLES.md`, `PROJECT-PROTECTION.md`
 2. Check the **version label** (🟢 V1, 🔵 V2, ⚪ Later). **Only build what belongs to the current version.** Don't add V2 features while working on V1.
 3. If the docs don't answer something, or two docs disagree, **stop and ask** instead of guessing. Don't invent rules about coins, permissions or money.
@@ -134,6 +135,10 @@ def make_pick_endpoint(request, prediction_id: int, payload: MakePickRequest):
 
 ### Database and coins
 - Every coin change: `transaction.atomic()` + `select_for_update()` + a `CoinLedger` entry. (See `SECURITY.md` section 5.)
+- Lock rows in one fixed order: **prediction → room → piggy banks (sorted by user id)**. See `BACKEND.md` section 3.
+- Every "check a limit, then save" (room full, owned rooms, AI uses) happens inside a row lock.
+- Never call the AI or send email while a transaction holds row locks.
+- Coin math is integer math only, multiplying before dividing.
 - Use **database constraints** (CHECK, UNIQUE) as a safety net, not only code checks.
 - Avoid N+1 queries: use `select_related` and `prefetch_related`.
 - Every list endpoint is **paginated**.
@@ -196,7 +201,7 @@ def make_pick_endpoint(request, prediction_id: int, payload: MakePickRequest):
 
 Write code that keeps working as Oinkcast grows from 10 users to 10,000+.
 
-- **Stateless servers:** don't keep important data in server memory. Data lives in PostgreSQL. Temporary messages in Redis.
+- **Stateless servers:** don't keep important data in server memory. Data lives in PostgreSQL. Temporary messages and the cache (settings, metrics, rate limits) in Redis.
 - **Config from environment**, so the same code runs locally, on free hosting and on paid hosting.
 - **Paginate** lists, **index** queried fields, avoid N+1 queries.
 - **Running totals** (e.g. `Answer.total_coins`) updated in the same transaction as the pick, instead of summing all picks on every page load.
@@ -220,9 +225,9 @@ Write code that keeps working as Oinkcast grows from 10 users to 10,000+.
 - The security tests listed in `BACKEND.md` section 10.
 
 ### How to write tests
-- Test names describe the behavior:
-  - ✅ `test_bet_is_rejected_after_prediction_locks`
-  - ❌ `test_bet_2`
+- Test names describe the behavior (and use prediction words, like everything else):
+  - ✅ `test_pick_is_rejected_after_prediction_locks`
+  - ❌ `test_pick_2`
 - Arrange → Act → Assert, with a blank line between each part.
 - One behavior per test.
 - Use factories or fixtures for test data, not copy-pasted setup.

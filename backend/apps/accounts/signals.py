@@ -1,0 +1,21 @@
+"""Account signals."""
+
+from typing import Any
+
+from django.contrib.auth.signals import user_logged_in
+from django.dispatch import receiver
+from django.http import HttpRequest
+
+from apps.accounts.models import User
+
+# Admins get a shorter session (SECURITY.md section 22, "Session safety").
+ADMIN_SESSION_SECONDS = 12 * 60 * 60
+
+
+@receiver(user_logged_in)
+def shorten_admin_sessions(sender: type, request: HttpRequest | None, user: User, **kwargs: Any) -> None:
+    """Admin sessions end 12 hours after login instead of Django's default two weeks."""
+    if request is None or not hasattr(request, "session"):
+        return
+    if user.is_oinkcast_admin:
+        request.session.set_expiry(ADMIN_SESSION_SECONDS)

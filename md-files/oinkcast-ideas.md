@@ -4,6 +4,8 @@ A cute, fun, **pixel-themed** website where friends and communities use free in-
 
 **Name:** Oinkcast (oink + forecast)
 
+> This file is the original brainstorm. Decisions made since then live in `oinkcast-v1.md`, `oinkcast-v2.md` and the topic docs (BACKEND, DATABASE, ...). Where they differ from this file, those docs win.
+
 ---
 
 ## 1. Predictions (core predicting logic)

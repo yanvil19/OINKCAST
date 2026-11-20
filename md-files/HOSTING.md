@@ -22,7 +22,7 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
 | Database | Neon free | Neon free or paid |
 | Emails | Brevo free (300/day) | Brevo free, or a paid plan if needed |
 | Payments | None | PayMongo |
-| Estimated cost | **$0/month** | Roughly **$5–25/month** to start, depending on host and usage |
+| Estimated cost | **$0/month** for hosting. Still costs money: the domain (about $10–15/year) and AI calls (set a monthly limit in the Anthropic console) | Roughly **$5–25/month** to start, depending on host and usage, plus domain and AI |
 
 ```
              ┌──────────────────────────┐
@@ -48,10 +48,13 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
 
 ## 2. Local Development 🟢 V1
 
-- `docker-compose.yml` runs PostgreSQL and Redis on your computer.
+- **Quick start (no Docker):** leave `DATABASE_URL` and `REDIS_URL` empty. Django uses SQLite, an in-memory cache and an in-memory channel layer. Good enough for one developer.
+- **Closer to production:** `docker-compose.yml` runs PostgreSQL and Redis on your computer; put their URLs in `.env`.
 - Django: `uvicorn config.asgi:application --reload`
-- React: `npm run dev`
+- React: `npm run dev`. Vite forwards `/api`, `/_allauth` and `/ws` to Django on port 8000, so the browser sees one origin and no CORS setup is needed locally.
+- Emails print in the Django terminal (console email backend).
 - Settings in `.env`. Commit only `.env.example`, never real keys.
+- See `README.md` for the exact commands.
 
 ## 3. Frontend: Cloudflare Pages 🟢 V1
 
@@ -99,7 +102,7 @@ Stays the same in 🔵 V2.
 
 **Free plan:** memory only, wiped on restart.
 
-- Used only as the Channels message board for live totals. That data is temporary, so losing it is fine.
+- Used as the Channels message board for live totals, and as Django's cache (system settings, admin metrics, rate limits). That data is temporary, so losing it is fine.
 - **Never store coins or picks in Redis.**
 
 **Setup**
@@ -155,11 +158,13 @@ Same main domain → login cookies work simply. Without a domain (`pages.dev` + 
 CORS_ALLOWED_ORIGINS = [os.environ["FRONTEND_URL"]]
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [os.environ["FRONTEND_URL"]]
-SESSION_COOKIE_DOMAIN = ".oinkcast.com"
-CSRF_COOKIE_DOMAIN = ".oinkcast.com"
+CSRF_COOKIE_DOMAIN = os.environ["COOKIE_DOMAIN"]  # ".oinkcast.com"
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 ```
+
+- `CSRF_COOKIE_DOMAIN` must be `.oinkcast.com`: the React app on `oinkcast.com` reads the CSRF cookie to send it back in a header.
+- The **session cookie stays on `api.oinkcast.com` only** (no `SESSION_COOKIE_DOMAIN`). The frontend never needs to read it, so there's no reason to send it to other subdomains.
 
 ## 8. Emails: Brevo 🟢 V1
 
@@ -186,9 +191,10 @@ CSRF_COOKIE_SECURE = True
 
 ## 9. No Celery in the Free Setup 🟢 V1
 
-- AI checks run inside the request (async Ninja endpoints) with a timeout. On failure → `pending_review`.
+- AI checks run inside the request with a timeout. On failure → `pending_review` (coins) or the review queue (text).
 - Prediction locking uses `locks_at`, no background job needed.
 - Daily gift uses `last_gift_at`, no background job needed.
+- Forgotten predictions are refunded when someone opens the room or their piggy bank. To sweep everything, run `python manage.py refund_overdue_predictions` from the Render shell (or from an outside scheduler later).
 
 ## 10. Upgrading Hosting 🔵 V2
 
@@ -212,7 +218,7 @@ Upgrade when:
 ## 11. Celery Worker 🔵 V2
 
 - Start command: `celery -A config worker -l info`
-- Optional scheduler for recaps (⚪ Later): `celery -A config beat -l info`
+- Scheduler (🔵 V2, for daily metrics snapshots and refunding forgotten predictions; ⚪ Later also recaps): `celery -A config beat -l info`
 - Uses the same `REDIS_URL` (paid Redis with persistence recommended for queues).
 
 ## 12. Payments: PayMongo 🔵 V2
@@ -237,7 +243,8 @@ Upgrade when:
 - [ ] Create Neon project, copy pooled `DATABASE_URL`
 - [ ] Create Render Key Value (Free, Singapore), copy internal `REDIS_URL`
 - [ ] Create Render web service (Free, Singapore, root `backend`)
-- [ ] Add backend environment variables
+- [ ] Add backend environment variables (including `DJANGO_ADMIN_PATH`, `COOKIE_DOMAIN`, `AI_API_KEY`, `AI_MODEL`)
+- [ ] Set a monthly spending limit in the Anthropic console
 - [ ] Create Cloudflare Pages project (root `frontend`, output `dist`)
 - [ ] Buy domain, point `oinkcast.com` and `api.oinkcast.com`
 - [ ] Set CORS, CSRF and cookie settings

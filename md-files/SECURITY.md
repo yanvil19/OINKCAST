@@ -34,12 +34,16 @@ How Oinkcast protects accounts, coins, rooms and data.
   - `SESSION_COOKIE_SECURE = True`, `SESSION_COOKIE_HTTPONLY = True`
   - `SESSION_COOKIE_SAMESITE = "Lax"`
   - Log out ends the session on the server.
-- Banned users (`is_banned`) can't log in, pick or join rooms.
+- Banned users (`is_banned`) can't log in, pick or join rooms. Banning also turns off `is_active`, which ends their open sessions and WebSockets right away.
+- **Welcome step first:** the API refuses everything except `/me`, `/me/onboarding`, `/me/delete`, `/config` and logout until the user has picked a username, confirmed the minimum age and accepted the Terms.
+- **Google/Discord with an email that's already registered:** connect only if the provider verified the email **and** the existing account's email is verified. Otherwise refuse. This blocks "pre-registration" takeovers, where an attacker signs up with a victim's email (unverified) and waits for the victim to log in with Google.
+- New accounts get a random placeholder username (`piggy_xxxxxx`), never one made from their email address.
 
 ### Admin Account Protection 🟢 V1
-- Change the **Django Admin** URL from `/admin/` to something less obvious, and allow only the Super Admin.
+- Change the **Django Admin** URL from `/admin/` to a secret path (`DJANGO_ADMIN_PATH`), and allow only the Super Admin.
+- **Django Admin has no login form of its own.** Django's admin login doesn't know about allauth 2FA, so it would let a password alone in. Instead, it only accepts sessions that logged in through the frontend **with 2FA** and belong to `is_superuser`. Everyone else is sent to the frontend login.
 - Only Oinkcast Admins can use the Oinkcast Admin dashboard, and keep the number of admins small.
-- Turn on **two-factor authentication** for admin accounts (e.g. allauth's MFA module).
+- Turn on **two-factor authentication** for admin accounts (allauth's MFA module: authenticator app + recovery codes).
 - Strong unique password stored in a password manager.
 
 ### Two-factor for Regular Users ⚪ Later
@@ -61,11 +65,16 @@ Every endpoint checks the user's role in that room on the server.
 | View private room | ✅ | ✅ | ✅ | ❌ | ✅ (for moderation) |
 | Pick | ✅ | ✅ | ✅ | ❌ | Only as a normal member |
 | Create prediction | ✅ | ✅ | ❌ | ❌ | Only if owner or mod |
+| Lock prediction now | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Resolve prediction | ✅ | ✅ | ❌ | ❌ | ❌ (owners and mods decide) |
 | Cancel and refund prediction | ✅ | ✅ | ❌ | ❌ | ✅ (moderation) |
+| Remove (hide) prediction | ❌ | ❌ | ❌ | ❌ | ✅ (moderation) |
 | Add or remove mods | ✅ | ❌ | ❌ | ❌ | ❌ |
+| See invite code | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Make a new invite code | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Edit room and coin | ✅ | ❌ | ❌ | ❌ | Approve or reject coin only |
 | Delete room | ✅ | ❌ | ❌ | ❌ | ✅ (moderation) |
+| Leave room | ❌ (delete it instead) | ✅ | ✅ | ❌ | n/a |
 | Report coin | ✅ | ✅ | ✅ | Public rooms only | ✅ |
 | Upgrade or pay for room 🔵 V2 | ✅ | ❌ | ❌ | ❌ | ❌ |
 
@@ -76,8 +85,10 @@ Every endpoint checks the user's role in that room on the server.
 | View metrics | ✅ | ✅ |
 | Search and view users | ✅ | ✅ |
 | Ban or unban users | ✅ (not admins) | ✅ |
-| Adjust coins (fix mistakes) | ✅ (reason required) | ✅ |
+| Adjust coins (fix mistakes) | ✅ (reason required, max 10,000 per adjustment, not admins) | ✅ |
 | Resend verification / send password reset | ✅ | ✅ |
+| Reset an offensive username | ✅ (reason required, not admins) | ✅ |
+| Review text saved while AI was unavailable | ✅ | ✅ |
 | Delete user accounts | ✅ (not admins) | ✅ |
 | Change system settings | ✅ | ✅ |
 | Add or remove admins | ❌ | ✅ |
@@ -85,7 +96,7 @@ Every endpoint checks the user's role in that room on the server.
 
 - Write **one helper** (e.g. `require_room_role(user, room, "mod")`) and use it everywhere, instead of repeating checks.
 - Same for admins: `require_oinkcast_admin(user)` and `require_super_admin(user)` on every `/api/admin/` endpoint.
-- Use IDs the user can't guess for invite codes, and don't reveal private rooms in public lists or errors.
+- Use invite codes the user can't guess (`BUNNY-7KQ2MX`: about 36 bits of randomness, plus a rate limit on joining by code), and don't reveal private rooms in public lists or errors.
 - Return "not found" instead of "forbidden" for private rooms the user isn't in.
 
 ## 5. Coin Safety 🟢 V1
@@ -93,13 +104,21 @@ Every endpoint checks the user's role in that room on the server.
 ### Race conditions
 Two requests at the same time (e.g. double-clicking "Pick") must not spend coins twice.
 - `transaction.atomic()` + `select_for_update()` on the piggy bank row.
+- **A pick also locks the prediction row (first)** and re-checks status and lock time inside the lock. Otherwise a pick saved during a cancel or resolve would lose its coins.
+- **Fixed lock order:** prediction → room → piggy banks sorted by user id. Every service follows it, so no deadlocks.
 - Database rule: **balance >= 0** (CHECK constraint).
 - Database rule: **one pick row per user per prediction** (unique constraint).
 
+### Other limits with the same race
+The "check, then save" pattern needs a lock for every limit, not just coins:
+- **Room full:** joining locks the room row before checking `member_count`.
+- **Max owned rooms:** creating a room locks the user's row before counting.
+- **AI daily limit:** the `AIUsage` row is locked before checking and adding to `count`.
+
 ### One-time actions
 - **Daily gift:** checked against `last_gift_at` inside the locked transaction.
-- **Resolve and cancel:** lock the prediction row, check status is `open`, then pay out. Running twice does nothing.
-- **Reward math:** total paid out must equal the coin pool exactly. Test this.
+- **Resolve and cancel:** lock the prediction row, check status is `open`, then give rewards or refunds. Running twice does nothing.
+- **Reward math:** integer math, multiply before dividing; the rewards given must equal the coin pool exactly. Test this.
 
 ### Timing
 - Picks are rejected if `now >= locks_at`, using **server time**, not the browser's clock.
@@ -114,8 +133,8 @@ The main risk: someone makes fake accounts, puts them in a private room, has the
 
 **V1 protections**
 - **Email verification** or social login required to pick.
-- **New account limits:** e.g. small max coins per pick for accounts younger than a few days.
-- **Max coins per pick** (e.g. a cap or a percentage of the coin pool).
+- **New account limits:** up to 50 coins per prediction for accounts younger than 3 days (system settings).
+- **Max coins per pick:** up to 1,000 coins per prediction (system setting). The limit counts the **total** on one prediction, including top-ups, so it can't be dodged with many small picks.
 - **No coin transfers or gifting** between users.
 - **Rate limit** account sign-ups per IP.
 - Admin page to look at suspicious patterns: same accounts always losing to the same person, many new accounts in one room.
@@ -126,16 +145,21 @@ The main risk: someone makes fake accounts, puts them in a private room, has the
 
 ## 7. Rate Limiting 🟢 V1
 
-Use Django Ninja's throttling or `django-ratelimit`. Suggested limits (adjust as needed):
+Login, sign-up, password reset and email sending use allauth's `ACCOUNT_RATE_LIMITS`. Our own endpoints use `apps/common/rate_limits.py` (a counter per time window in the shared Redis cache). Limits (adjust as needed):
 
 | Action | Limit |
 |---|---|
 | Login / sign-up / password reset | ~5 per minute per IP |
 | Make a pick | ~10 per minute per user |
 | Create prediction | ~10 per hour per room |
+| Lock, resolve or cancel | ~30 per hour per user |
 | Create room | ~3 per day per user |
+| Join by invite code | ~10 per hour per user (stops code guessing) |
+| Make a new invite code | ~10 per day per room |
 | Save coin design | ~10 per hour per user |
 | Report | ~10 per day per user |
+| Change username | Once every 30 days (plus ~10 tries per hour) |
+| Delete account | ~3 per hour per user |
 | AI prediction helper | Daily limit per user (`AIUsage` table) |
 | WebSocket connections | A few per user at once |
 
@@ -178,8 +202,9 @@ Cloudflare's free protections also help in front of the frontend.
 
 ## 11. WebSocket Security 🟢 V1
 
-- Wrap the Channels router with `AllowedHostsOriginValidator` and `AuthMiddlewareStack`.
-- On connect: reject if not logged in or **not a member** of that room.
+- Wrap the Channels router with `OriginValidator(..., [FRONTEND_URL])` and `AuthMiddlewareStack`.
+  - **Not** `AllowedHostsOriginValidator`: it compares the browser's origin (`https://oinkcast.com`) with `ALLOWED_HOSTS` (`api.oinkcast.com`) and would reject every real connection.
+- On connect: reject if not logged in, the welcome step isn't done, or **not a member** of that room.
 - WebSockets are **receive-only** for clients in V1. Picks and actions go through the normal API (which has the permission checks and rate limits). Ignore messages sent by clients.
 - Only send room events to that room's group.
 - Don't include private data (emails, balances of others) in broadcast events.
@@ -230,8 +255,13 @@ Cloudflare's free protections also help in front of the frontend.
 - Collect only what's needed: username, email, login provider ID.
 - Other users see only usernames and avatars, never emails.
 - Write a **Privacy Policy** and **Terms of Service**, following the Philippines' **Data Privacy Act of 2012**. Consider a lawyer's review before a public launch.
-- Let users **delete their account** (remove personal data, keep anonymized coin ledger rows if needed for history).
-- Decide a **minimum age** in the Terms, and keep the site's content suitable for it.
+- Let users **delete their account** (`POST /api/me/delete`, also available to admins):
+  - needs a fresh login (5 minutes) and typing the username
+  - removes personal data: username replaced, email, avatar, password, social logins, 2FA and sessions removed
+  - keeps anonymized coin ledger, picks and audit rows, so coin history still adds up
+  - deletes rooms they own (open predictions refunded)
+  - full details in BACKEND.md section 5, "Accounts"
+- Decide a **minimum age** in the Terms, and keep the site's content suitable for it. The welcome step asks every user to confirm it (system setting, **18** until a lawyer reviews it). Only the confirmation time is stored, never a date of birth.
 - Show clearly on the site: **coins are free, have no real-money value, and can't be bought or cashed out.**
 
 ## 17. Logging and Monitoring 🟢 V1
@@ -276,14 +306,14 @@ Cloudflare's free protections also help in front of the frontend.
 
 - **Server checks on every admin endpoint.** Hiding the admin link in React is not security.
 - Admin endpoints return **404** to non-admins, so they don't reveal that the admin area exists.
-- **2FA required** for all Oinkcast Admins and the Super Admin. Block admin endpoints until 2FA is set up.
+- **2FA required** for all Oinkcast Admins and the Super Admin. Block admin endpoints (`403 admin_2fa_required`) until 2FA is set up **and** the current session logged in with it.
 - **Least privilege:** only the Super Admin adds or removes admins. Admins can't act on other admins or themselves (ban, demote, delete, adjust coins).
 - **Audit log for everything:** every admin write creates an `AdminAuditLog` row in the same transaction. The log is append-only and can't be edited from the dashboard.
 - **Reasons required** for bans, coin adjustments and deletions.
 - **Coin adjustments:**
   - Only through `piggybank/services.py` as `admin_adjust` ledger entries.
   - Show the before and after balance and ask for confirmation.
-  - Consider a maximum per adjustment (bigger fixes need the Super Admin).
+  - At most **10,000 coins** per adjustment for Oinkcast Admins (bigger fixes need the Super Admin).
   - Never used as prizes or favors (see PROJECT-PROTECTION.md).
 - **System settings:**
   - Validate every value (no negative gifts, member limit within allowed range, etc.).
@@ -301,7 +331,7 @@ Cloudflare's free protections also help in front of the frontend.
 - **Domain authentication** (DKIM, DMARC) so nobody can easily fake emails from oinkcast.com.
 - **Links:**
   - Verification and reset links are **random, single-use and expire** (allauth handles this).
-  - Reset links expire quickly (e.g. 1 hour).
+  - Reset links expire after **1 hour**: set `PASSWORD_RESET_TIMEOUT = 3600`. allauth uses this Django setting, and its default is 3 days.
   - Links point only to `https://oinkcast.com`.
 - **No account enumeration:** forgot password and sign-up never reveal whether an email is registered (`ACCOUNT_PREVENT_ENUMERATION`).
 - **Notifications:** send "password changed" to the user, and "email changed" to the **old** email, so account takeovers get noticed.
@@ -319,10 +349,18 @@ Cloudflare's free protections also help in front of the frontend.
 ### 🟢 V1
 - [ ] allauth login with email verification
 - [ ] Admin URL changed, admin 2FA on
+- [ ] Django Admin has no own login: only superuser sessions that used 2FA
 - [ ] CSRF on, CORS limited to oinkcast.com, secure cookies
 - [ ] One room permission helper used on every endpoint
 - [ ] Coin transactions with row locks, balance CHECK, unique pick constraint
+- [ ] Picks lock the prediction row first; fixed lock order everywhere
+- [ ] Room joins, room creation and AI limits checked inside row locks
 - [ ] Resolve, cancel and gift safe against running twice
+- [ ] Welcome step (username, age, Terms) enforced on the server
+- [ ] Social logins only connect to existing accounts when both emails are verified
+- [ ] Account deletion removes personal data
+- [ ] `PASSWORD_RESET_TIMEOUT = 3600`
+- [ ] WebSockets use `OriginValidator` with `FRONTEND_URL`
 - [ ] Max coins per pick and new-account limits
 - [ ] Rate limits on login, picks, rooms, coin saves, reports, AI
 - [ ] Ninja schemas with length and range limits

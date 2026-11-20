@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Tap the link below to verify your email and start predicting:
+
+{{ activate_url }}
+
+This link works for 3 days. Didn't ask for this? You can ignore this email.{% endautoescape %}{% endblock content %}

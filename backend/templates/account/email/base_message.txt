@@ -1,0 +1,8 @@
+{% autoescape off %}Oink! 🐷
+
+{% block content %}{% endblock content %}
+
+--
+Oinkcast coins are free game points with no real-world value.
+© Oinkcast
+{% endautoescape %}

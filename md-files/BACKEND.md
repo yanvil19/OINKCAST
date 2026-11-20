@@ -22,7 +22,9 @@ The Django server: API for React, live updates, coin safety, AI, moderation and 
 | CORS | **django-cors-headers** | 🟢 V1 |
 | Emails | **Brevo** via **django-anymail** | 🟢 V1 |
 | Admin | **Oinkcast Admin API** (Ninja) for the React dashboard + **Django Admin** (Super Admin backup) | 🟢 V1 |
-| AI | **anthropic** or **openai** Python SDK | 🟢 V1 |
+| Two-factor login | **allauth MFA** (TOTP + recovery codes), required for admins | 🟢 V1 |
+| Cache and rate limits | **Django cache on Redis** (same `REDIS_URL` as Channels) | 🟢 V1 |
+| AI | **anthropic** Python SDK (Claude), only in `apps/ai/client.py` | 🟢 V1 |
 | Background jobs | **Celery + Redis** | 🔵 V2 (needs paid hosting) |
 | Payments | **PayMongo** (API + webhooks) | 🔵 V2 |
 
@@ -36,7 +38,8 @@ backend/
 │   ├── asgi.py             # HTTP + WebSocket routing
 │   └── api.py              # main Ninja API, adds each app's router
 ├── apps/
-│   ├── accounts/           # 🟢 V1 users, profiles
+│   ├── common/             # 🟢 V1 errors, rate limits, time helpers, pagination
+│   ├── accounts/           # 🟢 V1 users, welcome step, usernames, account deletion
 │   ├── piggybank/          # 🟢 V1 balances, daily gift, coin ledger
 │   ├── rooms/              # 🟢 V1 rooms, members, mods, invite codes
 │   ├── predictions/        # 🟢 V1 predictions, answers, picks, rewards
@@ -69,59 +72,87 @@ All coin changes go through `piggybank/services.py` and follow these rules:
 3. Never let the balance go below 0.
 4. Write a **ledger entry** for every change (gift, pick, reward, refund, purchase).
 5. Rewards and refunds for one prediction happen in **one transaction**, and only once (check status first).
+6. **A pick locks the prediction row first**, then re-checks `status` and `locks_at` while holding the lock. Without this, a pick could be saved just after a cancel or resolve read the picks, and its coins would never come back.
+7. **Lock order is always: prediction → room → piggy banks (sorted by user id).** Every service takes locks in this order, so two actions can never wait on each other forever (deadlock).
+8. Never call the AI or send email while holding row locks. Do slow work before or after the transaction.
 
 ### Reward formula 🟢 V1
 
+Integer math only. Multiply before dividing:
+
 ```
-reward = coins_put_in + floor(coins_put_in / correct_pool * other_pool)
+share  = coins_put_in * other_pool // correct_pool
+reward = coins_put_in + share
 ```
-- Leftover coins from rounding go to the largest correct picks first (largest remainder), so no coins are created or lost.
-- If **nobody picked the correct answer**, refund everyone.
-- If **only one answer** has picks, refund everyone.
+
+- Never write it as `coins_put_in / correct_pool * other_pool`. With decimals that is sometimes one coin short (7/10 × 700 gives 489, not 490).
+- **Leftover coins** from rounding down (`other_pool - sum of all shares`) are given out one coin each, using the **largest remainder** method:
+  - The remainder of a pick is `coins_put_in * other_pool % correct_pool`.
+  - Picks with the biggest remainder get a leftover coin first.
+  - Ties go to the bigger pick, then the earlier pick.
+  - So the rewards always add up to the whole coin pool: no coins are created or lost.
+- If **nobody picked the correct answer**, everyone is refunded. The prediction is still `resolved` with its correct answer, and the ledger reason is `refund`.
+- If **only one answer** has picks, everyone is refunded the same way (there's no other pool to share).
 
 ## 4. API Endpoints
 
-All under `/api/`. Auth uses session cookies from allauth.
+Our endpoints are under `/api/`. Auth uses session cookies from allauth, whose own endpoints are under `/_allauth/` (not `/api/`).
+
+Every `/api/` endpoint needs a logged-in user who finished the welcome step, except `/health`, `/config`, `/me`, `/me/onboarding` and `/me/delete`. Others get `403` with code `onboarding_required`.
+
+### Site 🟢 V1
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | "ok" (wake-up ping, no login needed) |
+| GET | `/config` | Public settings: registration open, maintenance banner, minimum age, Terms version, and the limits forms need (timer min/max, max owned rooms, member limit, AI on/off). Also sets the CSRF cookie. No login needed. |
 
 ### Accounts 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/me` | Current user, balance, gift status |
-| `/_allauth/...` | (allauth headless) | Login, logout, social login, sign-up, verify email, forgot and reset password, change password, change email (emails sent through Brevo) |
+| GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, server time |
+| POST | `/me/onboarding` | Welcome step: username, age confirmation, Terms acceptance (gives welcome coins the first time) |
+| PATCH | `/me/username` | Change username (once every 30 days) |
+| POST | `/me/delete` | Delete my account (type your username, recent re-login required) |
+| `/_allauth/...` | (allauth headless) | Login, logout, social login, sign-up, verify email, forgot and reset password, change password, change email, re-login, 2FA (emails sent through Brevo) |
 
 ### Piggy Bank 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/piggybank` | Balance and next gift time |
 | POST | `/piggybank/gift` | Collect the daily gift (amount from system settings, fails if not ready) |
-| GET | `/piggybank/history` | Coin ledger |
+| GET | `/piggybank/history` | Coin ledger (paginated) |
 
 ### Rooms 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/rooms/mine` | Rooms I own or joined |
-| GET | `/rooms/public` | Browse public rooms |
+| GET | `/rooms/public?search=` | Browse public rooms (paginated) |
 | POST | `/rooms` | Create room (max 3 owned, limit 2–30 in V1) |
-| GET | `/rooms/{id}` | Room details |
-| PATCH | `/rooms/{id}` | Edit room (owner) |
+| GET | `/rooms/{id}` | Room details, my role, invite code (owner and mods only) |
+| PATCH | `/rooms/{id}` | Edit name, visibility or member limit (owner) |
+| DELETE | `/rooms/{id}` | Delete room (owner), cancels and refunds open predictions |
+| GET | `/rooms/{id}/members` | Member list with roles |
+| POST | `/rooms/{id}/invite-code` | Make a new invite code (owner), old one stops working |
 | POST | `/rooms/join/{code}` | Join by invite code |
 | POST | `/rooms/{id}/join` | Join a public room |
-| POST | `/rooms/{id}/leave` | Leave room |
+| POST | `/rooms/{id}/leave` | Leave room (not the owner) |
 | POST | `/rooms/{id}/mods/{user_id}` | Make mod (owner) |
 | DELETE | `/rooms/{id}/mods/{user_id}` | Remove mod (owner) |
 
 ### Predictions 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/rooms/{id}/predictions` | Active and past predictions |
+| GET | `/rooms/{id}/predictions?state=active\|past` | Active or past predictions (paginated), with my pick and server time |
 | POST | `/rooms/{id}/predictions` | Create (owner or mod) |
-| POST | `/predictions/{id}/picks` | Make a pick |
-| POST | `/predictions/{id}/resolve` | Pick correct answer (owner or mod) |
+| POST | `/predictions/{id}/picks` | Make a pick, or add coins to my pick |
+| POST | `/predictions/{id}/lock` | Lock now, before the timer ends (owner or mod) |
+| POST | `/predictions/{id}/resolve` | Pick correct answer (owner or mod), locks first if still open |
 | POST | `/predictions/{id}/cancel` | Cancel and refund (owner or mod) |
 
 ### Coins 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
+| GET | `/coins/palette` | The default palette colors |
 | GET | `/coins/templates` | Free starter templates |
 | PUT | `/rooms/{id}/coin` | Save coin design (owner), runs AI check |
 
@@ -158,27 +189,33 @@ All under `/api/`. Auth uses session cookies from allauth.
 ### Oinkcast Admin 🟢 V1
 All under `/api/admin/`. Admins only (Super Admin where noted). Every write is saved in the audit log.
 
+Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSON body, instead of `DELETE` (some proxies drop `DELETE` bodies).
+
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/admin/metrics/overview` | Metric cards (cached for a few minutes) |
-| GET | `/admin/users?search=&filter=` | Search and list users (paginated) |
+| GET | `/admin/users?search=&filter=` | Search and list users (paginated). Filters: `banned`, `new`, `deleted` |
 | GET | `/admin/users/{id}` | User details |
 | POST | `/admin/users/{id}/ban` | Ban with reason |
 | POST | `/admin/users/{id}/unban` | Unban with reason |
 | POST | `/admin/users/{id}/adjust-coins` | Add or remove coins (reason required) |
 | POST | `/admin/users/{id}/resend-verification` | Resend verification email |
 | POST | `/admin/users/{id}/send-password-reset` | Send password reset email |
-| DELETE | `/admin/users/{id}` | Delete account (personal data removed) |
-| GET | `/admin/reports` | Reports list |
+| POST | `/admin/users/{id}/reset-username` | Replace an offensive username (reason required) |
+| POST | `/admin/users/{id}/delete` | Delete account (reason required, personal data removed) |
+| GET | `/admin/reports?status=` | Reports list |
 | POST | `/admin/reports/{id}/resolve` | Mark reviewed or dismissed |
 | GET | `/admin/coin-designs/pending` | Coin designs waiting for review |
 | POST | `/admin/coin-designs/{id}/approve` | Approve |
 | POST | `/admin/coin-designs/{id}/reject` | Reject (default coin shown) |
-| DELETE | `/admin/rooms/{id}` | Delete room |
-| POST | `/admin/predictions/{id}/cancel` | Cancel and refund |
+| GET | `/admin/flagged-content?status=` | Text saved while the AI was unavailable |
+| POST | `/admin/flagged-content/{id}/resolve` | Mark reviewed or dismissed |
+| POST | `/admin/rooms/{id}/delete` | Delete room (reason required), cancels and refunds open predictions |
+| POST | `/admin/predictions/{id}/cancel` | Cancel and refund (reason required) |
+| POST | `/admin/predictions/{id}/remove` | Remove (reason required): cancel and refund if open, then hide it |
 | GET | `/admin/settings` | Current system settings |
 | PATCH | `/admin/settings` | Update system settings |
-| GET | `/admin/audit-log` | Admin action history |
+| GET | `/admin/audit-log?admin=&action=&user=&from=&to=` | Admin action history (paginated) |
 | GET | `/admin/admins` | List admins (Super Admin) |
 | POST | `/admin/admins/{user_id}` | Make admin (Super Admin) |
 | DELETE | `/admin/admins/{user_id}` | Remove admin (Super Admin) |
@@ -193,34 +230,83 @@ All under `/api/admin/`. Admins only (Super Admin where noted). Every write is s
 
 ## 5. Business Rules
 
+### Accounts 🟢 V1
+- **Welcome step** (`POST /me/onboarding`), for every new account including Google and Discord:
+  - Username, "I'm at least {minimum_age}" and "I agree to the Terms and Community Rules" are all required.
+  - Saves `age_confirmed_at`, `terms_accepted_at` and `terms_version`. No date of birth is stored.
+  - Gives the welcome coins (system setting) the first time only, as a `welcome` ledger entry.
+  - When the Terms change (`TERMS_VERSION` goes up), users accept again on their next visit. No new age check, no new coins.
+- **Usernames:**
+  - Until the welcome step, the account gets a random placeholder like `piggy_k3m9qa` (never built from the email address).
+  - 3–20 characters: letters, numbers and `_`. Unique, ignoring upper and lower case.
+  - Reserved names are refused (`admin`, `oinkcast`, `mod`, `support`, `deleted`, `piggy`, ...).
+  - Checked by AI text moderation (section 7).
+  - Can be changed once every **30 days**. After an admin resets a username, the user can choose a new one right away.
+- **Google and Discord logins with an email that's already registered:**
+  - Connected to the existing account only if the provider says the email is verified **and** the existing account's email is verified.
+  - Otherwise refused with "This email already has an Oinkcast account. Log in with your email and password."
+  - This stops someone from registering a victim's email first and taking over the account when the victim later uses Google.
+- **Bans:** `is_banned` with a reason, and `is_active` is turned off, which ends every session (including WebSockets) right away. Unban turns both back.
+- **Deleting an account** (`POST /me/delete` or an admin): personal data is removed, but the account row stays so coin history and the audit log still add up.
+  - Needs a recent re-login (allauth re-authentication, 5 minutes) and typing the username.
+  - Username becomes `deleted_<id>`. Email, avatar, password, social logins, email addresses, 2FA and sessions are removed. `is_active` off, `deleted_at` set.
+  - **Rooms they own** are deleted, and their open predictions are cancelled and refunded.
+  - **Memberships** in other rooms are removed, which frees those room spots.
+  - **Their picks stay** so other people's coin pools don't change. Rewards for those picks go to the closed piggy bank, which is left out of "coins in circulation".
+  - Reports they sent, `CoinLedger` and `AdminAuditLog` rows stay, pointing at the anonymized account.
+  - Oinkcast Admins can't delete their own account until the Super Admin removes their admin role. The Super Admin can't delete their own account in the app.
+
 ### Rooms 🟢 V1
-- Max **3 owned rooms** per account.
-- Member limit **2–30** (free tier).
-- Invite codes are short and readable, e.g. `BUNNY-42`.
+- Max **3 owned rooms** per account (system setting). Room creation locks the user's row, so two requests at once can't make a 4th room.
+- Member limit **2–30** (free tier, system setting). Joining locks the room row and checks `member_count` inside the lock, so two people can't take the last spot at once.
+- Invite codes look like `BUNNY-7KQ2MX`: a cute word plus 6 random characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no look-alike characters). Too many to guess, and joining by code is rate limited.
+- The owner can make a new invite code. The old one stops working.
 - Only the owner can add or remove mods.
+- **Ownership** is the membership with role `owner` (one per room, enforced by the database).
+- **The owner can't leave.** They delete the room instead (`owner_cannot_leave`).
+- **Deleting a room** (owner, admin, or account deletion): sets `deleted_at`, cancels and refunds every open prediction (`cancel_reason = room_deleted`), all in one transaction, then sends `room_deleted`.
+- If an admin lowers the free member limit, nobody is removed. Rooms over the new limit just can't take new members.
 
 ### Predictions 🟢 V1
-- Only owner or mods create, resolve and cancel.
+- Only owner or mods create, lock, resolve and cancel.
 - Everyone, including owner and mods, can pick.
+- 2 to 10 answers. Timer between the min and max in system settings (default 30 seconds to 7 days).
 - Picks rejected if `now >= locks_at` (server time).
 - One answer per user per prediction. Predicting again adds to the same answer.
+- **Coins per pick** limit is the **total** a user has on one prediction (first pick plus top-ups), so it can't be dodged with many small picks:
+  - `max_coins_per_pick` (default 1,000)
+  - `new_account_max_coins_per_pick` (default 50) for accounts younger than `new_account_days` (default 3)
+- **Lock now** (`POST /predictions/{id}/lock`): sets `locks_at` to now and sends `prediction_locked`.
+- **Resolving before the timer ends** locks the prediction first, in the same transaction.
 - Resolve and cancel only work once.
+- **Forgotten predictions:** an open prediction still unresolved `overdue_refund_days` (default 7) after `locks_at` is cancelled and refunded with `cancel_reason = overdue`. V1 has no background jobs, so this runs:
+  - when anyone loads that room's predictions
+  - when someone with a pick in it loads `/me` or `/piggybank`
+  - with `python manage.py refund_overdue_predictions` (manual, or an outside cron)
+  - 🔵 V2: daily Celery beat job
+- **Admin remove:** cancels and refunds the prediction if it's still open, then hides it (`removed_at`) and sends `prediction_removed`. Rewards already given out stay.
 
 ### Daily Gift 🟢 V1
 - Amount from system settings (default **50 coins**), available when `now >= last_gift_at + 24 hours`.
 
+### Time Zone 🟢 V1
+- Times are stored in UTC (`USE_TZ = True`) and shown in each user's local time by the frontend.
+- **"Today"** means a calendar day in **Asia/Manila** (`TIME_ZONE = "Asia/Manila"`): AI daily limits and "today" metrics.
+- The email limit counts the **last 24 hours** instead, so it stays under Brevo's daily limit whatever time zone Brevo resets in.
+
 ### System Settings 🟢 V1
 - Limits and amounts are read from `SystemSettings` (see DATABASE.md), never hard-coded in features.
-- Use one cached getter, e.g. `get_system_settings()`, refreshed when an admin saves changes.
-- Defaults: daily gift 50, max owned rooms 3, free room member limit 30.
-- **Maintenance mode:** the site stays readable, but picks, room creation and predictions are paused with a friendly banner.
-- **Registration closed:** new sign-ups are blocked, existing users can still log in.
+- Use one cached getter, `get_system_settings()`, kept in the shared Redis cache for 60 seconds and cleared when an admin saves changes.
+- Defaults are listed in DATABASE.md section 10.
+- **Maintenance mode:** the site stays readable, but picks, gifts, room creation and new predictions are paused with a friendly banner. Resolving and cancelling still work, so coins don't get stuck.
+- **Registration closed:** new sign-ups are blocked (email, Google and Discord), existing users can still log in.
 
 ### Oinkcast Admin 🟢 V1
-- Roles: **Oinkcast Admin** (`is_staff` + "Oinkcast Admin" group) and **Super Admin** (`is_superuser`, you).
+- Roles: **Oinkcast Admin** (`is_staff`) and **Super Admin** (`is_superuser`, you).
+- Admin endpoints need **2FA**: the user must have an authenticator app set up, and this session must have logged in with it. Otherwise `403 admin_2fa_required`. Non-admins get `404`.
 - Only the Super Admin can add or remove admins.
-- Admins can't ban, demote or delete themselves, other admins, or the Super Admin.
-- **Coin adjustments** go through `piggybank/services.py` as `admin_adjust` ledger entries with a required reason. Only for fixing mistakes, never as prizes (see PROJECT-PROTECTION.md).
+- Admins can't ban, demote, delete, reset the username of, or adjust coins for themselves, other admins, or the Super Admin.
+- **Coin adjustments** go through `piggybank/services.py` as `admin_adjust` ledger entries with a required reason. Only for fixing mistakes, never as prizes (see PROJECT-PROTECTION.md). At most **10,000 coins** per adjustment for Oinkcast Admins; bigger fixes need the Super Admin.
 - Every admin write action creates an `AdminAuditLog` row in the same transaction.
 
 ### Paid Tiers 🔵 V2
@@ -235,22 +321,38 @@ All under `/api/admin/`. Admins only (Super Admin where noted). Every write is s
 ## 6. Live Updates (Channels) 🟢 V1
 
 - WebSocket route: `/ws/rooms/<room_id>/`
-- On connect: check the user is logged in and a member, then add them to group `room_<room_id>`.
+- Wrapped in `OriginValidator(..., [FRONTEND_URL])` and `AuthMiddlewareStack`. Not `AllowedHostsOriginValidator`: that compares the browser's origin (`oinkcast.com`) with `ALLOWED_HOSTS` (`api.oinkcast.com`) and would reject every connection.
+- On connect: check the user is logged in, finished the welcome step, and is a member, then add them to group `room_<room_id>`.
 - After a pick, lock, resolve or cancel, the service sends an event to the group **after the database transaction commits** (`transaction.on_commit`).
-- Events: `pick_made`, `prediction_created`, `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `member_joined`.
+- Events: `prediction_created`, `pick_made` (new totals), `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `prediction_removed`, `member_joined`, `member_left`, `room_updated`, `room_deleted`.
+- Every event includes `server_time`, so the browser can correct its clock.
+- **Locking needs no event at the timer's end.** The browser shows "Locked 🔒" when its corrected clock passes `locks_at`, and the server rejects late picks anyway. `prediction_locked` is only sent for "lock now".
+- Events never include emails, balances or other private data.
 
 ## 7. AI Integration
 
 ### V1 Features 🟢 V1
-- **Coin design checker:** sends the coin as a small image to an AI vision model. If flagged → coin status `pending_review` and shows the default coin.
-- **Text moderation:** checks room names, questions and answers for public rooms.
+- **Coin design checker:** draws the coin as a PNG (each pixel scaled up 32×, on a cream background) and sends it to Claude's vision model.
+- **Text moderation:** checks usernames (everyone), and room names, questions, answers and result rules in public rooms.
 - **Prediction helper:** returns JSON `{question, answers, rules}`.
+
+### What happens with each result 🟢 V1
+
+| Check | Allowed | Flagged | AI off, error or timeout |
+|---|---|---|---|
+| Coin design | `approved` | `pending_review` + reason, default coin shown | `pending_review` (never auto-approve) |
+| Text | Saved | Refused: `content_flagged`, "Piggy thinks this might break the Community Rules. Try rewording it?" | Saved, and a `FlaggedContent` row is added to the admin review queue |
+| Prediction helper | Suggestion shown | n/a | `ai_unavailable` error, the form still works by hand |
+
+- When an admin turns **AI features off**, the helper returns `ai_disabled`, and coin checks and text moderation act as "AI off" in the table above.
+- When a private room becomes public, its name is checked. Old predictions are not re-checked.
 
 ### V1 Rules 🟢 V1
 - AI is only called from the server. The API key lives in environment variables.
-- Use a small, cheap model.
-- Async calls with a **timeout**. If the check fails or times out → `pending_review`, never auto-approve.
-- **Per-user daily limits** stored in the database (see DATABASE.md `AIUsage`).
+- Only `apps/ai/client.py` talks to the AI provider. Everything else calls `apps/ai/services.py`.
+- Use a small, cheap model (`AI_MODEL`, a Claude Haiku model).
+- Calls have a **timeout** (10 seconds) and run before or after database transactions, never inside them.
+- **Every AI call is counted** in `AIUsage` (per user, per feature, per Manila day): `prediction_helper`, `coin_check`, `text_moderation`. The daily limit applies to `prediction_helper`; the other two are limited by the rate limits of the actions that trigger them.
 - No Celery in V1 (free hosting), AI runs inside the request.
 - AI never decides prediction results.
 
@@ -266,20 +368,25 @@ All under `/api/admin/`. Admins only (Super Admin where noted). Every write is s
 
 The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` endpoints above).
 
-**Django Admin** stays as a backup for the **Super Admin only** (deep data checks and fixes), with pages for:
-- Users and balances (read-only balance, change only through a logged admin adjustment)
-- Rooms and members
-- Predictions (with admin cancel and refund action)
-- Coin designs pending review (approve or reject actions)
-- Reports
-- AI usage
+**Django Admin** stays as a backup for the **Super Admin only** (deep data checks and fixes):
+- Lives at a secret path from `DJANGO_ADMIN_PATH`, not `/admin/`.
+- **Has no login form of its own**, because Django's admin login would skip 2FA. The Super Admin logs in on the frontend (with 2FA), then opens the admin path with that session. The site only lets in `is_superuser` sessions that logged in with 2FA, and sends everyone else to the frontend login.
+- Pages for:
+  - Users and balances (read-only balance, change only through a logged admin adjustment)
+  - Rooms and members
+  - Predictions (with admin cancel and refund action)
+  - Coin designs pending review (approve or reject actions)
+  - Reports and text waiting for review
+  - AI usage, email log
+- `CoinLedger` and `AdminAuditLog` are **read-only** there too: no edit or delete.
 
 🔵 V2 adds: store items, purchases, subscriptions, payments.
 
 ### Metrics 🟢 V1
-- Calculated with database queries and cached for a few minutes, so the dashboard stays fast.
+- Calculated with database queries and cached (shared Redis cache) for 5 minutes, so the dashboard stays fast.
 - Active users use `User.last_active_at` (updated at most once per hour per user to save writes).
-- Emails sent today come from the `EmailLog` table.
+- "Coins in circulation" leaves out deleted accounts.
+- Emails sent come from the `EmailLog` table (last 24 hours, matching the email guard).
 
 ### Metrics Snapshots 🔵 V2
 - A Celery beat job saves one `DailyMetrics` row per day for charts.
@@ -291,10 +398,13 @@ The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` e
 | `SECRET_KEY` | Django secret |
 | `DEBUG` | `False` in production |
 | `ALLOWED_HOSTS` | `api.oinkcast.com,...` |
-| `DATABASE_URL` | Neon connection string |
-| `REDIS_URL` | Render Key Value internal URL |
-| `FRONTEND_URL` | `https://oinkcast.com` |
-| `AI_API_KEY` | Claude or OpenAI key |
+| `DATABASE_URL` | Neon connection string (local: leave empty for SQLite) |
+| `REDIS_URL` | Render Key Value internal URL, for Channels and the cache (local: leave empty for in-memory) |
+| `FRONTEND_URL` | `https://oinkcast.com` (also the only allowed WebSocket origin) |
+| `COOKIE_DOMAIN` | `.oinkcast.com` in production, empty locally |
+| `DJANGO_ADMIN_PATH` | Secret path for Django Admin, e.g. `backstage-7f3k2/` |
+| `AI_API_KEY` | Anthropic API key (empty = AI acts as unavailable) |
+| `AI_MODEL` | Claude model id, a small Haiku model |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_SECRET` | Google login |
 | `DISCORD_CLIENT_ID` / `DISCORD_SECRET` | Discord login |
 | `BREVO_API_KEY` | Brevo API key for sending emails |
@@ -310,25 +420,42 @@ Must-have tests before launch:
 - Gift can't be collected twice in 24 hours
 - Picks can't exceed balance, even with two requests at the same time
 - Picks after lock are rejected
-- Reward totals equal the coin pool exactly
+- A pick that arrives while a prediction is being cancelled is either refunded or rejected, never lost
+- Reward totals equal the coin pool exactly, and each reward matches integer math (e.g. 7 of 10 with 700 other coins → 490)
+- Leftover coins follow the largest remainder rule with its tie-breaks
 - Refund returns every coin
 - Resolve and cancel can't run twice
-- Non-mods can't create, resolve or cancel
-- 4th owned room is rejected
-- Non-admins get 403/404 on every `/api/admin/` endpoint
+- Non-mods can't create, lock, resolve or cancel
+- The per-pick limit counts top-ups, and new accounts get the lower limit
+- 4th owned room is rejected, even with two requests at once
+- A full room rejects the next member, even with two joins at once
+- The owner can't leave; deleting a room refunds its open predictions
+- Forgotten predictions are refunded after the overdue days
+- API endpoints refuse users who haven't finished the welcome step
+- Usernames: rules, reserved names, case-insensitive uniqueness, 30-day change limit
+- Deleting an account removes personal data, deletes owned rooms with refunds, keeps picks and ledger
+- Google/Discord login with a taken email only connects when both emails are verified
+- Non-admins get 404 on every `/api/admin/` endpoint; admins without a 2FA session get 403
 - Admins can't change other admins or the Super Admin
 - Coin adjustments need a reason and create ledger + audit log rows
 - Settings changes are logged and take effect
+- WebSocket connections from other origins, non-members and logged-out users are rejected
 - Forgot password gives the same response for existing and unknown emails
 - Email change only applies after the new email is verified
+- No emails are sent once 300 were sent in the last 24 hours
 
 ## 11. Emails (Brevo) 🟢 V1
 
 ### Setup
 - Package: **django-anymail** with the Brevo backend.
 ```python
-EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
-ANYMAIL = {"BREVO_API_KEY": os.environ["BREVO_API_KEY"]}
+# Django 6.1 uses MAILERS (EMAIL_BACKEND is deprecated).
+MAILERS = {
+    "default": {
+        "BACKEND": "anymail.backends.brevo.EmailBackend",
+        "OPTIONS": {"api_key": os.environ["BREVO_API_KEY"]},
+    }
+}
 DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 ```
 - django-allauth sends its emails through Django's email system, so Brevo is used automatically.
@@ -349,6 +476,8 @@ DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 - `ACCOUNT_CHANGE_EMAIL = True` (one email per account, verified before switching)
 - `ACCOUNT_PREVENT_ENUMERATION = True` (don't reveal if an email exists)
 - Rate limits on sending emails (allauth `ACCOUNT_RATE_LIMITS`)
+- `PASSWORD_RESET_TIMEOUT = 3600` (1 hour). allauth's reset links use this Django setting, whose default is 3 days.
+- `ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3`
 
 ### Templates
 - Override allauth templates in `templates/account/email/` with Oinkcast-styled HTML + plain text versions (see STYLES.md).
@@ -356,9 +485,22 @@ DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 
 ### Daily limit (300 on the free plan)
 - Every sent email writes an `EmailLog` row (type, status, time). No email body or personal content stored.
-- Before sending, check today's count against `BREVO_DAILY_LIMIT`. If reached, don't send, log it, and return a friendly error.
-- Admin metrics show **emails sent today / 300**.
+- Before sending, count the emails sent in the **last 24 hours** and compare with `BREVO_DAILY_LIMIT`.
+- If the limit is reached:
+  - A middleware stops the allauth requests that would send an email (sign-up, resend verification, forgot password, change email) with `503` and code `email_limit_reached`, so the frontend can show *"Piggy's mailbag is full for today"*.
+  - Any other email is not sent and is logged as `skipped_limit`.
+- Admin metrics show **emails sent in the last 24 hours / 300**.
 - Sending happens in the request in V1 (no Celery). 🔵 V2: send through Celery with retries.
 
 ### V2 Emails 🔵 V2
 - Subscription started, payment failed, subscription ended.
+
+## 12. Cache and Rate Limits 🟢 V1
+
+- Django's cache uses **Redis** (`REDIS_URL`, key prefix `cache`), shared by every server process. Never keep shared state in one process's memory.
+- Used for:
+  - `get_system_settings()` (60 seconds, cleared on save)
+  - admin metrics (5 minutes)
+  - rate limits (`apps/common/rate_limits.py`, a simple counter per time window)
+- Local development without Redis uses Django's in-memory cache and channel layer. That only works with one server process, which is fine on a laptop.
+- The free Key Value is wiped on restart. That's fine: everything in the cache can be rebuilt, and coins and picks are never stored in Redis.

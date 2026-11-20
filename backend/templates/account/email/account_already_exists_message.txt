@@ -1,0 +1,7 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Someone (hopefully you!) tried to sign up with {{ email }}, but this email already has an Oinkcast account.
+
+Forgot your password? Reset it here:
+{{ password_reset_url }}
+
+Didn't try to sign up? You can ignore this email.{% endautoescape %}{% endblock content %}

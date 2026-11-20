@@ -1,2 +1,70 @@
-# OINKCAST
-Twitch Prediction Clone
+# Oinkcast 🐷
+
+A free-to-play prediction game. Friends make rooms, ask fun questions and put free pixel
+coins on their guesses. Coins are free game points: they can't be bought, sold or
+exchanged, and they have no real-world value.
+
+- Docs: `md-files/` (start with `oinkcast-v1.md`)
+- Coding rules: `md-files/CODING-RULES.md`
+
+## Status
+
+- **Backend (Django):** V1 is built and tested.
+- **Frontend (React):** the project is set up (Vite, TypeScript, Tailwind, React Router,
+  TanStack Query, Vitest, ESLint, Prettier). The pages in `frontend/src/` are not written
+  yet, so `npm run dev` doesn't show anything yet.
+
+## Backend
+
+Needs Python 3.14.
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env            # DEBUG=true is all a laptop needs
+python manage.py migrate
+uvicorn config.asgi:application --reload    # http://localhost:8000
+```
+
+- No Docker needed: with `DATABASE_URL` and `REDIS_URL` empty, Django uses SQLite and
+  in-memory stand-ins for Redis (fine for one developer).
+- Emails print in the terminal until `BREVO_API_KEY` is set.
+- Without `AI_API_KEY`, AI features act as unavailable: coin designs and public names wait
+  for an admin to review them.
+- API docs (only with `DEBUG=true`): http://localhost:8000/api/docs
+- Refund forgotten predictions (run every hour in production):
+  `python manage.py refund_overdue_predictions`
+- First Super Admin: `python manage.py createsuperuser`, log in, finish the welcome step,
+  then turn on 2FA in the app. The admin area needs a login with 2FA.
+
+### Tests and checks
+
+```bash
+cd backend
+python -m pytest                       # the two-requests-at-once tests need PostgreSQL
+ruff check . && ruff format --check .
+```
+
+To run the PostgreSQL row-lock tests too, start the database with `docker compose up -d`
+and set `TEST_DATABASE_URL` (see `docker-compose.yml`).
+
+## Frontend
+
+Needs Node 24.
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (forwards /api, /_allauth, /accounts and /ws to Django)
+npm test
+npm run lint
+npm run typecheck
+```
+
+Copy `frontend/.env.example` to `.env.local` only if you need to point at another API.
+
+## Optional: PostgreSQL and Redis on your computer
+
+`docker compose up -d`, then put the URLs from `docker-compose.yml` in `backend/.env`.

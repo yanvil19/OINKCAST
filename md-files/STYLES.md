@@ -135,12 +135,16 @@ Checked against WCAG contrast (4.5:1 needed for normal text):
 
 ## 6. Tailwind Setup 🟢 V1
 
-Tailwind v4 style (CSS theme):
+Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.config.js`):
 
 ```css
 @import "tailwindcss";
 
 @theme {
+  /* Remove Tailwind's built-in colors, so only Oinkcast colors exist */
+  --color-*: initial;
+  --color-white: #FFFFFF;
+
   /* Pastel palette */
   --color-grape: #A888B5;
   --color-bubblegum: #EFB6C8;
@@ -170,7 +174,9 @@ Tailwind v4 style (CSS theme):
 }
 ```
 
-> Note: `sky` and `rose` replace Tailwind's built-in color names with these names. That's fine, but only use Oinkcast colors in the project.
+> Note: `--color-*: initial;` removes Tailwind's built-in palette (`sky-500`, `rose-200`, `gray-100`...). Without it, our `sky` and `rose` would sit next to Tailwind's own `sky-*` and `rose-*` scales and nothing would stop someone using them. `transparent` and `current` still work.
+
+The body uses the readable font by default (`body { font-family: var(--font-body); }`). Pixel text uses `font-pixel`.
 
 **Rule:** only use these tokens. **No random hex colors** in components.
 
@@ -180,7 +186,7 @@ Tailwind v4 style (CSS theme):
 |---|---|
 | `PixelButton` | Grape (primary) or Bubblegum (secondary), Ink border, pixel shadow, press effect, pixel font |
 | `PixelBox` / `PixelCard` | White, Ink border, pixel shadow, `p-4`/`p-6` |
-| `PixelInput` | White, Ink border, Ink text, Grape focus outline |
+| `PixelInput` | White, Ink border, Ink text, Ink focus outline |
 | `PixelModal` | PixelBox centered, Ink overlay at ~40% opacity |
 | `PixelBar` (prediction bar) | Ink-bordered track in Cream, filled with the answer color, shows label, %, coins, people, reward ratio |
 | `PixelBadge` | Small colored label, e.g. "Mod" (Lavender), "Owner" (Lemon), "Locked 🔒" (Fog) |
@@ -198,7 +204,7 @@ Tailwind v4 style (CSS theme):
 | Normal | Color + pixel shadow |
 | Hover | Lift slightly |
 | Pressed | Pushed down, no shadow |
-| Focus (keyboard) | 3px Grape or Ink outline with a gap (`outline-offset-2`) |
+| Focus (keyboard) | 3px **Ink** outline with a gap (`outline-offset-2`). Not Grape: it's below the 3:1 contrast needed for focus outlines on Cream (2.9:1), Blush (2.5:1) and Lavender (2.3:1) |
 | Disabled | Fog, Ink Soft text, no shadow, no press effect |
 
 ## 8. Mascot and Sprites 🟢 V1

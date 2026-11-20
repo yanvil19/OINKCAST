@@ -1,0 +1,8 @@
+{% extends "account/email/base_email.html" %}
+{% block preheader %}Your code to confirm it's you.{% endblock %}
+{% block heading %}Your confirmation code{% endblock %}
+{% block content %}
+<p style="margin:0 0 12px;">Here's your code to confirm it's you. Type it in the open Oinkcast window.</p>
+<p style="margin:20px 0;padding:12px 16px;background-color:#E5D9F2;border:3px solid #2E2440;font-family:'Courier New',Courier,monospace;font-size:26px;font-weight:bold;letter-spacing:4px;text-align:center;color:#2E2440;">{{ code }}</p>
+<p style="margin:0;font-size:13px;color:#5B4A6E;">Didn't ask for a code? Someone may know your login: change your password.</p>
+{% endblock %}

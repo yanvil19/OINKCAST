@@ -54,7 +54,7 @@ Oinkcast uses **prediction words**, never gambling words. This applies to the UI
 
 ## 4. Coin Rules (never break these) 🟢 V1
 
-1. **Coins are free.** They only come from the daily gift (and future free rewards like referrals).
+1. **Coins are free.** They only come from the one-time welcome coins, the daily gift, rewards and refunds inside predictions, logged admin fixes of mistakes, and future free rewards like referrals.
 2. **Coins can never be bought** with real money, directly or indirectly.
 3. **Coins can never be cashed out**, withdrawn, or exchanged for money, gift cards, load, vouchers or physical items.
 4. **Coins can't be sent, gifted or traded** between users. (This also stops coin farming, see SECURITY.md.)
@@ -128,7 +128,8 @@ Put these in the **Terms of Service** and **Community Rules**:
 ## 9. Age and Audience 🟢 V1
 
 - Set a **minimum age** in the Terms (decide with your lawyer; many sites use 13+, some require 18+ for anything prediction-based).
-- Ask for date of birth or an age confirmation at sign-up.
+  - It's the `minimum_age` system setting, set to **18** until the lawyer review, so nothing in the code changes when it's decided.
+- Ask for an age confirmation at sign-up: the **welcome step** asks every new user (email, Google and Discord) to confirm *"I'm at least {minimum_age} years old"*. Only the time of the confirmation is stored, not a date of birth (less personal data to protect).
 - Keep the content and design suitable for that age.
 - Don't market to children.
 - If minors are allowed, be extra careful with data collection and paid features (parents may need to be involved for payments).
@@ -153,7 +154,7 @@ Put these in the **Terms of Service** and **Community Rules**:
 
 ## 12. Legal Documents 🟢 V1
 
-Prepare before public launch (lawyer review recommended):
+Prepare before public launch (lawyer review recommended). V1 ships **drafts** at `/terms`, `/privacy` and `/rules`, marked "being reviewed by a lawyer". Replace them with the reviewed versions, and bump `TERMS_VERSION` in the backend so everyone accepts the new Terms on their next visit.
 
 | Document | Must include |
 |---|---|

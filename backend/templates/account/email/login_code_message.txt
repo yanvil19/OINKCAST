@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Here's your code to confirm it's you:
+
+{{ code }}
+
+Type it in the open Oinkcast window. Didn't ask for a code? Someone may know your login: change your password.{% endautoescape %}{% endblock content %}

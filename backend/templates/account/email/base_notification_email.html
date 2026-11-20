@@ -1,0 +1,8 @@
+{% extends "account/email/base_email.html" %}
+{% comment %}A heads-up about a change to the account, with a way out if it wasn't them.{% endcomment %}
+{% block content %}
+<p style="margin:0 0 12px;">{% block notification_message %}{% endblock %}</p>
+<p style="margin:0 0 12px;">{% block if_not_you %}If this wasn't you, reset your password right away.{% endblock %}</p>
+{% block notification_button %}{% include "account/email/_button.html" with button_url=forgot_password_url button_label="Reset my password" %}{% endblock %}
+<p style="margin:16px 0 0;font-size:13px;color:#5B4A6E;">When: {{ timestamp|date:"M j, Y, g:i A" }} (Philippine time)</p>
+{% endblock %}
