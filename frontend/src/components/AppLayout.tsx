@@ -8,7 +8,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:py-16">
         <Outlet />
       </main>
       <SiteFooter />

@@ -20,7 +20,7 @@ class PredictionNotOpenError(OinkcastError):
 class PredictionLockedError(OinkcastError):
     status_code = 409
     code = "prediction_locked"
-    message = "Too late! This prediction is locked 🔒"
+    message = "Too late! This prediction is locked."
 
 
 class PredictionAlreadyFinishedError(OinkcastError):

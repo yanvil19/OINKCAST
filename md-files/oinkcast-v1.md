@@ -40,7 +40,7 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 - **Room size:** 2 to **30 members** (free tier only in version 1).
 - The owner picks **mods** from the room's members.
 - Invite codes look like `BUNNY-7KQ2MX` (hard to guess). The owner can **make a new code**, and the old one stops working.
-- **Full room:** shows "Room is full 🥺" (no waitlist).
+- **Full room:** shows "Room is full." (no waitlist).
 - **Owners can't leave their own room.** They can **delete** it instead, which cancels and refunds every open prediction in it. (Handing a room to someone else comes later.)
 
 ## 4. Predictions
@@ -81,14 +81,15 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 - **Per-user daily limit** on AI uses.
 - AI **never decides** results. Owners and mods do.
 
-## 8. Pixel Theme
+## 8. Look and Feel
 
-- Cute pastel pixel style (pink, cream, mint, sky blue).
-- Pixel fonts for headings, readable font for longer text.
+- Clean monochrome style (black, white and grays) with Geist fonts, in **light and dark themes** (follows the device, with a toggle). See STYLES.md.
+- **Pastel colors for the game itself:** prediction answers and coin designs.
+- Geist Pixel for the logo, headings and coin numbers.
 - **Pixel piggy mascot** that bounces, cheers and looks sad.
 - **Gift box sprite** that wiggles when ready and pops open.
-- **Chunky pixel prediction bars**.
-- Thick pixel borders on buttons and boxes.
+- **Prediction bars** in each answer's pastel color.
+- No emojis and no em dashes in any text players see.
 - **Win moment:** pixel confetti and coins raining down in the room's coin design.
 
 ## 9. Emails (Brevo) ✉️
@@ -181,7 +182,7 @@ See `oinkcast-v2.md`.
 - [x] Gift refill timing: **24 hours after the gift was last opened**
 - [x] Coins per pick: **1 to 1,000 in total per prediction**
 - [x] Prediction timer: **30 seconds to 7 days**
-- [x] Full room: "Room is full 🥺", no waitlist
+- [x] Full room: "Room is full.", no waitlist
 - [x] Public room coin designs appear right away unless the AI checker flags them (or can't check them)
 - [x] Anti-cheat for new accounts: up to **50 coins per prediction** for the first **3 days**
 - [x] AI provider: **Claude**. Only `backend/apps/ai/client.py` talks to the provider, so switching later touches one file.

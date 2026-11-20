@@ -7,10 +7,11 @@ import { TextLink } from "../components/TextLink";
 export function ErrorPage() {
   return (
     <section className="space-y-4 p-4">
-      <h1 className="text-3xl">Oops! Piggy tripped 🐷</h1>
-      <p>Something went wrong on our side. Try again?</p>
+      <p className="mono-label text-ink-faint">Something broke</p>
+      <h1>Oops! Piggy tripped.</h1>
+      <p className="text-ink-soft">Something went wrong on our side. Try again?</p>
       {/* A full page load, so the app starts fresh instead of keeping the broken state. */}
-      <TextLink to="/" reloadDocument>
+      <TextLink to="/" reloadDocument className="inline-block">
         Back to the home page
       </TextLink>
     </section>

@@ -326,7 +326,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 - After a pick, lock, resolve or cancel, the service sends an event to the group **after the database transaction commits** (`transaction.on_commit`).
 - Events: `prediction_created`, `pick_made` (new totals), `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `prediction_removed`, `member_joined`, `member_left`, `room_updated`, `room_deleted`.
 - Every event includes `server_time`, so the browser can correct its clock.
-- **Locking needs no event at the timer's end.** The browser shows "Locked 🔒" when its corrected clock passes `locks_at`, and the server rejects late picks anyway. `prediction_locked` is only sent for "lock now".
+- **Locking needs no event at the timer's end.** The browser shows "Locked" when its corrected clock passes `locks_at`, and the server rejects late picks anyway. `prediction_locked` is only sent for "lock now".
 - Events never include emails, balances or other private data.
 
 ## 7. AI Integration

@@ -1,6 +1,8 @@
 import { Link, type LinkProps } from "react-router";
 
-const TEXT_LINK_CLASSES = "underline underline-offset-4 hover:text-ink-soft";
+// Links are underlined, not only colored, so they're easy to spot in both themes (STYLES.md section 12).
+const TEXT_LINK_CLASSES =
+  "underline decoration-ink-faint underline-offset-4 transition-colors hover:decoration-ink";
 
 type Props = LinkProps & {
   className?: string;

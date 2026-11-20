@@ -34,6 +34,7 @@ Readable code beats short code. If making code shorter makes it harder to unders
   - ❌ `if count >= 3:`
 - Keep the same word for the same thing everywhere: `room`, `prediction`, `answer`, `pick`, `piggy_bank`, `coin_design`. Don't mix `option`/`answer` or `wallet`/`piggy_bank`.
 - Use **prediction words, never gambling words**, in code, UI text and docs: `pick` (not bet), `reward` (not payout), `coin_pool` (not pot), `totals` or `ratio` (not odds), `correct_answer` (not winning bet). See `PROJECT-PROTECTION.md` section 3.
+- Use **no emojis and no em dashes** in any text players see (UI, API messages, emails, admin area). Use an icon when something needs a picture, and normal punctuation instead of a dash. See `STYLES.md` section 13.
 
 ### Don't
 - No nested ternaries, chained one-liners, or tricks that need a second read.
@@ -187,9 +188,10 @@ def make_pick_endpoint(request, prediction_id: int, payload: MakePickRequest):
 
 ### Styling
 - Only use the **Tailwind tokens from `STYLES.md`**. No random hex colors or one-off sizes.
-- Reuse the core components (`PixelButton`, `PixelBox`, `PixelBar`...) instead of restyling from scratch.
+- Reuse the core components (`Button`, `Card`, `AnswerBar`...) instead of restyling from scratch.
 - If the same long class list shows up 3+ times, make it a component.
 - Follow the accessibility rules in `STYLES.md` (contrast, focus, reduced motion).
+- Every screen works in the **light and dark themes**. Use the color tokens: they switch by themselves.
 
 ### Safety
 - Never use `dangerouslySetInnerHTML` for user content.
@@ -279,7 +281,8 @@ Before saying a task is finished, check:
 - [ ] Coin changes use transactions, row locks and ledger entries
 - [ ] Permissions are checked on the server
 - [ ] Inputs are validated
-- [ ] Styling uses only `STYLES.md` tokens and core components
+- [ ] Styling uses only `STYLES.md` tokens and core components, and works in light and dark
+- [ ] No emojis or em dashes in text players see
 - [ ] Migrations created for model changes
 - [ ] Tests added or updated, and all tests pass
 - [ ] Linters and formatters pass (Ruff, ESLint, Prettier, TypeScript)

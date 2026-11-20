@@ -95,7 +95,7 @@ Stays the same in 🔵 V2.
 3. Environment variables: see BACKEND.md section 9.
 
 **Handling the sleep**
-- Frontend shows *"Piggy is waking up… 🐷💤"* on slow requests.
+- Frontend shows *"Piggy is waking up..."* on slow requests.
 - WebSocket auto-reconnects and re-fetches room state.
 
 ## 5. Redis: Render Free Key Value 🟢 V1

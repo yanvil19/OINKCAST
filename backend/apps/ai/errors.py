@@ -16,7 +16,7 @@ class AIHelperUnavailableError(OinkcastError):
 class AIDailyLimitError(OinkcastError):
     status_code = 429
     code = "ai_daily_limit_reached"
-    message = "You've used all your AI helps for today. Try again tomorrow! ✨"
+    message = "You've used all your AI helps for today. Try again tomorrow!"
 
 
 class AIIdeaNotAllowedError(OinkcastError):

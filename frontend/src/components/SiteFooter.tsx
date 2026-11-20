@@ -1,4 +1,6 @@
-import { TextLink } from "./TextLink";
+import { Link } from "react-router";
+
+import { ThemeToggle } from "../features/theme/ThemeToggle";
 
 // FRONTEND.md section 21 and PROJECT-PROTECTION.md: every page says that coins have no real-world value.
 const COINS_DISCLAIMER =
@@ -11,25 +13,34 @@ const LEGAL_AND_HELP_LINKS = [
   { path: "/help", label: "Help" },
 ];
 
-/** Footer on every page: the coins disclaimer and links to the legal and help pages. */
+/** Footer on every page: the coins disclaimer, the legal and help links, and the theme toggle. */
 export function SiteFooter() {
   return (
-    <footer className="border-t-3 border-ink">
-      <div className="mx-auto max-w-5xl space-y-2 px-4 py-6 text-sm text-ink-soft">
-        <p>{COINS_DISCLAIMER}</p>
-        <nav aria-label="Legal and help">
-          <ul className="flex flex-wrap gap-x-6">
-            {LEGAL_AND_HELP_LINKS.map((link) => (
-              <li key={link.path}>
-                {/* py-3 makes each link at least 44px tall, big enough to tap (STYLES.md section 11). */}
-                <TextLink to={link.path} className="inline-block py-3">
-                  {link.label}
-                </TextLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <p>© 2026 Oinkcast</p>
+    <footer className="border-t border-line">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
+        <p className="max-w-2xl text-sm text-ink-soft">{COINS_DISCLAIMER}</p>
+
+        {/* items-start keeps the theme toggle its own width on phones instead of stretching across. */}
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <nav aria-label="Legal and help">
+            <ul className="flex flex-wrap gap-x-6">
+              {LEGAL_AND_HELP_LINKS.map((link) => (
+                <li key={link.path}>
+                  {/* min-h-11 makes each link at least 44px tall, big enough to tap (STYLES.md section 11). */}
+                  <Link
+                    to={link.path}
+                    className="inline-flex min-h-11 items-center mono-label text-ink-faint transition-colors hover:text-ink"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ThemeToggle />
+        </div>
+
+        <p className="mono-label text-ink-faint">© 2026 Oinkcast</p>
       </div>
     </footer>
   );

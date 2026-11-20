@@ -44,7 +44,7 @@ Oinkcast uses **prediction words**, never gambling words. This applies to the UI
 | Payout, winnings, jackpot | **Reward**, **coins earned** |
 | Pot | **Coin pool** |
 | Odds | **Totals**, **ratio**, **split** |
-| Winner, loser | **Called it! 🎉**, **Not this time 🥲**, "people who picked the correct answer" |
+| Winner, loser | **Called it!**, **Not this time**, "people who picked the correct answer" |
 | Winning bet / winning outcome | **Correct answer** |
 | House, casino, bookie, sportsbook | (don't use at all) |
 | Cash, money, cash out, withdraw | (never connected to coins) |
@@ -88,7 +88,7 @@ Oinkcast uses **prediction words**, never gambling words. This applies to the UI
   - No notifications that push people to spend coins
 - **Show totals calmly.** The reward ratio is information, not a sales pitch.
 - **Going broke is gentle:** the piggy is sad, and you wait for tomorrow's gift. There's never a "buy more coins" button.
-- **Celebrate predicting, not coins:** "You called it! 🎉" instead of "You won 2,000 coins!!!"
+- **Celebrate predicting, not coins:** "You called it!" instead of "You won 2,000 coins!!!"
 - **Make the game about fun with friends:** rooms, coin designs and the piggy come first, coins second.
 
 ## 6. Clear Notices on the Site 🟢 V1
@@ -169,7 +169,7 @@ Prepare before public launch (lawyer review recommended). V1 ships **drafts** at
 - **Social handles:** reserve "oinkcast" on TikTok, Facebook, Instagram, X, YouTube and Discord.
 - **Trademark:** search and consider registering **"Oinkcast"** and the piggy logo with the **IPOPHL** (Intellectual Property Office of the Philippines). ⚪ Later: other countries if it grows.
 - **Original art:** create the piggy, gift box and sprites yourself (or with an artist who signs over the rights in writing). Don't copy existing characters.
-- **Fonts and assets:** only use fonts and assets with licenses that allow commercial use (e.g. Pixelify Sans and Nunito are under the SIL Open Font License). Keep a list of licenses.
+- **Fonts and assets:** only use fonts and assets with licenses that allow commercial use (e.g. Geist, Geist Mono and Geist Pixel are under the SIL Open Font License). Keep a list of licenses.
 - Add a copyright notice in the footer: `© 2026 Oinkcast`.
 
 ## 14. Protecting the Code 🟢 V1

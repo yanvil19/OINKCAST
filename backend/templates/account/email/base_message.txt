@@ -1,4 +1,4 @@
-{% autoescape off %}Oink! 🐷
+{% autoescape off %}Oink!
 
 {% block content %}{% endblock content %}
 

@@ -117,7 +117,7 @@ def check_username(username: str, *, current_user: User) -> dict[str, Any]:
         ensure_username_allowed(username, current_user=current_user)
     except (InvalidUsernameError, ReservedUsernameError, UsernameTakenError) as error:
         return {"available": False, "reason": error.code, "message": error.message}
-    return {"available": True, "reason": None, "message": "That name is free! 🐷"}
+    return {"available": True, "reason": None, "message": "That name is free!"}
 
 
 def username_change_available_at(user: User) -> datetime | None:

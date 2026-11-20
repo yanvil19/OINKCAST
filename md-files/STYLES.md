@@ -1,45 +1,65 @@
 # Oinkcast: STYLES 🐷🎨
 
-The look and feel of Oinkcast: a cute, cozy, pastel pixel world.
+The look and feel of Oinkcast: a clean, calm, monochrome layout where the game's own colors (answers and coins) stand out.
 
 **Version labels**
 - 🟢 **V1**: part of version 1 (first launch)
 - 🔵 **V2**: part of version 2
 - ⚪ **Later**: after version 2
 
-**Style in one sentence:** soft pastel colors, chunky pixel borders, dark plum outlines, and a happy pixel piggy everywhere.
+**Style in one sentence:** black, white and grays with Geist fonts, thin borders, soft rounded cards and small uppercase mono labels, a pixel font for accents, and pastel colors only for game data.
+
+**Reference look:** the fonts and the monochrome style follow [bryllim.com](https://bryllim.com). Take the feel (fonts, palette, spacing, small details), never its content or images.
 
 ---
 
 ## 1. Color Palette 🟢 V1
 
-### Main palette (12 pastels)
+The interface is monochrome. Every interface color has a light and a dark value, and the page switches between them (see "Light and dark themes" below).
 
-| Swatch | Name | Hex | Tailwind token |
+### Interface colors
+
+| Name | Light | Dark | Tailwind token | Used for |
+|---|---|---|---|---|
+| Page | `#FFFFFF` | `#0C0C0F` | `page` | Page background, text on Ink buttons |
+| Surface | `#FAFAFA` | `#18181B` | `surface` | Soft panels, hover backgrounds, table headers |
+| Line | `#E9E9E9` | `#2A2A30` | `line` | Card edges and dividers (decoration only) |
+| Line Strong | `#D4D4D4` | `#3A3A42` | `line-strong` | Hovered card edges, dashed "add" boxes |
+| Ink | `#0A0A0A` | `#F4F4F5` | `ink` | Main text, primary buttons, focus outline |
+| Ink Soft | `#525252` | `#B8B8C0` | `ink-soft` | Secondary text |
+| Ink Faint | `#737373` | `#A0A0A8` | `ink-faint` | Small labels, hints, input borders |
+
+### Data colors (12 pastels)
+
+Pastels only appear where color carries meaning: prediction answers, coin designs, status messages and admin metric strips. They are the **same in both themes**.
+
+| Name | Hex | Tailwind token |
+|---|---|---|
+| Grape | `#A888B5` | `grape` |
+| Bubblegum | `#EFB6C8` | `bubblegum` |
+| Fog | `#B3C8CF` | `fog` |
+| Mint | `#D0E8C5` | `mint` |
+| Peach | `#FDDBBB` | `peach` |
+| Blush | `#FFE3E3` | `blush` |
+| Sky | `#A2D2DF` | `sky` |
+| Lavender | `#E5D9F2` | `lavender` |
+| Rose | `#FFC6C6` | `rose` |
+| Latte | `#F3D7CA` | `latte` |
+| Seafoam | `#BED7DC` | `seafoam` |
+| Lemon | `#F1EF99` | `lemon` |
+
+| Name | Value | Tailwind token | Used for |
 |---|---|---|---|
-| 🟣 | Grape | `#A888B5` | `grape` |
-| 🩷 | Bubblegum | `#EFB6C8` | `bubblegum` |
-| 🩶 | Fog | `#B3C8CF` | `fog` |
-| 🟢 | Mint | `#D0E8C5` | `mint` |
-| 🟠 | Peach | `#FDDBBB` | `peach` |
-| 🩷 | Blush | `#FFE3E3` | `blush` |
-| 🔵 | Sky | `#A2D2DF` | `sky` |
-| 🟣 | Lavender | `#E5D9F2` | `lavender` |
-| 🔴 | Rose | `#FFC6C6` | `rose` |
-| 🟤 | Latte | `#F3D7CA` | `latte` |
-| 🩵 | Seafoam | `#BED7DC` | `seafoam` |
-| 🟡 | Lemon | `#F1EF99` | `lemon` |
+| On Pastel | `#0A0A0A` | `on-pastel` | Text on any pastel, in both themes |
+| Scrim | `#0A0A0A` at 50% | `scrim` | Dimmed background behind modals |
 
-### Support colors (added for text, outlines and backgrounds)
+### Light and dark themes 🟢 V1
 
-The pastels are all light, so Oinkcast needs a dark color for text and pixel outlines.
-
-| Name | Hex | Tailwind token | Used for |
-|---|---|---|---|
-| Ink | `#2E2440` | `ink` | Main text, pixel borders, pixel shadows |
-| Ink Soft | `#5B4A6E` | `ink-soft` | Secondary text (on light colors only) |
-| Cream | `#FFF9F5` | `cream` | Page background |
-| White | `#FFFFFF` | `white` | Cards and panels |
+- The theme **follows the device setting** by default. A **Theme** toggle in the footer (System, Light, Dark) overrides it.
+- The choice is saved in the browser (`localStorage`, key `oinkcast-theme`), not on the server. It's a per-device convenience.
+- `frontend/public/theme-init.js` adds the `dark` class to `<html>` before the page is drawn, so dark-theme visitors never see a white flash. The CSS swaps the interface colors under `.dark`.
+- Components don't pick colors per theme: they use the tokens, and the tokens change. Use the `dark:` variant only for rare exceptions.
+- Check every new screen in both themes.
 
 ## 2. Color Roles 🟢 V1
 
@@ -47,19 +67,20 @@ Use colors by **role**, not by whatever looks nice in the moment.
 
 | Role | Color | Example |
 |---|---|---|
-| Page background | Cream | Whole site |
-| Cards and panels | White | Room cards, prediction cards |
-| Soft section background | Lavender or Blush | Sidebar, piggy bank area |
-| Primary button | Grape + Ink text | "Pick", "Create room" |
-| Secondary button | Bubblegum + Ink text | "Invite", "Cancel" |
-| Brand / piggy | Bubblegum, Blush | Logo, mascot, gift box ribbon |
-| Coins | Lemon + Peach | Coin icons, coin amounts |
-| Win / success | Mint | "You called it! 🎉", saved messages |
-| Lose / error | Rose | "Not this time 🥲", form errors |
-| Warning | Peach | "Picks close soon" |
-| Info | Sky | Tips, notices |
-| Locked / disabled | Fog | Locked prediction, disabled buttons |
-| Borders and shadows | Ink | All pixel boxes and buttons |
+| Page background | Page | Whole site |
+| Cards and panels | Page with a Line border, or Surface | Room cards, prediction cards |
+| Soft section background | Surface | Sidebar, piggy bank area |
+| Primary button | Ink background, Page text | "Pick", "Create room" |
+| Secondary button | Page background, Ink Faint border, Ink text | "Invite", "Cancel" |
+| Labels | Ink Faint, `mono-label` | "Members", "Locks in 5m" |
+| Coins | Lemon and Peach (the default coin) | Coin icons |
+| Prediction answers | Pastels, in the order below | Answer bars |
+| Success | Mint, On Pastel text | "You called it!", saved messages |
+| Error | Rose, On Pastel text | "Not this time", form errors |
+| Warning | Peach, On Pastel text | "Picks close soon" |
+| Info | Sky, On Pastel text | Tips, notices |
+| Locked / disabled | Surface, Ink Faint text | Locked prediction, disabled buttons |
+| Dangerous action | Rose, On Pastel text | Delete room, ban, adjust coins |
 
 ### Prediction answer colors 🟢 V1
 
@@ -76,107 +97,149 @@ Answers use colors in this order (max 10 answers):
 9. Latte `#F3D7CA`
 10. Fog `#B3C8CF`
 
-Yes/No predictions use **Sky** (answer 1) and **Bubblegum** (answer 2). Bars always have an Ink border, and answers also show their **label and number**, so they're never told apart by color alone.
+Yes/No predictions use **Sky** (answer 1) and **Bubblegum** (answer 2). Bars always have a Line border, and answers also show their **label and number**, so they're never told apart by color alone.
 
 ## 3. Text Contrast Rules 🟢 V1
 
-Checked against WCAG contrast (4.5:1 needed for normal text):
+Checked against WCAG contrast (4.5:1 for normal text, 3:1 for input borders and focus outlines):
 
-| Text color | On these colors | Result |
-|---|---|---|
-| **Ink** `#2E2440` | All 12 pastels, Cream, White | ✅ Passes everywhere (lowest is 4.8:1 on Grape) |
-| **Ink Soft** `#5B4A6E` | Cream, White, Blush, Mint, Peach, Lemon, Lavender, Latte, Rose, Seafoam, Sky, Bubblegum, Fog | ✅ Passes (4.6:1 or higher) |
-| **Ink Soft** | Grape | ❌ Don't use |
-| **White** | Any pastel | ❌ Don't use (too faint) |
+| Text color | On | Light theme | Dark theme | Result |
+|---|---|---|---|---|
+| **Ink** | Page / Surface | 19.8 / 19.0 | 17.8 / 16.1 | ✅ Passes everywhere |
+| **Ink Soft** | Page / Surface | 7.8 / 7.5 | 9.9 / 9.0 | ✅ Passes |
+| **Ink Faint** | Page / Surface | 4.7 / 4.5 | 7.5 / 6.8 | ✅ Passes (the lightest text allowed) |
+| **Page** | Ink (primary button) | 19.8 | 17.8 | ✅ Passes |
+| **On Pastel** | All 12 pastels | 6.5 or higher (lowest on Grape) | same | ✅ Passes |
+| **Ink** (dark theme) | Pastels | | 2.8 or lower | ❌ Don't use |
 
-**Rule:** text is always **Ink** (or Ink Soft for less important text). Never white text on pastels.
+**Rules:**
+- Text is Ink, Ink Soft or Ink Faint. Nothing lighter than Ink Faint (like Line or Line Strong) is ever used for text.
+- Text on a pastel is always **On Pastel**, in both themes.
+- Input borders use **Ink Faint** (4.7:1). Line is only 1.5:1, too faint to show where a field is.
 
 ## 4. Typography 🟢 V1
 
-| Use | Font | Notes |
-|---|---|---|
-| Logo, headings, buttons, numbers | **Pixelify Sans** (or Silkscreen) | Pixel look |
-| Body text, forms, long text | **Nunito** (or another rounded, readable font) | Easy to read |
-| Coin amounts and totals | Pixel font | e.g. `1,250 🪙`, `2.4x` |
+| Use | Font | Tailwind | Notes |
+|---|---|---|---|
+| Body text, forms, long text | **Geist** | `font-sans` (the default) | Readable, used everywhere unless said otherwise |
+| Labels, small meta text, times, codes | **Geist Mono** | `font-mono`, `mono-label` | Labels are uppercase with wide letter spacing |
+| Logo, headings, coin amounts, big numbers | **Geist Pixel** | `font-pixel` | The game's pixel accent |
+
+- All three fonts are bundled from npm (`@fontsource-variable/geist`, `@fontsource-variable/geist-mono`, `@fontsource/geist-pixel`), not loaded from Google, so visitors' browsers never contact a font CDN. All three use the SIL Open Font License.
+- `mono-label` is a custom utility in `index.css`: Geist Mono, `text-xs`, uppercase, `tracking-wider`. Use it for every small label.
+- Geist Pixel has one weight. Never make it bold.
 
 **Sizes** (Tailwind)
 | Use | Size |
 |---|---|
-| Page title | `text-3xl` |
+| Page title (`h1`) | `text-3xl`, `text-4xl` from `sm` (set for every `h1` in `index.css`) |
 | Section title | `text-2xl` |
 | Card title | `text-xl` |
 | Body | `text-base` |
-| Small text, labels | `text-sm` |
+| Small text | `text-sm` |
+| Labels | `text-xs` (through `mono-label`) |
 
-- Don't use pixel fonts for long paragraphs or small text below `text-sm`.
-- Use bold sparingly. Pixel fonts already stand out.
+- Don't use the pixel font for paragraphs or for text smaller than `text-sm`.
+- Coin amounts: the number in Geist Pixel next to a `CoinIcon`, e.g. `1,250`. Reward ratios too: `2.4x`.
 
-## 5. Pixel Style Rules 🟢 V1
+## 5. Shape Rules 🟢 V1
 
 ### Borders
-- All boxes, cards, buttons and inputs: **3px solid Ink** border.
-- **No rounded corners** (`rounded-none`), or very small steps for a pixel "rounded" look.
+- 1px solid. Cards and dividers: **Line**. Inputs and secondary buttons: **Ink Faint**.
+- A clickable card's border turns **Line Strong** on hover, and the card lifts a little (section 10).
 
-### Pixel shadow
-- Hard offset shadow, no blur: `box-shadow: 4px 4px 0 #2E2440`
-- Smaller items (badges, small buttons): `2px 2px 0 #2E2440`
+### Corners
+- Cards, panels and modals: `rounded-xl`
+- Buttons, badges and toggles: `rounded-full`
+- Inputs: `rounded-lg`
+- Small chips and keyboard keys: `rounded-md`
 
-### Button press effect
-- Hover: lift slightly (`translate(-1px, -1px)`, shadow 5px).
-- Click: press down (`translate(4px, 4px)`, shadow 0). It feels like a real button.
+### Shadows
+- Soft, low shadows only: `shadow-card` for cards and `shadow-card-hover` for lifted cards.
+- In the dark theme, borders do the work and shadows barely show. That's fine.
 
 ### Pixel images
-- Always use `image-rendering: pixelated` so sprites stay sharp.
+- Sprites and coin designs use `image-rendering: pixelated` so they stay sharp.
 - Scale sprites by **whole numbers only** (2x, 3x, 4x), never 1.5x.
 
 ### Spacing
 - Use multiples of **4px** (Tailwind's default scale: `p-1`, `p-2`, `p-4`, `p-6`, `p-8`).
 - Cards: `p-4` on mobile, `p-6` on desktop.
+- Generous white space between sections, like the reference look.
 
 ## 6. Tailwind Setup 🟢 V1
 
-Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.config.js`):
+Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.config.js`). This is the theme part of that file:
 
 ```css
 @import "tailwindcss";
 
+/* `dark:` follows the `dark` class on <html>, so the Theme toggle can override the device. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Remove Tailwind's built-in colors, so only Oinkcast colors exist */
   --color-*: initial;
-  --color-white: #FFFFFF;
 
-  /* Pastel palette */
-  --color-grape: #A888B5;
-  --color-bubblegum: #EFB6C8;
-  --color-fog: #B3C8CF;
-  --color-mint: #D0E8C5;
-  --color-peach: #FDDBBB;
-  --color-blush: #FFE3E3;
-  --color-sky: #A2D2DF;
-  --color-lavender: #E5D9F2;
-  --color-rose: #FFC6C6;
-  --color-latte: #F3D7CA;
-  --color-seafoam: #BED7DC;
-  --color-lemon: #F1EF99;
+  /* Interface colors, light theme (the dark theme swaps them below) */
+  --color-page: #ffffff;
+  --color-surface: #fafafa;
+  --color-line: #e9e9e9;
+  --color-line-strong: #d4d4d4;
+  --color-ink: #0a0a0a;
+  --color-ink-soft: #525252;
+  --color-ink-faint: #737373;
 
-  /* Support colors */
-  --color-ink: #2E2440;
-  --color-ink-soft: #5B4A6E;
-  --color-cream: #FFF9F5;
+  /* Data colors: answers, coins, status and metrics. The same in both themes. */
+  --color-grape: #a888b5;
+  --color-bubblegum: #efb6c8;
+  --color-fog: #b3c8cf;
+  --color-mint: #d0e8c5;
+  --color-peach: #fddbbb;
+  --color-blush: #ffe3e3;
+  --color-sky: #a2d2df;
+  --color-lavender: #e5d9f2;
+  --color-rose: #ffc6c6;
+  --color-latte: #f3d7ca;
+  --color-seafoam: #bed7dc;
+  --color-lemon: #f1ef99;
+  --color-on-pastel: #0a0a0a;
+  --color-scrim: rgb(10 10 10 / 0.5);
 
-  /* Fonts */
-  --font-pixel: "Pixelify Sans", monospace;
-  --font-body: "Nunito", sans-serif;
+  /* Fonts (bundled from npm and imported in main.tsx) */
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-pixel: "Geist Pixel", "Geist Mono Variable", monospace;
 
-  /* Pixel shadows */
-  --shadow-pixel: 4px 4px 0 #2E2440;
-  --shadow-pixel-sm: 2px 2px 0 #2E2440;
+  /* Soft shadows */
+  --shadow-card: 0 8px 22px -14px rgb(10 10 10 / 0.25);
+  --shadow-card-hover: 0 18px 36px -20px rgb(10 10 10 / 0.35);
+}
+
+@layer base {
+  /* Dark theme: the same interface tokens with dark values. Data colors don't change. */
+  .dark {
+    color-scheme: dark;
+    --color-page: #0c0c0f;
+    --color-surface: #18181b;
+    --color-line: #2a2a30;
+    --color-line-strong: #3a3a42;
+    --color-ink: #f4f4f5;
+    --color-ink-soft: #b8b8c0;
+    --color-ink-faint: #a0a0a8;
+  }
+}
+
+@utility mono-label {
+  @apply font-mono text-xs tracking-wider uppercase;
 }
 ```
 
-> Note: `--color-*: initial;` removes Tailwind's built-in palette (`sky-500`, `rose-200`, `gray-100`...). Without it, our `sky` and `rose` would sit next to Tailwind's own `sky-*` and `rose-*` scales and nothing would stop someone using them. `transparent` and `current` still work.
+The same file also sets the page background and text color, headings in Geist Pixel, the `h1` size, text selection colors and the keyboard focus outline.
 
-The body uses the readable font by default (`body { font-family: var(--font-body); }`). Pixel text uses `font-pixel`.
+> Notes:
+> - `--color-*: initial;` removes Tailwind's built-in palette (`sky-500`, `rose-200`, `gray-100`...). Without it, our `sky` and `rose` would sit next to Tailwind's own scales and nothing would stop someone using them. `transparent` and `current` still work.
+> - `font-sans` and `font-mono` are replaced with Geist and Geist Mono, so the page uses Geist without extra classes.
 
 **Rule:** only use these tokens. **No random hex colors** in components.
 
@@ -184,69 +247,73 @@ The body uses the readable font by default (`body { font-family: var(--font-body
 
 | Component | Look |
 |---|---|
-| `PixelButton` | Grape (primary) or Bubblegum (secondary), Ink border, pixel shadow, press effect, pixel font |
-| `PixelBox` / `PixelCard` | White, Ink border, pixel shadow, `p-4`/`p-6` |
-| `PixelInput` | White, Ink border, Ink text, Ink focus outline |
-| `PixelModal` | PixelBox centered, Ink overlay at ~40% opacity |
-| `PixelBar` (prediction bar) | Ink-bordered track in Cream, filled with the answer color, shows label, %, coins, people, reward ratio |
-| `PixelBadge` | Small colored label, e.g. "Mod" (Lavender), "Owner" (Lemon), "Locked 🔒" (Fog) |
+| `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-full` |
+| `Card` | Page background, Line border, `rounded-xl`, `shadow-card`, `p-4`/`p-6` |
+| `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text |
+| `Modal` | A Card centered on a Scrim overlay |
+| `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
+| `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
 | `CoinIcon` | The room's coin design, or the default coin |
 | `PiggyBank` | Pixel piggy sprite with the balance below it |
 | `GiftBox` | Pixel gift sprite with a countdown or "Ready!" |
-| `Toast` | Small PixelBox in the corner, color by role (Mint, Rose, Peach, Sky) |
-| `Loader` | Sleepy piggy: *"Piggy is waking up… 🐷💤"* |
+| `Toast` | Small Card in the corner with a pastel role strip (Mint, Rose, Peach, Sky) |
+| `Loader` | Sleepy piggy: *"Piggy is waking up..."* |
+| `ThemeToggle` | System, Light and Dark switch in the footer (section 1) |
 | `MetricCard` | Admin number card (see section 17) |
 | `DataTable` | Admin tables (see section 17) |
+
+**Icons** are small inline SVGs drawn with `currentColor` (so they follow the theme), marked `aria-hidden`, and always next to a text label or given an `aria-label`. Never emojis.
 
 ### Button states
 | State | Look |
 |---|---|
-| Normal | Color + pixel shadow |
-| Hover | Lift slightly |
-| Pressed | Pushed down, no shadow |
-| Focus (keyboard) | 3px **Ink** outline with a gap (`outline-offset-2`). Not Grape: it's below the 3:1 contrast needed for focus outlines on Cream (2.9:1), Blush (2.5:1) and Lavender (2.3:1) |
-| Disabled | Fog, Ink Soft text, no shadow, no press effect |
+| Normal | Colors as above |
+| Hover | Primary: Ink at 85%. Secondary: Surface background |
+| Pressed | Shrinks slightly (`scale-95`) |
+| Focus (keyboard) | 2px **Ink** outline with a 2px gap. Set for everything in `index.css`, high contrast in both themes |
+| Disabled | Surface background, Ink Faint text, no hover or press effect |
 
 ## 8. Mascot and Sprites 🟢 V1
 
-- **Pixel piggy** colors: Bubblegum body, Blush highlights, Ink outline.
+- **Pixel piggy:** monochrome pixel art (SVG with crisp edges, filled with `currentColor`), so it follows the light and dark themes like the text.
 - Piggy states:
   - **Idle:** gentle blink or breathing
   - **Bounce:** when coins are collected
   - **Cheer:** when you win
   - **Sad:** when you're broke or lose
   - **Sleepy:** loading / server waking up
-- **Gift box:** Lavender box, Bubblegum ribbon, Ink outline. Wiggles when ready.
-- **Default coin:** Lemon fill, Peach shading, Ink outline.
+- **Gift box:** monochrome pixel sprite. Wiggles when ready.
+- **Default coin:** Lemon fill, Peach shading, Coin Ink outline. It's a coin design, so it keeps its pastels in both themes.
 - Sprites drawn on a small grid (e.g. 16×16 or 32×32) and scaled by whole numbers.
-- Save as PNG (or SVG with crisp edges).
+- Save as SVG with crisp edges (or PNG).
 
 ## 9. Coin Designer Palette 🟢 V1
 
-The default palette in the 6×6 coin designer:
+Coin designs are game data, so they keep this palette in both themes. The default palette in the 6×6 coin designer:
 
-- The **12 main pastels**
-- **Ink** (for outlines)
-- **White**
+- The **12 pastels**
+- **Coin Ink** `#2E2440` (for outlines; the backend calls it "Ink")
+- **White** `#FFFFFF`
 - **Transparent** (eraser)
 
-That's 15 choices. The server only accepts these colors (see SECURITY.md).
+That's 15 choices. The server only accepts these colors (`backend/apps/coins/palette.py`, SECURITY.md). Coin Ink is not the interface's Ink: changing the interface never changes saved coins. The backend's AI coin check draws designs on Cream `#FFF9F5`.
 
 ### Extra palettes 🔵 V2
 - New palettes in the store (e.g. "Sunset", "Ocean", "Candy", "Night").
-- Each palette is a fixed list of colors, always with Ink, White and Transparent included.
+- Each palette is a fixed list of colors, always with Coin Ink, White and Transparent included.
 
 ## 10. Animation and Motion 🟢 V1
 
-- Short and bouncy: 150–300ms for buttons, up to ~1s for wins.
+- Short and smooth: 150 to 300ms for buttons and cards, up to about 1s for wins.
+- Clickable cards lift a little on hover (`-translate-y-0.5` with `shadow-card-hover`).
 - Use **steps** (`steps(4)`) for sprite animations so they feel pixel-like.
 - Key moments:
   - Gift wiggle when ready
   - Coins bouncing into the piggy on collect
   - Prediction bars sliding smoothly as picks come in
-  - **Win:** pixel confetti + coins raining in the room's coin design
+  - **Win:** pixel confetti and coins raining in the room's coin design
   - **Lose:** piggy sad face, gentle shake
-- **Respect `prefers-reduced-motion`:** turn off confetti, shaking and bouncing, and use simple fades instead.
+- **Respect `prefers-reduced-motion`:** turn off confetti, shaking, bouncing and lifting, and use simple fades instead (`motion-safe:` and `motion-reduce:` in Tailwind).
 
 ## 11. Layout and Responsive Design 🟢 V1
 
@@ -258,25 +325,27 @@ That's 15 choices. The server only accepts these colors (see SECURITY.md).
 - Desktop:
   - Room page: predictions in the middle, members on the side
   - Max content width around `max-w-5xl`
-- Touch targets at least **44×44px**.
+- Touch targets at least **44×44px** (`min-h-11`).
 - No horizontal scrolling.
 
 ## 12. Accessibility 🟢 V1
 
-- Follow the contrast rules in section 3.
-- Never show meaning by color alone. Add text or icons ("Called it ✓", "Locked 🔒").
+- Follow the contrast rules in section 3, in **both themes**.
+- Never show meaning by color alone. Add text or an icon ("Called it" with a check icon, "Locked" with a lock icon).
+- Links inside text are underlined, not only colored.
 - Visible keyboard focus on everything clickable.
 - Alt text for sprites that mean something (e.g. "Gift ready").
-- Pixel fonts only for short text.
+- Pixel font only for short text.
 - Reduced motion support (section 10).
 
 ## 13. Voice and Wording 🟢 V1
 
 - Friendly, playful, short. A bit of piggy personality.
+- **No emojis and no em dashes** in any text players see: the app, API messages, emails and the admin area. Use an icon when something needs a picture, and a period, comma or colon instead of a dash.
 - Examples:
-  - Empty room: *"No predictions yet. Ask something fun! 🐷"*
-  - Broke: *"Your piggy is empty… come back tomorrow for your gift 🥲"*
-  - Room full: *"Room is full 🥺"*
+  - Empty room: *"No predictions yet. Ask something fun!"*
+  - Broke: *"Your piggy is empty. Come back tomorrow for your gift."*
+  - Room full: *"Room is full."*
   - Error: *"Oops! Piggy tripped. Try again?"*
 - Say **predict, guess, coins**. Avoid **bet**, **gamble**, **wager**, **odds** and **win money** (see PROJECT-PROTECTION.md).
 - Remind people that coins are free and have no real-money value (in the help page and footer).
@@ -291,44 +360,45 @@ That's 15 choices. The server only accepts these colors (see SECURITY.md).
 
 - Item cards show a preview: grid size as an empty pixel grid, palettes as swatches.
 - Price shown with the default coin icon.
-- Owned items get a Mint "Owned ✓" badge.
+- Owned items get a Mint "Owned" badge with a check icon.
 
 ## 16. Paid Room Badges 🔵 V2
 
-- Tier 1 and tier 2 rooms show a small badge (e.g. Lemon star for tier 1, Grape crown for tier 2).
+- Tier 1 and tier 2 rooms show a small `mono-label` badge with an icon (e.g. a star for tier 1, a crown for tier 2).
 - Keep it subtle, so free rooms don't feel second-class.
 
 ## 17. Oinkcast Admin Dashboard Look 🟢 V1
 
-- Same pixel style, but **calmer and denser**, since it's a work tool.
-- Page background **Cream**, panels **White**, side menu **Lavender**.
-- An **"Admin" badge** in Grape at the top, so admins always know they're in the admin area.
-- **Metric cards:** PixelBox with a big pixel-font number, a small label, and a role color strip:
+- Same style, but **calmer and denser**, since it's a work tool. Works in both themes.
+- Page background **Page**, panels are **Cards**, side menu **Surface**.
+- An **"Admin" badge** (Ink fill, `mono-label`) at the top, so admins always know they're in the admin area.
+- **Metric cards:** a Card with a big Geist Pixel number, a `mono-label` label, and a pastel strip by role:
   - Users: Sky
   - Activity (predictions, picks): Mint
   - Coins: Lemon
   - Needs attention (reports, pending coins): Peach
   - Limits (emails / 300, AI uses): Fog, turning **Rose** above 80%
-- **Tables:** readable body font (not pixel font), Ink text, light Lavender header, row hover in Blush.
-- **Dangerous buttons** (ban, delete, adjust coins): Rose with Ink text, always with a confirm dialog.
+- **Tables:** Geist body text (not the pixel font), Ink text, Surface header with `mono-label` column names, Line dividers, row hover in Surface.
+- **Dangerous buttons** (ban, delete, adjust coins): Rose with On Pastel text, always with a confirm dialog.
 - Less animation than the main site: no confetti, no bouncing piggy.
 
 ## 18. Email Templates 🟢 V1
 
+Emails keep the **original pastel look** for now. They don't follow the site's light and dark themes (many email apps ignore them anyway), so their colors are written inline:
+
 - Simple, light HTML that works in all email apps (inline styles, no web fonts required, a fallback font like Arial).
-- **Cream** background, **White** card with an **Ink** border, **Ink** text.
+- **Cream** `#FFF9F5` background, **White** card with an **Ink** `#2E2440` border, Ink text, **Ink Soft** `#5B4A6E` for small print.
 - Small pixel piggy logo at the top (PNG image), with alt text "Oinkcast".
-- One clear **Grape button** with Ink text (e.g. "Verify my email", "Reset password"), plus the plain link below it.
+- One clear **Grape** `#A888B5` button with Ink text (e.g. "Verify my email", "Reset password"), plus the plain link below it.
 - Short, friendly copy in Oinkcast's voice, for example:
-  - Verify: *"Oink! Tap below to verify your email and start predicting 🐷"*
+  - Verify: *"Oink! Tap below to verify your email and start predicting."*
   - Reset: *"Forgot your password? No worries. This link works for 1 hour."*
   - Password changed: *"Your password was just changed. If this wasn't you, reset it right away."*
 - Every email has a **plain-text version**.
 - Footer: *"Oinkcast coins are free game points with no real-world value."* and `© Oinkcast`.
-- Never use gambling words in emails (see PROJECT-PROTECTION.md).
+- Never use gambling words, emojis or em dashes in emails (see section 13 and PROJECT-PROTECTION.md).
 
 ## 19. Later ⚪
 
-- **Dark mode:** a "night" theme with a deep plum background (based on Ink) and the same pastels as accents.
 - Seasonal themes (holiday piggy hats, special gift boxes).
-- Shareable result images in the same pixel style.
+- Shareable result images in the same style.

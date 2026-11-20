@@ -9,7 +9,7 @@ class NotEnoughCoinsError(OinkcastError):
 class GiftNotReadyError(OinkcastError):
     status_code = 409
     code = "gift_not_ready"
-    message = "Your gift box isn't ready yet. Come back soon! 🎁"
+    message = "Your gift box isn't ready yet. Come back soon!"
 
 
 class InvalidCoinAdjustmentError(OinkcastError):

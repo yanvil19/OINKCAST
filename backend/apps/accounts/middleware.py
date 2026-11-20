@@ -23,7 +23,7 @@ EMAIL_SENDING_ALLAUTH_REQUESTS = {
     ("POST", "/_allauth/browser/v1/auth/reauthenticate/code/resend"),
 }
 
-EMAIL_LIMIT_MESSAGE = "Piggy's mailbag is full for today. Try again tomorrow 🥲"
+EMAIL_LIMIT_MESSAGE = "Piggy's mailbag is full for today. Try again tomorrow."
 
 LAST_ACTIVE_UPDATE_INTERVAL = timedelta(hours=1)
 

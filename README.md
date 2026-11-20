@@ -10,9 +10,10 @@ exchanged, and they have no real-world value.
 ## Status
 
 - **Backend (Django):** V1 is built and tested.
-- **Frontend (React):** the skeleton runs: the pixel theme (colors and fonts from
-  `STYLES.md`), the page layout with the coins footer, and the not-found and error pages.
-  The real pages (login, piggy bank, rooms, predictions...) are not written yet.
+- **Frontend (React):** the skeleton runs: the theme from `STYLES.md` (monochrome
+  colors with light and dark modes, Geist fonts), the page layout with the coins footer,
+  and the not-found and error pages. The real pages (login, piggy bank, rooms,
+  predictions...) are not written yet.
 
 ## Backend
 

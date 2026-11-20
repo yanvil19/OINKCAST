@@ -26,7 +26,7 @@ describe("ErrorPage", () => {
 
     renderCrashingPage();
 
-    expect(await screen.findByRole("heading", { name: "Oops! Piggy tripped 🐷" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Oops! Piggy tripped." })).toBeInTheDocument();
     expect(screen.queryByText(INTERNAL_ERROR_DETAILS, { exact: false })).not.toBeInTheDocument();
   });
 });

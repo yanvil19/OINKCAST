@@ -14,7 +14,7 @@ from apps.accounts.allauth_bridge import session_used_two_factor
 
 
 class OinkcastAdminSite(admin.AdminSite):
-    site_header = "Oinkcast backstage 🐷"
+    site_header = "Oinkcast backstage"
     site_title = "Oinkcast backstage"
     index_title = "Super Admin tools"
 

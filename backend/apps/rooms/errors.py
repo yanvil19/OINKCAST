@@ -40,7 +40,7 @@ class InvalidMemberLimitError(OinkcastError):
 class RoomFullError(OinkcastError):
     status_code = 409
     code = "room_full"
-    message = "Room is full 🥺"
+    message = "Room is full."
 
 
 class InvalidInviteCodeError(NotFoundError):

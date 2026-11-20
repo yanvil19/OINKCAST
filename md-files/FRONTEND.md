@@ -27,11 +27,12 @@ The React app people see and use: piggy bank, rooms, predictions, pixel coin des
 ```
 frontend/
 ├── public/
-│   └── sprites/            # pixel piggy, gift box, icons
+│   ├── sprites/            # pixel piggy, gift box, icons
+│   └── theme-init.js       # picks the light or dark theme before the first paint
 ├── src/
 │   ├── api/                # functions that call the Django API
 │   ├── realtime/           # WebSocket connection + auto-reconnect
-│   ├── components/         # shared UI: PixelButton, PixelBox, Modal, Loader
+│   ├── components/         # shared UI: Button, Card, Modal, Loader
 │   ├── features/
 │   │   ├── auth/           # login, sign-up, verify email, forgot/reset password, 2FA step
 │   │   ├── onboarding/     # welcome step: username, age, Terms
@@ -44,6 +45,7 @@ frontend/
 │   │   ├── coin-designer/
 │   │   ├── reports/
 │   │   ├── ai-helper/
+│   │   ├── theme/          # light or dark choice + ThemeToggle
 │   │   ├── store/          # 🔵 V2
 │   │   ├── billing/        # 🔵 V2
 │   │   └── sounds/         # 🔵 V2
@@ -94,14 +96,18 @@ frontend/
 | `/store` | Store: grid sizes, palettes | 🔵 V2 |
 | `/room/:roomId/upgrade` | Choose paid room tier, pay | 🔵 V2 |
 
-## 4. Pixel Theme 🟢 V1
+## 4. Theme 🟢 V1
 
-- Pastel colors: pink, cream, mint, sky blue (set as Tailwind theme colors).
-- Pixel font for headings (*Pixelify Sans* or *Silkscreen*), readable font for body text.
-- Pixel-art images use `image-rendering: pixelated` so they stay crisp when scaled.
-- Thick pixel borders on buttons, cards and modals.
-- Shared components: `PixelButton`, `PixelBox`, `PixelModal`, `PixelBar` (prediction bar), `CoinIcon`.
+The details are in STYLES.md.
+
+- Monochrome interface (black, white and grays) with thin borders, rounded cards and small uppercase mono labels.
+- Fonts: Geist (body), Geist Mono (labels), Geist Pixel (logo, headings, coin numbers), bundled from npm.
+- **Light and dark themes:** follows the device setting, with a System / Light / Dark toggle in the footer. The choice is saved in `localStorage`, and `public/theme-init.js` applies it before the first paint.
+- Pastel colors only for game data: answer bars, coin designs, status messages.
+- Pixel-art images (sprites, coin designs) use `image-rendering: pixelated` so they stay crisp when scaled.
+- Shared components: `Button`, `Card`, `Modal`, `AnswerBar` (prediction bar), `CoinIcon`.
 - Pixel piggy mascot states: idle, bounce (collect), cheer (win), sad (broke), sleepy (loading).
+- **No emojis and no em dashes** in any text players see (STYLES.md section 13).
 
 ## 5. Login 🟢 V1
 
@@ -116,14 +122,14 @@ frontend/
 - Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint after the user stops typing.
 - Checkbox: *"I'm at least {minimum_age} years old"* (minimum age comes from `/api/config`).
 - Checkbox: *"I agree to the Terms of Service and Community Rules"* (links open in a new tab).
-- Button: *"Let's go! 🐷"*. On success, show the welcome coins bouncing into the piggy.
+- Button: *"Let's go!"*. On success, show the welcome coins bouncing into the piggy.
 - When only the Terms changed, the page shows just the Terms checkbox.
 
 ## 6. Account Emails (Brevo) 🟢 V1
 
 The emails are sent by the backend through Brevo. The frontend provides the pages the email links open.
 
-- **Sign up (email):** after signing up, show *"Check your inbox! 📬 We sent a link to verify your email."* with a "Resend email" button (with a cooldown).
+- **Sign up (email):** after signing up, show *"Check your inbox! We sent a link to verify your email."* with a "Resend email" button (with a cooldown).
 - **Verify email page:** reads the key from the link, confirms it, then shows success or "This link expired" with a resend option.
 - **Forgot password:** enter email → always show the same message: *"If an account exists for this email, we sent a reset link."* (never say whether the email exists).
 - **Reset password page:** new password + confirm, then log in.
@@ -136,8 +142,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
     - Explains what happens: personal data is removed, rooms you own are deleted and their open predictions refunded, your coins are gone.
     - Confirm dialog: type your username.
     - If the server says a fresh login is needed, ask for the password (email accounts) or send the user through Google/Discord again, then retry.
-    - After deleting: log out and show *"Your piggy bank is closed. Bye for now 🐷"*.
-- Show a friendly message if emails are temporarily unavailable (`email_limit_reached`): *"Piggy's mailbag is full for today. Try again tomorrow 🥲"*.
+    - After deleting: log out and show *"Your piggy bank is closed. Bye for now."*.
+- Show a friendly message if emails are temporarily unavailable (`email_limit_reached`): *"Piggy's mailbag is full for today. Try again tomorrow."*.
 
 ## 7. Piggy Bank and Daily Gift 🟢 V1
 
@@ -158,20 +164,20 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - copy the invite link, or **make a new invite code** (confirm: "The old link will stop working")
   - **delete room** (Rose button, confirm by typing the room name; "Open predictions will be cancelled and everyone gets their coins back")
 - Members and mods have a **Leave room** button. The owner doesn't (they delete the room instead).
-- "Room is full 🥺" message when at the limit.
-- If the room is deleted while someone has it open (`room_deleted` event), show *"This room was closed 🥲"* and go home.
+- "Room is full." message when at the limit.
+- If the room is deleted while someone has it open (`room_deleted` event), show *"This room was closed."* and go home.
 
 ## 9. Predictions 🟢 V1
 
 - **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
-- **Live totals:** `PixelBar` per answer with total coins, percentage, number of people, and reward ratio.
-- **Locked:** picks close when the timer ends. Show "Locked 🔒".
+- **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio.
+- **Locked:** picks close when the timer ends. Show "Locked" with a lock icon.
   - The countdown uses the server's clock: the browser compares `server_time` from the API with its own clock and corrects the difference.
 - **Lock now (owner or mod):** closes picks before the timer ends.
 - **Resolve (owner or mod):** pick the correct answer (locks first if the timer is still running).
 - **Cancel (owner or mod):** refunds everyone.
-- **Nobody called it:** *"Nobody picked this one. Everyone got their coins back 🐷"*.
+- **Nobody called it:** *"Nobody picked this one. Everyone got their coins back."*.
 - **Forgotten predictions:** locked predictions show *"Refunded automatically if there's no result by {date}"*. Cancelled ones show why (cancelled by a mod, by an admin, no result in time, room closed).
 - **Win moment:** pixel confetti and coins raining in the room's coin design.
 - Past predictions list with results.
@@ -199,7 +205,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 ## 12. AI Prediction Helper 🟢 V1
 
-- "✨ Help me write this" button on the create-prediction form.
+- "Help me write this" button on the create-prediction form.
 - User types a rough idea → AI suggests question, answers and result rules → user can edit before posting.
 - Shows remaining AI uses for the day.
 
@@ -214,12 +220,12 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 ## 14. Server Wake-Up Loader 🟢 V1
 
 - The free backend sleeps after 15 minutes idle.
-- If a request takes long, show *"Piggy is waking up… 🐷💤"* with the sleepy piggy sprite.
+- If a request takes long, show *"Piggy is waking up..."* with the sleepy piggy sprite.
 
 ## 15. Store 🔵 V2
 
 - List of grid sizes and palettes with coin prices.
-- Owned items marked "Owned ✓".
+- Owned items marked "Owned" (with a check icon).
 - Buy confirms the price and updates the piggy bank balance.
 
 ## 16. Paid Room Tiers 🔵 V2
@@ -245,7 +251,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 ## 20. Oinkcast Admin Dashboard 🟢 V1
 
-A separate area at `/admin`, only for Oinkcast Admins. It uses the same pixel style but calmer (see STYLES.md).
+A separate area at `/admin`, only for Oinkcast Admins. It uses the same style but calmer (see STYLES.md section 17).
 
 - **Access:** the link only appears for admins, and every admin API call is checked on the server. Admins must have **2FA** turned on, and log in with it.
   - If the API answers `admin_2fa_required`, show *"Set up 2FA and log in with it to use the admin area"* with a link to `/settings/security`.
