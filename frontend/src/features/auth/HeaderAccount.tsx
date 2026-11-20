@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 
 import { logOut } from "../../api/auth";
@@ -20,10 +20,18 @@ export function HeaderAccount() {
   const logout = useMutation({
     mutationFn: logOut,
     onSuccess: async () => {
-      // Forget everything saved for the old player, then show the site logged out.
-      queryClient.clear();
+      // Say nobody is logged in first: every open page updates, and the login page
+      // doesn't send the player back home.
       queryClient.setQueryData(ME_QUERY_KEY, null);
-      await navigate("/");
+
+      // Forget everything else saved for the old player (rooms, piggy bank...). Keep the
+      // "me" entry itself: open pages stop hearing about logins if it's thrown away.
+      const meQueryHash = hashKey(ME_QUERY_KEY);
+      queryClient.removeQueries({ predicate: (query) => query.queryHash !== meQueryHash });
+
+      // FRONTEND.md section 5: logging out ends on the login page. "replace" so Back doesn't
+      // return to a page of the old player.
+      await navigate("/login", { replace: true });
     },
   });
 

@@ -127,6 +127,7 @@ The details are in STYLES.md.
   - Switched-off account (banned): *"This account can't log in right now. If you think that's a mistake, contact support."* It doesn't say "banned".
   - Too many tries (allauth answers 429): *"Too many tries. Wait a few minutes and try again."*
 - The top bar shows "Log in" to visitors, and the username with "Log out" to players. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
+- **Log out** ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
 - If `/api/me` says the welcome step isn't done (`needs_onboarding`), every page except the legal pages redirects to `/welcome`.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
