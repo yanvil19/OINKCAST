@@ -1,7 +1,9 @@
 import type { RouteObject } from "react-router";
 
 import { AppLayout } from "./components/AppLayout";
+import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
+import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
 import { SignupPage } from "./features/auth/SignupPage";
 import { VerifyEmailPage } from "./features/auth/VerifyEmailPage";
 import { WelcomePage } from "./features/onboarding/WelcomePage";
@@ -26,8 +28,10 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: "login", element: <LoginPage /> },
           { path: "signup", element: <SignupPage /> },
-          // The link in the verification email (HEADLESS_FRONTEND_URLS in the backend settings).
+          { path: "forgot-password", element: <ForgotPasswordPage /> },
+          // The links in the verification and reset emails (HEADLESS_FRONTEND_URLS in the backend settings).
           { path: "verify-email/:key", element: <VerifyEmailPage /> },
+          { path: "reset-password/:key", element: <ResetPasswordPage /> },
           { path: "welcome", element: <WelcomePage /> },
           {
             path: "admin",

@@ -26,6 +26,8 @@ type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 type RequestOptions = {
   method?: HttpMethod;
   body?: unknown;
+  /** Extra headers, e.g. allauth's `X-Password-Reset-Key`. */
+  headers?: Record<string, string>;
 };
 
 /** What the server answered: the HTTP status and the JSON body (null when the body was empty). */
@@ -77,7 +79,8 @@ export async function apiRequest<ResponseBody>(
  */
 export async function sendApiRequest(path: string, options: RequestOptions = {}): Promise<ApiResponse> {
   const method = options.method ?? "GET";
-  const headers = new Headers({ Accept: "application/json" });
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
 
   let requestBody: string | undefined;
   if (options.body !== undefined) {

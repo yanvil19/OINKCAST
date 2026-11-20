@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { useParams } from "react-router";
 
 import { verifyEmail } from "../../api/auth";
 import { ApiError, describeApiError } from "../../api/client";
 import { Button, ButtonLink } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { useMe } from "../../hooks/useMe";
+import { AuthPageFrame } from "./AuthPageFrame";
 import { landingPathFor } from "./landingPath";
 
 // allauth's code for a key that's too old (3 days), already used, or made up.
 const EXPIRED_KEY_CODE = "invalid_or_expired_key";
+const PAGE_LABEL = "Verify email";
 
 /**
  * The page the verification email links to (FRONTEND.md section 6): it confirms the email with
@@ -34,14 +34,14 @@ export function VerifyEmailPage() {
   });
 
   if (verification.isPending) {
-    return <VerifyEmailMessage heading="Checking your link..." />;
+    return <AuthPageFrame label={PAGE_LABEL} heading="Checking your link..." />;
   }
 
   if (verification.isError) {
     const error = verification.error;
     if (error instanceof ApiError && error.code === EXPIRED_KEY_CODE) {
       return (
-        <VerifyEmailMessage heading="This link expired">
+        <AuthPageFrame label={PAGE_LABEL} heading="This link expired">
           <p className="text-ink-soft">
             It's too old or was already used. Log in with your email and password: if your email still needs
             verifying, we'll send you a new link.
@@ -49,55 +49,37 @@ export function VerifyEmailPage() {
           <ButtonLink to="/login" className="w-full">
             Log in
           </ButtonLink>
-        </VerifyEmailMessage>
+        </AuthPageFrame>
       );
     }
 
     return (
-      <VerifyEmailMessage heading="That didn't work">
+      <AuthPageFrame label={PAGE_LABEL} heading="That didn't work">
         <p className="text-ink-soft">{describeApiError(error)}</p>
         <Button className="w-full" onClick={() => void verification.refetch()}>
           Try again
         </Button>
-      </VerifyEmailMessage>
+      </AuthPageFrame>
     );
   }
 
   // Someone who was already logged in (e.g. checking a link in the same browser) goes on from here.
   if (me.data) {
     return (
-      <VerifyEmailMessage heading="Your email is verified!">
+      <AuthPageFrame label={PAGE_LABEL} heading="Your email is verified!">
         <ButtonLink to={landingPathFor(me.data)} className="w-full">
           Continue
         </ButtonLink>
-      </VerifyEmailMessage>
+      </AuthPageFrame>
     );
   }
 
   return (
-    <VerifyEmailMessage heading="Your email is verified!">
+    <AuthPageFrame label={PAGE_LABEL} heading="Your email is verified!">
       <p className="text-ink-soft">Log in to finish setting up your account.</p>
       <ButtonLink to="/login" className="w-full">
         Log in
       </ButtonLink>
-    </VerifyEmailMessage>
-  );
-}
-
-type VerifyEmailMessageProps = {
-  heading: string;
-  children?: ReactNode;
-};
-
-/** The page's frame: a heading, then what to do next in a card. */
-function VerifyEmailMessage({ heading, children }: VerifyEmailMessageProps) {
-  return (
-    <section className="mx-auto max-w-md space-y-8">
-      <div className="space-y-4">
-        <p className="mono-label text-ink-faint">Verify email</p>
-        <h1>{heading}</h1>
-      </div>
-      {children !== undefined && <Card className="space-y-6">{children}</Card>}
-    </section>
+    </AuthPageFrame>
   );
 }

@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Navigate } from "react-router";
 
 import { SIGNUP_CLOSED_MESSAGE } from "../../api/auth";
-import { Card } from "../../components/Card";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
+import { AuthPageFrame } from "./AuthPageFrame";
 import { CheckInbox } from "./CheckInbox";
 import { landingPathFor } from "./landingPath";
 import { ProviderLoginButtons } from "./ProviderLoginButtons";
@@ -31,20 +31,17 @@ export function SignupPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md space-y-8">
-      <div className="space-y-4">
-        <p className="mono-label text-ink-faint">New to Oinkcast</p>
-        <h1>Sign up</h1>
-      </div>
-
-      <Card className="space-y-6">
-        <SignupOptions onSignedUp={setSignupDetails} />
-      </Card>
-
-      <p className="text-ink-soft">
-        Already have an account? <TextLink to="/login">Log in</TextLink>
-      </p>
-    </section>
+    <AuthPageFrame
+      label="New to Oinkcast"
+      heading="Sign up"
+      footer={
+        <>
+          Already have an account? <TextLink to="/login">Log in</TextLink>
+        </>
+      }
+    >
+      <SignupOptions onSignedUp={setSignupDetails} />
+    </AuthPageFrame>
   );
 }
 

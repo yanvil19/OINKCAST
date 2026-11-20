@@ -1,6 +1,6 @@
 /**
- * Signing up, verifying the email, and logging in and out through django-allauth's headless
- * API (FRONTEND.md sections 5 and 6). allauth's endpoints live under /_allauth/, not /api/
+ * Signing up, verifying the email, resetting a forgotten password, and logging in and out
+ * through django-allauth's headless API (FRONTEND.md sections 5 and 6). allauth's endpoints live under /_allauth/, not /api/
  * (BACKEND.md section 4).
  */
 import {
@@ -11,10 +11,13 @@ import {
   isRecord,
   readCookie,
   sendApiRequest,
+  UNEXPECTED_ERROR_MESSAGE,
 } from "./client";
 
 const ALLAUTH_BROWSER_API = "/_allauth/browser/v1";
 const LOGIN_PAGE_PATH = "/login";
+// allauth reads the key from a reset link from this header when checking it.
+const PASSWORD_RESET_KEY_HEADER = "X-Password-Reset-Key";
 
 const HTTP_OK = 200;
 // allauth answers 401 for "not logged in (yet)", listing the login step that's still missing.
@@ -140,6 +143,59 @@ export async function verifyEmail(key: string): Promise<VerifyEmailResult> {
   throw errorFromResponse(response);
 }
 
+/**
+ * Email a link to pick a new password ("Forgot your password?"). The answer is the same whether
+ * or not the email has an account (`ACCOUNT_PREVENT_ENUMERATION`): allauth only emails accounts
+ * that exist. A badly typed email or a full daily email limit (`email_limit_reached`) throws an
+ * `ApiError`.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/password/request`, {
+    method: "POST",
+    body: { email },
+  });
+
+  if (response.status === HTTP_OK) {
+    return;
+  }
+  throw errorFromResponse(response);
+}
+
+/**
+ * Check the key from a reset link before the player picks a new password, and return the email
+ * of the account it's for. An expired (after 1 hour), used or made-up key throws an `ApiError`
+ * with the code `invalid_password_reset`.
+ */
+export async function checkPasswordResetKey(key: string): Promise<string> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/password/reset`, {
+    headers: { [PASSWORD_RESET_KEY_HEADER]: key },
+  });
+
+  if (response.status !== HTTP_OK) {
+    throw errorFromResponse(response);
+  }
+  return readAccountEmail(response.body);
+}
+
+/**
+ * Set a new password with the key from the reset link. It doesn't log anyone in
+ * (`ACCOUNT_LOGIN_ON_PASSWORD_RESET` is off), so the player logs in next with the new password.
+ * A weak password or a dead key (`invalid_password_reset`) throws an `ApiError`.
+ */
+export async function resetPassword(key: string, password: string): Promise<void> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/password/reset`, {
+    method: "POST",
+    body: { key, password },
+  });
+
+  // 401: the password changed and nobody is logged in. 200: the same, in a browser that was
+  // logged in when the link was opened.
+  if (response.status === HTTP_NOT_LOGGED_IN || response.status === HTTP_OK) {
+    return;
+  }
+  throw errorFromResponse(response);
+}
+
 /** Log out of this browser. */
 export async function logOut(): Promise<void> {
   const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/session`, { method: "DELETE" });
@@ -186,6 +242,19 @@ function findPendingLoginStep(body: unknown): string | null {
     }
   }
   return null;
+}
+
+/** The account email in allauth's answer to a reset key check: `{ data: { user: { email } } }`. */
+function readAccountEmail(body: unknown): string {
+  if (!isRecord(body) || !isRecord(body.data) || !isRecord(body.data.user)) {
+    throw new ApiError("unexpected_response", UNEXPECTED_ERROR_MESSAGE, HTTP_OK);
+  }
+
+  const email = body.data.user.email;
+  if (typeof email !== "string") {
+    throw new ApiError("unexpected_response", UNEXPECTED_ERROR_MESSAGE, HTTP_OK);
+  }
+  return email;
 }
 
 function addHiddenField(form: HTMLFormElement, name: string, value: string): void {

@@ -129,7 +129,7 @@ The details are in STYLES.md.
 - The top bar shows "Log in" to visitors, and the username with "Log out" to players. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
 - **Log out** ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
-- If `/api/me` says the welcome step isn't done (`needs_onboarding`), every page except the legal pages redirects to `/welcome`.
+- If `/api/me` says the welcome step isn't done (`needs_onboarding`), every page except the legal pages redirects to `/welcome`. The pages links in emails open (`/verify-email/:key`, `/reset-password/:key`) don't redirect either: the key in the link would be lost.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
 
 ### Welcome Step 🟢 V1
@@ -151,8 +151,11 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - If the email was verified in the meantime, the resend just logs the player in.
   - While registration is closed, the page shows *"Oinkcast isn't taking new players right now. Check back soon."* instead of the form.
 - **Verify email page:** reads the key from the link and confirms it once, then shows *"Your email is verified!"* with a "Log in" button (confirming doesn't log anyone in). An old, used or made-up key shows *"This link expired"* with a "Log in" button: logging in with an unverified email sends a new link.
-- **Forgot password:** enter email → always show the same message: *"If an account exists for this email, we sent a reset link."* (never say whether the email exists).
-- **Reset password page:** new password + confirm, then log in.
+- **Forgot password** (the login page links to it): enter email → always show the same message: *"If an account exists for this email, we sent a reset link."* (never say whether the email exists). allauth emails only accounts that exist, at most 3 links an hour for the same email.
+- **Reset password page:**
+  - Checks the key from the link first, so nobody types a new password into a dead link. Reset links work for 1 hour and only once (`PASSWORD_RESET_TIMEOUT`). An old, used or made-up key shows *"This link expired"* with a "Get a new link" button to `/forgot-password`.
+  - New password, typed twice: two different passwords show *"The two passwords don't match. Type the same one twice."* without sending anything. The server's password rules apply, like at sign-up.
+  - Then *"Password changed!"* with a "Log in" button: resetting doesn't log anyone in. allauth emails *"Your password was reset"*.
 - **Account settings:**
   - **Change password:** current password + new password. The user gets a "password changed" email.
   - **Change email:** enter new email → *"Check your new inbox to confirm."* The email only changes after the link is clicked.

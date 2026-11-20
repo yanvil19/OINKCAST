@@ -3,10 +3,10 @@ import { useNavigate } from "react-router";
 
 import { resendVerificationEmail } from "../../api/auth";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
+import { AuthPageFrame } from "./AuthPageFrame";
 import { describeLoginError } from "./loginMessages";
 import type { SignupDetails } from "./SignupForm";
 import { useResendCooldown } from "./useResendCooldown";
@@ -52,35 +52,32 @@ export function CheckInbox({ signupDetails }: Props) {
   const hasSentNewLink = resend.data === "needs_email_verification";
 
   return (
-    <section className="mx-auto max-w-md space-y-8">
-      <div className="space-y-4">
-        <p className="mono-label text-ink-faint">Almost there</p>
-        <h1>Check your inbox!</h1>
-      </div>
-
-      <Card className="space-y-6">
-        <p className="text-ink-soft">
-          We sent a link to verify your email to{" "}
-          <span className="font-medium text-ink">{signupDetails.email}</span>. Open it, then log in.
-        </p>
-
-        {hasSentNewLink && <Notice tone="info">We sent a new link. It can take a minute to arrive.</Notice>}
-        {resend.error && <Notice tone="error">{describeLoginError(resend.error)}</Notice>}
-
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={resend.isPending || cooldown.secondsLeft > 0}
-          onClick={() => resend.mutate()}
-        >
-          {resendLabel}
-        </Button>
-      </Card>
-
+    <AuthPageFrame
+      label="Almost there"
+      heading="Check your inbox!"
+      footer={
+        <>
+          Already verified? <TextLink to="/login">Log in</TextLink>
+        </>
+      }
+    >
       <p className="text-ink-soft">
-        Already verified? <TextLink to="/login">Log in</TextLink>
+        We sent a link to verify your email to{" "}
+        <span className="font-medium text-ink">{signupDetails.email}</span>. Open it, then log in.
       </p>
-    </section>
+
+      {hasSentNewLink && <Notice tone="info">We sent a new link. It can take a minute to arrive.</Notice>}
+      {resend.error && <Notice tone="error">{describeLoginError(resend.error)}</Notice>}
+
+      <Button
+        variant="secondary"
+        className="w-full"
+        disabled={resend.isPending || cooldown.secondsLeft > 0}
+        onClick={() => resend.mutate()}
+      >
+        {resendLabel}
+      </Button>
+    </AuthPageFrame>
   );
 }
 

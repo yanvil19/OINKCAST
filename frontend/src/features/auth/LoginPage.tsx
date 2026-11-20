@@ -1,10 +1,10 @@
 import { Navigate, useSearchParams } from "react-router";
 
-import { Card } from "../../components/Card";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
+import { AuthPageFrame } from "./AuthPageFrame";
 import { landingPathFor } from "./landingPath";
 import { LoginForm } from "./LoginForm";
 import { describeProviderLoginError } from "./loginMessages";
@@ -28,23 +28,20 @@ export function LoginPage() {
   const loginProviders = siteConfig.data?.login_providers ?? [];
 
   return (
-    <section className="mx-auto max-w-md space-y-8">
-      <div className="space-y-4">
-        <p className="mono-label text-ink-faint">Welcome back</p>
-        <h1>Log in</h1>
-      </div>
-
-      <Card className="space-y-6">
-        {providerErrorCode !== null && (
-          <Notice tone="error">{describeProviderLoginError(providerErrorCode)}</Notice>
-        )}
-        <ProviderLoginButtons providers={loginProviders} />
-        <LoginForm />
-      </Card>
-
-      <p className="text-ink-soft">
-        New to Oinkcast? <TextLink to="/signup">Make an account</TextLink>
-      </p>
-    </section>
+    <AuthPageFrame
+      label="Welcome back"
+      heading="Log in"
+      footer={
+        <>
+          New to Oinkcast? <TextLink to="/signup">Make an account</TextLink>
+        </>
+      }
+    >
+      {providerErrorCode !== null && (
+        <Notice tone="error">{describeProviderLoginError(providerErrorCode)}</Notice>
+      )}
+      <ProviderLoginButtons providers={loginProviders} />
+      <LoginForm />
+    </AuthPageFrame>
   );
 }

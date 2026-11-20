@@ -72,6 +72,22 @@ describe("WelcomePage", () => {
     expect(router.state.location.pathname).toBe("/terms");
   });
 
+  it("lets players open a link from an email before finishing the welcome step", async () => {
+    // The key in the link would be lost in a redirect to /welcome.
+    fakeApi({
+      "GET /api/me": { status: 200, body: sampleNewPlayer() },
+      "GET /_allauth/browser/v1/auth/password/reset": {
+        status: 200,
+        body: { status: 200, data: { user: { id: 5, email: "new-oinker@example.com" } } },
+      },
+    });
+
+    const { router } = renderApp("/reset-password/5-didcrj-f8847e70e0ea71ffcb70a0a17a3a5a03");
+
+    expect(await screen.findByRole("heading", { name: "Pick a new password" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/reset-password/5-didcrj-f8847e70e0ea71ffcb70a0a17a3a5a03");
+  });
+
   it("tells the player whether the username is free once they stop typing", async () => {
     const sentRequests = fakeNewPlayerServer();
     const { user } = renderApp("/welcome");

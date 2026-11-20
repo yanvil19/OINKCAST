@@ -13,9 +13,9 @@ exchanged, and they have no real-world value.
 - **Frontend (React):** the theme from `STYLES.md` (monochrome colors with light and
   dark modes, Geist fonts), the page layout with the coins footer, the not-found and
   error pages, the login and sign-up pages (email, plus Google and Discord when their
-  keys are set), email verification, the welcome step (username, age, Terms, welcome
-  coins), and a welcome section for each landing page: visitors and players at `/`,
-  admins and the Super Admin at `/admin`. The 2FA step, forgot and reset password, and
+  keys are set), email verification, forgot and reset password, the welcome step
+  (username, age, Terms, welcome coins), and a welcome section for each landing page:
+  visitors and players at `/`, admins and the Super Admin at `/admin`. The 2FA step and
   the game pages (piggy bank, rooms, predictions...) are not written yet.
 
 ## Backend
