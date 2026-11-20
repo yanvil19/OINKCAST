@@ -1,0 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { fetchSiteConfig } from "../api/siteConfig";
+
+const SITE_CONFIG_QUERY_KEY = ["site-config"];
+// Admins rarely change these settings, so there's no need to ask again on every page.
+const SITE_CONFIG_FRESH_FOR_MILLISECONDS = 5 * 60 * 1000;
+
+/** Public site settings: login providers, minimum age, limits for forms (GET /api/config). */
+export function useSiteConfig() {
+  return useQuery({
+    queryKey: SITE_CONFIG_QUERY_KEY,
+    queryFn: fetchSiteConfig,
+    staleTime: SITE_CONFIG_FRESH_FOR_MILLISECONDS,
+  });
+}

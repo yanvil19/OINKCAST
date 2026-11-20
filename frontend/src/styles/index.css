@@ -99,6 +99,29 @@
   }
 }
 
+/*
+ * The theme paint (features/theme/themePaint.ts, STYLES.md section 10). While it runs, the
+ * browser's own cross-fade (and the blending that comes with it) is off: the old pictures of
+ * the page stay put, and themePaint.ts uncovers the new ones part by part.
+ */
+html.theme-painting::view-transition-group(*),
+html.theme-painting::view-transition-old(*),
+html.theme-painting::view-transition-new(*) {
+  animation: none;
+}
+
+/*
+ * The selection box the pig cursor drags, like on a desktop: a 1px border with a light fill.
+ * It's drawn on the frame of the box's (empty) picture, which themePaint.ts stretches.
+ * The box drags over the old colors, so it uses the old theme's Ink. The page already has the
+ * new theme here, and its Page color is the old theme's Ink (the two themes swap them).
+ */
+html.theme-painting::view-transition-group(theme-paint-selection-box) {
+  box-sizing: border-box;
+  border: 1px solid var(--color-page);
+  background-color: color-mix(in oklab, var(--color-page) 10%, transparent);
+}
+
 /* STYLES.md section 4: the small uppercase mono label used for every label. */
 @utility mono-label {
   @apply font-mono text-xs tracking-wider uppercase;

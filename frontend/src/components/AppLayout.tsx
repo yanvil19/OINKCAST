@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration } from "react-router";
 
+import { ThemePaintCursor } from "../features/theme/ThemePaintCursor";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -8,10 +9,15 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:py-16">
-        <Outlet />
+      {/* Full width with its own background, so the theme paint covers the whole middle
+          of the page, not only the centered column (themePaint.ts). */}
+      <main data-theme-paint-part="main" className="flex-1 bg-page">
+        <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-16">
+          <Outlet />
+        </div>
       </main>
       <SiteFooter />
+      <ThemePaintCursor />
       {/* Start each new page at the top, and go back to the old scroll spot on "Back". */}
       <ScrollRestoration />
     </div>

@@ -1,0 +1,67 @@
+import type { Me } from "../api/me";
+import type { SiteConfig } from "../api/siteConfig";
+
+const SAMPLE_SERVER_TIME = "2026-11-20T12:00:00Z";
+
+/** GET /api/config as the local backend answers it. */
+export function sampleSiteConfig(overrides: Partial<SiteConfig> = {}): SiteConfig {
+  return {
+    registration_open: true,
+    maintenance_mode: false,
+    maintenance_message: "",
+    minimum_age: 18,
+    terms_version: "2026-11-draft",
+    ai_features_enabled: false,
+    login_providers: [],
+    support_email: "support@oinkcast.com",
+    limits: {
+      prediction_timer_min_seconds: 30,
+      prediction_timer_max_seconds: 604800,
+      max_owned_rooms: 3,
+      free_room_member_limit: 30,
+      max_coins_per_pick: 1000,
+      new_account_max_coins_per_pick: 50,
+      new_account_days: 3,
+      daily_gift_coins: 50,
+      welcome_coins: 100,
+      ai_helper_daily_limit: 5,
+    },
+    server_time: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+/** GET /api/me for a player who finished the welcome step. */
+export function sampleMe(overrides: Partial<Me> = {}): Me {
+  return {
+    id: 1,
+    username: "oinker",
+    email: "oinker@example.com",
+    avatar_url: null,
+    onboarding: {
+      needs_onboarding: false,
+      needs_username: false,
+      needs_age_confirmation: false,
+      needs_terms: false,
+      minimum_age: 18,
+      terms_version: "2026-11-draft",
+    },
+    balance: 150,
+    gift_ready: false,
+    next_gift_at: "2026-11-21T12:00:00Z",
+    daily_gift_coins: 50,
+    is_admin: false,
+    is_super_admin: false,
+    has_two_factor: false,
+    admin_session_ready: false,
+    has_password: true,
+    login_providers: [],
+    username_change_available_at: null,
+    ai_helper_uses_left: 5,
+    max_coins_per_pick: 1000,
+    is_new_account: false,
+    joined_at: "2026-11-01T12:00:00Z",
+    server_time: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}

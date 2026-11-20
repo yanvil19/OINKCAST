@@ -7,6 +7,8 @@ export type ThemePreference = "system" | "light" | "dark";
 
 const THEME_STORAGE_KEY = "oinkcast-theme";
 export const DEVICE_DARK_QUERY = "(prefers-color-scheme: dark)";
+// The class on <html> that switches the color tokens (styles/index.css).
+const DARK_CLASS = "dark";
 
 export function readThemePreference(): ThemePreference {
   let savedValue: string | null;
@@ -35,9 +37,18 @@ export function saveThemePreference(preference: ThemePreference): void {
   }
 }
 
+/** Whether a theme choice means dark colors right now. "system" follows the device. */
+export function usesDarkTheme(preference: ThemePreference): boolean {
+  const deviceWantsDark = window.matchMedia(DEVICE_DARK_QUERY).matches;
+  return preference === "dark" || (preference === "system" && deviceWantsDark);
+}
+
+/** Whether the page shows the dark theme at the moment. */
+export function isPageDark(): boolean {
+  return document.documentElement.classList.contains(DARK_CLASS);
+}
+
 /** Turn the dark theme on or off for the whole page. */
 export function applyThemePreference(preference: ThemePreference): void {
-  const deviceWantsDark = window.matchMedia(DEVICE_DARK_QUERY).matches;
-  const useDark = preference === "dark" || (preference === "system" && deviceWantsDark);
-  document.documentElement.classList.toggle("dark", useDark);
+  document.documentElement.classList.toggle(DARK_CLASS, usesDarkTheme(preference));
 }

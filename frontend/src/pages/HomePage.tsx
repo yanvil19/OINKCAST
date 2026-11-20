@@ -1,5 +1,25 @@
-/** Home page. It becomes "my rooms, piggy bank and gift box" once login is built (FRONTEND.md section 3). */
+import type { Me } from "../api/me";
+import { useMe } from "../hooks/useMe";
+
+/**
+ * Home page: a welcome for visitors, and the player's own home once logged in.
+ * The player home becomes "my rooms, piggy bank and gift box" later (FRONTEND.md section 3).
+ */
 export function HomePage() {
+  const me = useMe();
+
+  // Still asking the server who this is. Show nothing rather than the wrong welcome.
+  if (me.isPending) {
+    return null;
+  }
+
+  if (me.data) {
+    return <PlayerWelcome me={me.data} />;
+  }
+  return <VisitorWelcome />;
+}
+
+function VisitorWelcome() {
   return (
     <section className="space-y-4">
       <p className="mono-label text-ink-faint">Free-to-play predictions</p>
@@ -7,6 +27,20 @@ export function HomePage() {
       <p className="max-w-prose text-ink-soft">
         Make rooms with friends, ask fun questions and guess with free pixel coins.
       </p>
+    </section>
+  );
+}
+
+type PlayerWelcomeProps = {
+  me: Me;
+};
+
+function PlayerWelcome({ me }: PlayerWelcomeProps) {
+  return (
+    <section className="space-y-4">
+      <p className="mono-label text-ink-faint">Home</p>
+      <h1>Welcome back, {me.username}</h1>
+      <p className="max-w-prose text-ink-soft">Your rooms, piggy bank and daily gift will show up here.</p>
     </section>
   );
 }

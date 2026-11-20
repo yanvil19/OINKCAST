@@ -1,0 +1,52 @@
+import { ApiError, apiRequest } from "./client";
+
+// Field names match the server's JSON (BACKEND.md section 4, "Accounts").
+
+/** The logged-in player, as GET /api/me describes them. */
+export type Me = {
+  id: number;
+  username: string;
+  email: string;
+  avatar_url: string | null;
+  onboarding: OnboardingStatus;
+  balance: number;
+  gift_ready: boolean;
+  next_gift_at: string | null;
+  daily_gift_coins: number;
+  is_admin: boolean;
+  is_super_admin: boolean;
+  has_two_factor: boolean;
+  /** An admin who logged in with 2FA this session, so the admin dashboard works. */
+  admin_session_ready: boolean;
+  /** Google and Discord accounts have no password until they set one. */
+  has_password: boolean;
+  login_providers: string[];
+  username_change_available_at: string | null;
+  ai_helper_uses_left: number;
+  max_coins_per_pick: number;
+  is_new_account: boolean;
+  joined_at: string;
+  server_time: string;
+};
+
+/** What the welcome step still needs from this player. */
+export type OnboardingStatus = {
+  needs_onboarding: boolean;
+  needs_username: boolean;
+  needs_age_confirmation: boolean;
+  needs_terms: boolean;
+  minimum_age: number;
+  terms_version: string;
+};
+
+/** The logged-in player, or null when nobody is logged in. */
+export async function fetchMe(): Promise<Me | null> {
+  try {
+    return await apiRequest<Me>("/api/me");
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "not_logged_in") {
+      return null;
+    }
+    throw error;
+  }
+}

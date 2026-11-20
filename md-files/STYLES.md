@@ -55,7 +55,7 @@ Pastels only appear where color carries meaning: prediction answers, coin design
 
 ### Light and dark themes 🟢 V1
 
-- The theme **follows the device setting** by default. A **Theme** toggle in the footer (System, Light, Dark) overrides it.
+- The theme **follows the device setting** by default. A **Theme** toggle in the footer (System, Light, Dark icons, on the copyright line) overrides it.
 - The choice is saved in the browser (`localStorage`, key `oinkcast-theme`), not on the server. It's a per-device convenience.
 - `frontend/public/theme-init.js` adds the `dark` class to `<html>` before the page is drawn, so dark-theme visitors never see a white flash. The CSS swaps the interface colors under `.dark`.
 - Components don't pick colors per theme: they use the tokens, and the tokens change. Use the `dark:` variant only for rare exceptions.
@@ -249,8 +249,9 @@ The same file also sets the page background and text color, headings in Geist Pi
 |---|---|
 | `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-full` |
 | `Card` | Page background, Line border, `rounded-xl`, `shadow-card`, `p-4`/`p-6` |
-| `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text |
+| `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text. An icon (envelope for email, padlock for password) and the label start inside the empty field like a placeholder (Ink Faint). When the field is focused (they turn Ink) or filled, they slide up together onto the top border, smaller, with a Page background that cuts the border line behind them. The typed text then uses the whole field |
 | `Modal` | A Card centered on a Scrim overlay |
+| `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, On Pastel text, `rounded-lg` |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
 | `CoinIcon` | The room's coin design, or the default coin |
@@ -258,7 +259,9 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `GiftBox` | Pixel gift sprite with a countdown or "Ready!" |
 | `Toast` | Small Card in the corner with a pastel role strip (Mint, Rose, Peach, Sky) |
 | `Loader` | Sleepy piggy: *"Piggy is waking up..."* |
-| `ThemeToggle` | System, Light and Dark switch in the footer (section 1) |
+| `ThemeToggle` | Monitor, sun and moon icon buttons (System, Light, Dark) in a small `rounded-full` pill, on the same line as the copyright in the footer (section 1). Each button has an `aria-label` and a `title` with its name. A pick that changes the colors plays the theme paint (section 10) |
+| `PixelArt` | Draws a sprite from rows of characters, one per pixel, as an SVG with crisp edges. Each character maps to a color token (e.g. Ink or Page), and the size is a whole-number scale (section 5) |
+| `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Used next to the logo and on the pig cursor (section 8) |
 | `MetricCard` | Admin number card (see section 17) |
 | `DataTable` | Admin tables (see section 17) |
 
@@ -275,13 +278,15 @@ The same file also sets the page background and text color, headings in Geist Pi
 
 ## 8. Mascot and Sprites 🟢 V1
 
-- **Pixel piggy:** monochrome pixel art (SVG with crisp edges, filled with `currentColor`), so it follows the light and dark themes like the text.
+- **Pixel piggy:** monochrome pixel art (SVG with crisp edges, drawn with the `PixelArt` component in color tokens like Ink and Page), so it follows the light and dark themes like the text.
+- **Logo:** the piggy's face (`PiggyFace` at 2x, in Ink) sits on the left of the "Oinkcast" wordmark in the top bar.
 - Piggy states:
   - **Idle:** gentle blink or breathing
   - **Bounce:** when coins are collected
   - **Cheer:** when you win
   - **Sad:** when you're broke or lose
   - **Sleepy:** loading / server waking up
+- **Pig cursor:** a pixel arrow pointer (Ink with a Page outline) with a small Ink badge next to it showing the piggy's face in Page, like a name tag. The badge has a Page ring, so the cursor shows over both themes. It only appears during the theme paint (section 10), where it drags a **selection box** like on a desktop or in a strategy game: a 1px border with a 10% fill, square corners. The cursor and the box move over the old colors, so they use the old theme's colors (the box is drawn with the new theme's Page, which is the old theme's Ink).
 - **Gift box:** monochrome pixel sprite. Wiggles when ready.
 - **Default coin:** Lemon fill, Peach shading, Coin Ink outline. It's a coin design, so it keeps its pastels in both themes.
 - Sprites drawn on a small grid (e.g. 16×16 or 32×32) and scaled by whole numbers.
@@ -305,7 +310,15 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
 ## 10. Animation and Motion 🟢 V1
 
 - Short and smooth: 150 to 300ms for buttons and cards, up to about 1s for wins.
+- Text field icons and labels slide up onto the border in 200ms when the field is focused or filled, and move instantly with reduced motion.
 - Clickable cards lift a little on hover (`-translate-y-0.5` with `shadow-card-hover`).
+- **Theme paint:** when a pick on the theme toggle changes the colors, the pig cursor (section 8) changes the page in three steps instead of all at once:
+  - The header, then the main section, then the footer. For each part the cursor drags a selection box from the part's top-left corner to its bottom-right corner in 800ms, then moves to the next part in 250ms. With the fade out at the end, the whole effect takes 3 seconds.
+  - The selection box stretches from the part's top-left corner to the cursor's tip. The cursor goes all the way to the corner, even past the window's edge, so the box covers the whole part.
+  - The part keeps its old colors during the drag, and switches to the new ones at once when the cursor reaches the bottom-right corner. The selection box disappears at the same moment, like letting go of the mouse.
+  - Only the parts on screen are changed this way. The others switch without being seen.
+  - The page ignores clicks until the paint ends (a browser limit during view transitions).
+  - Picks that keep the same colors (e.g. Light while System already shows light) switch without painting. With reduced motion, or in browsers without view transitions, the theme switches at once.
 - Use **steps** (`steps(4)`) for sprite animations so they feel pixel-like.
 - Key moments:
   - Gift wiggle when ready
@@ -325,7 +338,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
 - Desktop:
   - Room page: predictions in the middle, members on the side
   - Max content width around `max-w-5xl`
-- Touch targets at least **44×44px** (`min-h-11`).
+- Touch targets at least **44×44px** (`min-h-11`). A small icon button (like the theme toggle, 44×32px) may look smaller, but an invisible strip above and below keeps its tap area 44px tall.
 - No horizontal scrolling.
 
 ## 12. Accessibility 🟢 V1

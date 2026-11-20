@@ -10,10 +10,12 @@ exchanged, and they have no real-world value.
 ## Status
 
 - **Backend (Django):** V1 is built and tested.
-- **Frontend (React):** the skeleton runs: the theme from `STYLES.md` (monochrome
-  colors with light and dark modes, Geist fonts), the page layout with the coins footer,
-  and the not-found and error pages. The real pages (login, piggy bank, rooms,
-  predictions...) are not written yet.
+- **Frontend (React):** the theme from `STYLES.md` (monochrome colors with light and
+  dark modes, Geist fonts), the page layout with the coins footer, the not-found and
+  error pages, the login page (email, plus Google and Discord when their keys are
+  set), and a welcome section for each landing page: visitors and players at `/`,
+  admins and the Super Admin at `/admin`. Sign-up, email verification, the 2FA step, the welcome step and the game pages
+  (piggy bank, rooms, predictions...) are not written yet.
 
 ## Backend
 

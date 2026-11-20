@@ -30,9 +30,9 @@ frontend/
 │   ├── sprites/            # pixel piggy, gift box, icons
 │   └── theme-init.js       # picks the light or dark theme before the first paint
 ├── src/
-│   ├── api/                # functions that call the Django API
+│   ├── api/                # client.ts (cookies, CSRF, errors) + one file per area: auth, me, siteConfig...
 │   ├── realtime/           # WebSocket connection + auto-reconnect
-│   ├── components/         # shared UI: Button, Card, Modal, Loader
+│   ├── components/         # shared UI: Button, Card, Modal, Loader, PixelArt, PiggyFace
 │   ├── features/
 │   │   ├── auth/           # login, sign-up, verify email, forgot/reset password, 2FA step
 │   │   ├── onboarding/     # welcome step: username, age, Terms
@@ -45,16 +45,19 @@ frontend/
 │   │   ├── coin-designer/
 │   │   ├── reports/
 │   │   ├── ai-helper/
-│   │   ├── theme/          # light or dark choice + ThemeToggle
+│   │   ├── theme/          # light or dark choice, ThemeToggle, the theme paint and its pig cursor
 │   │   ├── store/          # 🔵 V2
 │   │   ├── billing/        # 🔵 V2
 │   │   └── sounds/         # 🔵 V2
 │   ├── pages/
-│   ├── hooks/
+│   ├── hooks/              # shared query hooks: useMe, useSiteConfig
 │   ├── styles/
 │   │   └── index.css       # Tailwind v4 import + @theme tokens (no tailwind.config.js)
 │   ├── test/
-│   │   └── setup.ts        # Vitest setup (jest-dom matchers, cleanup between tests)
+│   │   ├── setup.ts        # Vitest setup (jest-dom matchers, fake backend, cleanup between tests)
+│   │   ├── fakeApi.ts      # fake Django answers for fetch, so tests never reach a real server
+│   │   ├── renderApp.tsx   # renders the whole app at an address, for page tests
+│   │   └── sampleData.ts   # sample /api/config and /api/me answers
 │   ├── App.tsx             # providers: TanStack Query cache + router
 │   ├── routes.tsx          # every route from section 3 (tests load it into a memory router)
 │   └── main.tsx
@@ -67,7 +70,7 @@ frontend/
 
 | Route | Page | Version |
 |---|---|---|
-| `/` | Home: my rooms, piggy bank, gift box | 🟢 V1 |
+| `/` | Home: a welcome for visitors; my rooms, piggy bank, gift box for players | 🟢 V1 |
 | `/login` | Login (Google, Discord, email) | 🟢 V1 |
 | `/login/2fa` | Enter the authenticator code (accounts with 2FA, i.e. admins) | 🟢 V1 |
 | `/welcome` | Welcome step: username, age, Terms | 🟢 V1 |
@@ -102,18 +105,28 @@ The details are in STYLES.md.
 
 - Monochrome interface (black, white and grays) with thin borders, rounded cards and small uppercase mono labels.
 - Fonts: Geist (body), Geist Mono (labels), Geist Pixel (logo, headings, coin numbers), bundled from npm.
-- **Light and dark themes:** follows the device setting, with a System / Light / Dark toggle in the footer. The choice is saved in `localStorage`, and `public/theme-init.js` applies it before the first paint.
+- **Light and dark themes:** follows the device setting, with a System / Light / Dark icon toggle on the footer's copyright line. The choice is saved in `localStorage`, and `public/theme-init.js` applies it before the first paint.
+- **Theme paint:** when a pick on the toggle changes the colors, a pixel pig cursor changes the header, then the main section, then the footer. On each part it drags a selection box like on a desktop, and the part switches to the new colors when the cursor reaches its bottom-right corner. It takes 3 seconds (STYLES.md section 10). It uses the browser's View Transitions API (`features/theme/themePaint.ts`). Browsers without it, and players who turn off animations, get the instant switch.
 - Pastel colors only for game data: answer bars, coin designs, status messages.
 - Pixel-art images (sprites, coin designs) use `image-rendering: pixelated` so they stay crisp when scaled.
 - Shared components: `Button`, `Card`, `Modal`, `AnswerBar` (prediction bar), `CoinIcon`.
-- Pixel piggy mascot states: idle, bounce (collect), cheer (win), sad (broke), sleepy (loading).
+- Pixel piggy mascot states: idle, bounce (collect), cheer (win), sad (broke), sleepy (loading). The piggy's face also sits on the left of the logo.
 - **No emojis and no em dashes** in any text players see (STYLES.md section 13).
 
 ## 5. Login 🟢 V1
 
-- Buttons for Google, Discord and email.
+- Buttons for Google and Discord (only the ones `/api/config` lists in `login_providers`), and the email form.
 - Uses django-allauth headless API with session cookies (`credentials: "include"` on every request).
-- Redirect to `/` after login; protected pages redirect to `/login`.
+- Every request goes through `src/api/client.ts`. It sends the CSRF token from the `csrftoken` cookie (asking `/api/config` for one first if the browser has none) and turns every failure into an `ApiError` with a stable `code`.
+- After login, each account type goes to its own landing page: players to `/`, Oinkcast Admins and the Super Admin to the admin dashboard `/admin` (the logo still takes them to the player home). Someone already logged in who opens `/login` goes to their landing page the same way.
+- Protected pages redirect visitors to `/login`.
+- Google and Discord logins start with a form post to allauth and always come back to `/login` (the `callback_url`): logged in, the page goes home; with `?error=<code>`, it shows a message.
+- Login messages:
+  - Wrong email or password: *"That email and password don't match. Try again."*
+  - Email not verified yet (allauth emails a new link): *"Check your inbox! We sent a link to verify your email. Open it, then log in."*
+  - Switched-off account (banned): *"This account can't log in right now. If you think that's a mistake, contact support."* It doesn't say "banned".
+  - Too many tries (allauth answers 429): *"Too many tries. Wait a few minutes and try again."*
+- The top bar shows "Log in" to visitors, and the username with "Log out" to players. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
 - If `/api/me` says the welcome step isn't done (`needs_onboarding`), every page except the legal pages redirects to `/welcome`.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
@@ -256,6 +269,8 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
 - **Access:** the link only appears for admins, and every admin API call is checked on the server. Admins must have **2FA** turned on, and log in with it.
   - If the API answers `admin_2fa_required`, show *"Set up 2FA and log in with it to use the admin area"* with a link to `/settings/security`.
   - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
+  - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
+- **Dashboard home (`/admin`):** the "Admin" badge and a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions adding and removing admins.
 - **Overview (metrics):** number cards for:
   - Total users, new sign-ups (today, 7 days), active users (today, 7 days)
   - Rooms (public and private), predictions and picks today

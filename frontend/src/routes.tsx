@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 
 import { AppLayout } from "./components/AppLayout";
+import { LoginPage } from "./features/auth/LoginPage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -20,6 +21,15 @@ export const routes: RouteObject[] = [
         errorElement: <ErrorPage />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: "login", element: <LoginPage /> },
+          {
+            path: "admin",
+            // A separate code chunk, so players never download the admin pages (FRONTEND.md section 20).
+            lazy: async () => {
+              const { AdminDashboardPage } = await import("./features/admin/AdminDashboardPage");
+              return { Component: AdminDashboardPage };
+            },
+          },
           { path: "*", element: <NotFoundPage /> },
         ],
       },
