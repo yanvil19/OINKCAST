@@ -256,10 +256,12 @@ The same file also sets the page background and text color, headings in Geist Pi
 |---|---|
 | `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-full`. `ButtonLink` is the same look for a link to another page (e.g. "Log in" after verifying an email) |
 | `Card` | Page background, Line border, `rounded-xl`, `shadow-card`, `p-4`/`p-6` |
+| `CardPage` | A narrow page (`max-w-md`): a `mono-label` label, the h1, the content in a Card, and an optional line under it (e.g. "New to Oinkcast? Make an account"). Used by the login and account settings pages |
 | `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text. An icon (envelope for email, padlock for password) and the label start inside the empty field like a placeholder (Ink Faint). When the field is focused (they turn Ink) or filled, they slide up together onto the top border, smaller, with a Page background that cuts the border line behind them. The typed text then uses the whole field |
 | `Checkbox` | The browser's checkbox in Ink (`accent-ink`), 20px, with its label on the right. The label is at least 44px tall to tap and can hold links (e.g. to the Terms) |
 | `Modal` | A Card centered on a Scrim overlay |
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, On Pastel text, `rounded-lg` |
+| `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
 | `CoinIcon` | The room's coin design, or the default coin |
@@ -269,6 +271,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `Loader` | Sleepy piggy: *"Piggy is waking up..."* |
 | `ThemeToggle` | Monitor, sun and moon icon buttons (System, Light, Dark) in a small `rounded-full` pill, on the same line as the copyright in the footer (section 1). Each button has an `aria-label` and a `title` with its name. A pick that changes the colors plays the theme paint (section 10) |
 | `PixelArt` | Draws a sprite from rows of characters, one per pixel, as an SVG with crisp edges. Each character maps to a color token (e.g. Ink or Page), and the size is a whole-number scale (section 5) |
+| `QrCode` | A QR code drawn with `PixelArt`, with a 4-square quiet border. Always dark squares on a light background, in both themes (the dark theme swaps Ink and Page back), because cameras read codes best that way. Screen readers skip it, so the same information shows as text next to it |
 | `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Used next to the logo and on the pig cursor (section 8) |
 | `MetricCard` | Admin number card (see section 17) |
 | `DataTable` | Admin tables (see section 17) |

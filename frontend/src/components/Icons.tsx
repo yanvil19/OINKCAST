@@ -69,3 +69,12 @@ export function UserIcon() {
     </svg>
   );
 }
+
+/** A shield, for two-factor login code fields. */
+export function ShieldIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  );
+}

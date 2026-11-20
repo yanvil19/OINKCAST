@@ -4,8 +4,8 @@ import { useParams } from "react-router";
 import { verifyEmail } from "../../api/auth";
 import { ApiError, describeApiError } from "../../api/client";
 import { Button, ButtonLink } from "../../components/Button";
+import { CardPage } from "../../components/CardPage";
 import { useMe } from "../../hooks/useMe";
-import { AuthPageFrame } from "./AuthPageFrame";
 import { landingPathFor } from "./landingPath";
 
 // allauth's code for a key that's too old (3 days), already used, or made up.
@@ -34,14 +34,14 @@ export function VerifyEmailPage() {
   });
 
   if (verification.isPending) {
-    return <AuthPageFrame label={PAGE_LABEL} heading="Checking your link..." />;
+    return <CardPage label={PAGE_LABEL} heading="Checking your link..." />;
   }
 
   if (verification.isError) {
     const error = verification.error;
     if (error instanceof ApiError && error.code === EXPIRED_KEY_CODE) {
       return (
-        <AuthPageFrame label={PAGE_LABEL} heading="This link expired">
+        <CardPage label={PAGE_LABEL} heading="This link expired">
           <p className="text-ink-soft">
             It's too old or was already used. Log in with your email and password: if your email still needs
             verifying, we'll send you a new link.
@@ -49,37 +49,37 @@ export function VerifyEmailPage() {
           <ButtonLink to="/login" className="w-full">
             Log in
           </ButtonLink>
-        </AuthPageFrame>
+        </CardPage>
       );
     }
 
     return (
-      <AuthPageFrame label={PAGE_LABEL} heading="That didn't work">
+      <CardPage label={PAGE_LABEL} heading="That didn't work">
         <p className="text-ink-soft">{describeApiError(error)}</p>
         <Button className="w-full" onClick={() => void verification.refetch()}>
           Try again
         </Button>
-      </AuthPageFrame>
+      </CardPage>
     );
   }
 
   // Someone who was already logged in (e.g. checking a link in the same browser) goes on from here.
   if (me.data) {
     return (
-      <AuthPageFrame label={PAGE_LABEL} heading="Your email is verified!">
+      <CardPage label={PAGE_LABEL} heading="Your email is verified!">
         <ButtonLink to={landingPathFor(me.data)} className="w-full">
           Continue
         </ButtonLink>
-      </AuthPageFrame>
+      </CardPage>
     );
   }
 
   return (
-    <AuthPageFrame label={PAGE_LABEL} heading="Your email is verified!">
+    <CardPage label={PAGE_LABEL} heading="Your email is verified!">
       <p className="text-ink-soft">Log in to finish setting up your account.</p>
       <ButtonLink to="/login" className="w-full">
         Log in
       </ButtonLink>
-    </AuthPageFrame>
+    </CardPage>
   );
 }

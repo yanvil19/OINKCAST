@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Card } from "../../components/Card";
+import { Card } from "./Card";
 
 type Props = {
   /** The small label above the heading, e.g. "Welcome back". */
@@ -12,8 +12,11 @@ type Props = {
   footer?: ReactNode;
 };
 
-/** The frame every login page shares: a label and heading, the content in a card, and an optional line under it. */
-export function AuthPageFrame({ label, heading, children, footer }: Props) {
+/**
+ * A narrow page with a small label and a heading, the content in a card, and an optional line
+ * under it. Used by the login pages and the account settings.
+ */
+export function CardPage({ label, heading, children, footer }: Props) {
   return (
     <section className="mx-auto max-w-md space-y-8">
       <div className="space-y-4">

@@ -3,7 +3,7 @@ import { Link, type LinkProps } from "react-router";
 import { joinClassNames } from "./joinClassNames";
 
 // Links are underlined, not only colored, so they're easy to spot in both themes (STYLES.md section 12).
-const TEXT_LINK_CLASSES =
+export const TEXT_LINK_CLASSES =
   "underline decoration-ink-faint underline-offset-4 transition-colors hover:decoration-ink";
 
 type Props = LinkProps & {

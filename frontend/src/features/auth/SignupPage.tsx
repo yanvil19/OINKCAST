@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Navigate } from "react-router";
 
 import { SIGNUP_CLOSED_MESSAGE } from "../../api/auth";
+import { CardPage } from "../../components/CardPage";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
-import { AuthPageFrame } from "./AuthPageFrame";
 import { CheckInbox } from "./CheckInbox";
 import { landingPathFor } from "./landingPath";
 import { ProviderLoginButtons } from "./ProviderLoginButtons";
@@ -31,7 +31,7 @@ export function SignupPage() {
   }
 
   return (
-    <AuthPageFrame
+    <CardPage
       label="New to Oinkcast"
       heading="Sign up"
       footer={
@@ -41,7 +41,7 @@ export function SignupPage() {
       }
     >
       <SignupOptions onSignedUp={setSignupDetails} />
-    </AuthPageFrame>
+    </CardPage>
   );
 }
 

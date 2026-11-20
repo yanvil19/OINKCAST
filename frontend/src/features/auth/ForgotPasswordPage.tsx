@@ -4,11 +4,11 @@ import { useState, type FormEvent } from "react";
 import { requestPasswordReset } from "../../api/auth";
 import { describeApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { CardPage } from "../../components/CardPage";
 import { MailIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
 import { TextInput } from "../../components/TextInput";
 import { TextLink } from "../../components/TextLink";
-import { AuthPageFrame } from "./AuthPageFrame";
 
 /**
  * "Forgot your password?" (FRONTEND.md section 6): emails a link to /reset-password/:key.
@@ -33,7 +33,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthPageFrame
+    <CardPage
       label="No problem"
       heading="Forgot your password?"
       footer={
@@ -69,6 +69,6 @@ export function ForgotPasswordPage() {
           {resetRequest.isPending ? "Sending..." : "Send reset link"}
         </Button>
       </form>
-    </AuthPageFrame>
+    </CardPage>
   );
 }

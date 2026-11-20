@@ -10,6 +10,7 @@ import { TextInput } from "../../components/TextInput";
 import { TextLink } from "../../components/TextLink";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
 import { describeLoginError } from "./loginMessages";
+import { rememberTwoFactorStepIsNext } from "./pendingLoginStep";
 
 type LoginDetails = {
   email: string;
@@ -37,6 +38,7 @@ export function LoginForm() {
         return;
       }
       if (result === "needs_two_factor") {
+        rememberTwoFactorStepIsNext(queryClient);
         await navigate("/login/2fa");
       }
     },

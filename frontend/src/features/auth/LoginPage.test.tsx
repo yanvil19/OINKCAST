@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { fakeApi, NOT_LOGGED_IN_ANSWER, type FakeAnswer } from "../../test/fakeApi";
+import { fakeApi, NO_LOGIN_STEP_ANSWER, NOT_LOGGED_IN_ANSWER, type FakeAnswer } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
 import { sampleMe, sampleNewPlayer, sampleSiteConfig } from "../../test/sampleData";
 
@@ -127,12 +127,21 @@ describe("LoginPage", () => {
   });
 
   it("goes to the 2FA step for accounts with 2FA", async () => {
-    fakeApi({ [LOGIN_REQUEST]: pendingStepAnswer("mfa_authenticate") });
+    let hasTypedPassword = false;
+    fakeApi({
+      [LOGIN_REQUEST]: () => {
+        hasTypedPassword = true;
+        return pendingStepAnswer("mfa_authenticate");
+      },
+      "GET /_allauth/browser/v1/auth/session": () =>
+        hasTypedPassword ? pendingStepAnswer("mfa_authenticate") : NO_LOGIN_STEP_ANSWER,
+    });
     const { user, router } = renderApp("/login");
 
     await logInWithEmail(user);
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login/2fa"));
+    expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
   });
 
   it("tells a player whose account is switched off that it can't log in", async () => {

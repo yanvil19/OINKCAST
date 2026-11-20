@@ -1,8 +1,16 @@
 /**
- * Signing up, verifying the email, resetting a forgotten password, and logging in and out
- * through django-allauth's headless API (FRONTEND.md sections 5 and 6). allauth's endpoints live under /_allauth/, not /api/
- * (BACKEND.md section 4).
+ * Signing up, verifying the email, resetting a forgotten password, and logging in (with the 2FA
+ * step) and out through django-allauth's headless API (FRONTEND.md sections 5 and 6).
  */
+import {
+  ALLAUTH_BROWSER_API,
+  findPendingLoginStep,
+  HTTP_ALREADY_LOGGED_IN,
+  HTTP_FORBIDDEN,
+  HTTP_NOT_LOGGED_IN,
+  HTTP_OK,
+  removeSpaces,
+} from "./allauth";
 import {
   API_URL,
   ApiError,
@@ -14,18 +22,13 @@ import {
   UNEXPECTED_ERROR_MESSAGE,
 } from "./client";
 
-const ALLAUTH_BROWSER_API = "/_allauth/browser/v1";
 const LOGIN_PAGE_PATH = "/login";
 // allauth reads the key from a reset link from this header when checking it.
 const PASSWORD_RESET_KEY_HEADER = "X-Password-Reset-Key";
 
-const HTTP_OK = 200;
-// allauth answers 401 for "not logged in (yet)", listing the login step that's still missing.
-const HTTP_NOT_LOGGED_IN = 401;
-// allauth answers 403 to a sign-up while registration is closed in the system settings.
-const HTTP_FORBIDDEN = 403;
-// allauth answers 409 when this browser is already logged in.
-const HTTP_ALREADY_LOGGED_IN = 409;
+// The 2FA step waits about 15 minutes after the password (allauth's LOGIN_TIMEOUT).
+export const LOGIN_TIMED_OUT_CODE = "login_timed_out";
+const LOGIN_TIMED_OUT_MESSAGE = "This login timed out. Log in with your email and password again.";
 
 // Doesn't say "banned": the same answer could come from any switched-off account.
 const ACCOUNT_INACTIVE_MESSAGE =
@@ -116,6 +119,42 @@ export async function resendVerificationEmail(email: string, password: string): 
     }
     throw error;
   }
+}
+
+/**
+ * The login step allauth is waiting for in this browser (e.g. "mfa_authenticate" after the
+ * password of an account with 2FA), or null when there's none: logged in, or not logging in.
+ */
+export async function fetchPendingLoginStep(): Promise<string | null> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/session`);
+
+  if (response.status === HTTP_OK) {
+    return null;
+  }
+  if (response.status === HTTP_NOT_LOGGED_IN) {
+    return findPendingLoginStep(response.body);
+  }
+  throw errorFromResponse(response);
+}
+
+/**
+ * The 2FA step of a login: a code from the authenticator app, or one of the recovery codes
+ * (allauth accepts both in the same field). A wrong code throws an `ApiError` (`incorrect_code`).
+ * When the step timed out or never started, it throws `login_timed_out`.
+ */
+export async function logInWithTwoFactorCode(code: string): Promise<void> {
+  const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/2fa/authenticate`, {
+    method: "POST",
+    body: { code: removeSpaces(code) },
+  });
+
+  if (response.status === HTTP_OK) {
+    return;
+  }
+  if (response.status === HTTP_NOT_LOGGED_IN && findPendingLoginStep(response.body) === null) {
+    throw new ApiError(LOGIN_TIMED_OUT_CODE, LOGIN_TIMED_OUT_MESSAGE, response.status);
+  }
+  throw errorFromResponse(response);
 }
 
 /** After the email is confirmed: logged in (e.g. confirming a new email while logged in), or log in next. */
@@ -228,20 +267,6 @@ export function startProviderLogin(provider: string): void {
 
   document.body.append(form);
   form.submit();
-}
-
-/** The id of the login step allauth is waiting for (e.g. "verify_email"), or null. */
-function findPendingLoginStep(body: unknown): string | null {
-  if (!isRecord(body) || !isRecord(body.data) || !Array.isArray(body.data.flows)) {
-    return null;
-  }
-
-  for (const flow of body.data.flows) {
-    if (isRecord(flow) && flow.is_pending === true && typeof flow.id === "string") {
-      return flow.id;
-    }
-  }
-  return null;
 }
 
 /** The account email in allauth's answer to a reset key check: `{ data: { user: { email } } }`. */

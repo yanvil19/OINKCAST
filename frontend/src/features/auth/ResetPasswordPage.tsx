@@ -5,7 +5,7 @@ import { useParams } from "react-router";
 import { checkPasswordResetKey } from "../../api/auth";
 import { ApiError, describeApiError } from "../../api/client";
 import { Button, ButtonLink } from "../../components/Button";
-import { AuthPageFrame } from "./AuthPageFrame";
+import { CardPage } from "../../components/CardPage";
 import { EXPIRED_RESET_KEY_CODE, ResetPasswordForm } from "./ResetPasswordForm";
 
 const PAGE_LABEL = "Reset password";
@@ -38,7 +38,7 @@ export function ResetPasswordPage() {
   }
 
   if (keyCheck.isPending) {
-    return <AuthPageFrame label={PAGE_LABEL} heading="Checking your link..." />;
+    return <CardPage label={PAGE_LABEL} heading="Checking your link..." />;
   }
 
   if (keyCheck.isError) {
@@ -48,48 +48,48 @@ export function ResetPasswordPage() {
     }
 
     return (
-      <AuthPageFrame label={PAGE_LABEL} heading="That didn't work">
+      <CardPage label={PAGE_LABEL} heading="That didn't work">
         <p className="text-ink-soft">{describeApiError(error)}</p>
         <Button className="w-full" onClick={() => void keyCheck.refetch()}>
           Try again
         </Button>
-      </AuthPageFrame>
+      </CardPage>
     );
   }
 
   return (
-    <AuthPageFrame label={PAGE_LABEL} heading="Pick a new password">
+    <CardPage label={PAGE_LABEL} heading="Pick a new password">
       <ResetPasswordForm
         resetKey={key}
         accountEmail={keyCheck.data}
         onPasswordChanged={() => setOutcome("password_changed")}
         onLinkExpired={() => setOutcome("link_expired")}
       />
-    </AuthPageFrame>
+    </CardPage>
   );
 }
 
 function PasswordChanged() {
   return (
-    <AuthPageFrame label={PAGE_LABEL} heading="Password changed!">
+    <CardPage label={PAGE_LABEL} heading="Password changed!">
       <p className="text-ink-soft">Log in with your new password.</p>
       <ButtonLink to="/login" className="w-full">
         Log in
       </ButtonLink>
-    </AuthPageFrame>
+    </CardPage>
   );
 }
 
 /** A key that's too old (1 hour), already used, or made up. */
 function LinkExpired() {
   return (
-    <AuthPageFrame label={PAGE_LABEL} heading="This link expired">
+    <CardPage label={PAGE_LABEL} heading="This link expired">
       <p className="text-ink-soft">
         It's too old or was already used. Reset links work for 1 hour, and only once.
       </p>
       <ButtonLink to="/forgot-password" className="w-full">
         Get a new link
       </ButtonLink>
-    </AuthPageFrame>
+    </CardPage>
   );
 }

@@ -29,10 +29,21 @@ export const NOT_LOGGED_IN_ANSWER: FakeAnswer = {
   body: { code: "not_logged_in", message: "Please log in first.", details: {} },
 };
 
+/** allauth's answer to "who is logged in?" for a visitor who isn't logging in. */
+export const NO_LOGIN_STEP_ANSWER: FakeAnswer = {
+  status: 401,
+  body: {
+    status: 401,
+    data: { flows: [{ id: "login" }, { id: "signup" }] },
+    meta: { is_authenticated: false },
+  },
+};
+
 // Every test starts with a visitor who isn't logged in, on a site with default settings.
 const DEFAULT_ANSWERS: FakeAnswers = {
   "GET /api/me": NOT_LOGGED_IN_ANSWER,
   "GET /api/config": { status: 200, body: sampleSiteConfig() },
+  "GET /_allauth/browser/v1/auth/session": NO_LOGIN_STEP_ANSWER,
 };
 
 let unansweredRequests: string[] = [];

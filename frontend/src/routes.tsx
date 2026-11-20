@@ -1,10 +1,13 @@
 import type { RouteObject } from "react-router";
 
 import { AppLayout } from "./components/AppLayout";
+import { SecuritySettingsPage } from "./features/account/SecuritySettingsPage";
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
+import { RequireLogin } from "./features/auth/RequireLogin";
 import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
 import { SignupPage } from "./features/auth/SignupPage";
+import { TwoFactorLoginPage } from "./features/auth/TwoFactorLoginPage";
 import { VerifyEmailPage } from "./features/auth/VerifyEmailPage";
 import { WelcomePage } from "./features/onboarding/WelcomePage";
 import { ErrorPage } from "./pages/ErrorPage";
@@ -27,6 +30,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           { path: "login", element: <LoginPage /> },
+          { path: "login/2fa", element: <TwoFactorLoginPage /> },
           { path: "signup", element: <SignupPage /> },
           { path: "forgot-password", element: <ForgotPasswordPage /> },
           // The links in the verification and reset emails (HEADLESS_FRONTEND_URLS in the backend settings).
@@ -34,12 +38,19 @@ export const routes: RouteObject[] = [
           { path: "reset-password/:key", element: <ResetPasswordPage /> },
           { path: "welcome", element: <WelcomePage /> },
           {
-            path: "admin",
-            // A separate code chunk, so players never download the admin pages (FRONTEND.md section 20).
-            lazy: async () => {
-              const { AdminDashboardPage } = await import("./features/admin/AdminDashboardPage");
-              return { Component: AdminDashboardPage };
-            },
+            // Pages for logged-in players only: visitors go to /login.
+            element: <RequireLogin />,
+            children: [
+              { path: "settings/security", element: <SecuritySettingsPage /> },
+              {
+                path: "admin",
+                // A separate code chunk, so players never download the admin pages (FRONTEND.md section 20).
+                lazy: async () => {
+                  const { AdminDashboardPage } = await import("./features/admin/AdminDashboardPage");
+                  return { Component: AdminDashboardPage };
+                },
+              },
+            ],
           },
           { path: "*", element: <NotFoundPage /> },
         ],

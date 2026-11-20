@@ -20,6 +20,7 @@ The React app people see and use: piggy bank, rooms, predictions, pixel coin des
 | Server data (fetching, caching) | **TanStack Query** (required, see CODING-RULES.md) |
 | Live updates | Browser **WebSocket** to Django Channels |
 | Pixel coin editor | HTML **canvas** or a grid of buttons |
+| QR code (2FA setup) | **uqr**: turns the setup link into squares, drawn with `PixelArt` (no other dependencies) |
 | Hosting | **Cloudflare Pages** (see HOSTING.md) |
 
 ## 2. Folder Structure 🟢 V1
@@ -32,7 +33,7 @@ frontend/
 ├── src/
 │   ├── api/                # client.ts (cookies, CSRF, errors) + one file per area: auth, me, siteConfig...
 │   ├── realtime/           # WebSocket connection + auto-reconnect
-│   ├── components/         # shared UI: Button, Card, Checkbox, Modal, Loader, PixelArt, PiggyFace
+│   ├── components/         # shared UI: Button, Card, CardPage, Checkbox, Modal, Loader, PixelArt, PiggyFace, QrCode
 │   ├── features/
 │   │   ├── auth/           # login, sign-up, verify email, forgot/reset password, 2FA step
 │   │   ├── onboarding/     # welcome step: username, age, Terms
@@ -119,7 +120,7 @@ The details are in STYLES.md.
 - Uses django-allauth headless API with session cookies (`credentials: "include"` on every request).
 - Every request goes through `src/api/client.ts`. It sends the CSRF token from the `csrftoken` cookie (asking `/api/config` for one first if the browser has none) and turns every failure into an `ApiError` with a stable `code`.
 - After login, each account type goes to its own landing page: players to `/`, Oinkcast Admins and the Super Admin to the admin dashboard `/admin` (the logo still takes them to the player home). A new account goes to the welcome step `/welcome` first. Someone already logged in who opens `/login` or `/signup` goes to their landing page the same way.
-- Protected pages redirect visitors to `/login`.
+- Protected pages (`/settings/...`, `/admin`) redirect visitors to `/login`.
 - Google and Discord logins start with a form post to allauth and always come back to `/login` (the `callback_url`): logged in, the page goes home; with `?error=<code>`, it shows a message.
 - Login messages:
   - Wrong email or password: *"That email and password don't match. Try again."*
@@ -129,6 +130,10 @@ The details are in STYLES.md.
 - The top bar shows "Log in" to visitors, and the username with "Log out" to players. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
 - **Log out** ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
+  - One field takes the code from the authenticator app or a recovery code. A wrong code shows *"That code didn't work. Codes change every 30 seconds, so type the newest one."*
+  - allauth waits about 15 minutes for the code. After that, or when nobody typed a password first, the page goes back to `/login`.
+  - "Log in with another account" ends the half-done login (log out), then goes to `/login`.
+  - Google and Discord logins of an account with 2FA come back to `/login` waiting for the code: the login page sends them on to `/login/2fa`.
 - If `/api/me` says the welcome step isn't done (`needs_onboarding`), every page except the legal pages redirects to `/welcome`. The pages links in emails open (`/verify-email/:key`, `/reset-password/:key`) don't redirect either: the key in the link would be lost.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
 
@@ -278,6 +283,11 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
 
 - **Access:** the link only appears for admins, and every admin API call is checked on the server. Admins must have **2FA** turned on, and log in with it.
   - If the API answers `admin_2fa_required`, show *"Set up 2FA and log in with it to use the admin area"* with a link to `/settings/security`.
+  - The dashboard checks `/api/me` first: without 2FA (`has_two_factor`), it shows that message. With 2FA but a session that didn't log in with it (`admin_session_ready` off, e.g. 2FA was just set up), it asks for a code from the app: that counts as logging in with 2FA for the rest of the session.
+- **2FA setup (`/settings/security`):** admins only (players see the not-found page, 2FA for players is ⚪ Later).
+  - Off: what 2FA is, then "Set up 2FA": confirm it's you, scan the QR code (or type the key, shown in groups of 4), type the first code. Then the recovery codes show once, with "Copy codes" and "I saved them".
+  - On: how many recovery codes are left, "Show codes", "Make new codes", and "Turn off 2FA" (Rose, after a warning that the admin area closes until 2FA is set up again).
+  - **Confirm it's you:** allauth only allows changes to 2FA (and later the password and email) within 5 minutes of confirming, and logging in doesn't count. Email accounts type their password. Google and Discord accounts type a code from their app if they have 2FA, or get a code by email. When a change comes too late, the page asks again, then makes the same change.
   - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
   - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
 - **Dashboard home (`/admin`):** the "Admin" badge and a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions adding and removing admins.

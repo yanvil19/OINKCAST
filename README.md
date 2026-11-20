@@ -13,10 +13,11 @@ exchanged, and they have no real-world value.
 - **Frontend (React):** the theme from `STYLES.md` (monochrome colors with light and
   dark modes, Geist fonts), the page layout with the coins footer, the not-found and
   error pages, the login and sign-up pages (email, plus Google and Discord when their
-  keys are set), email verification, forgot and reset password, the welcome step
-  (username, age, Terms, welcome coins), and a welcome section for each landing page:
-  visitors and players at `/`, admins and the Super Admin at `/admin`. The 2FA step and
-  the game pages (piggy bank, rooms, predictions...) are not written yet.
+  keys are set), email verification, forgot and reset password, two-factor login with
+  its setup page for admins (`/settings/security`), the welcome step (username, age,
+  Terms, welcome coins), and a welcome section for each landing page: visitors and
+  players at `/`, admins and the Super Admin at `/admin` (after 2FA). The game pages
+  (piggy bank, rooms, predictions...) are not written yet.
 
 ## Backend
 

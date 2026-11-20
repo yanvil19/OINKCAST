@@ -3,11 +3,12 @@ import { useNavigate } from "react-router";
 
 import { resendVerificationEmail } from "../../api/auth";
 import { Button } from "../../components/Button";
+import { CardPage } from "../../components/CardPage";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
-import { AuthPageFrame } from "./AuthPageFrame";
 import { describeLoginError } from "./loginMessages";
+import { rememberTwoFactorStepIsNext } from "./pendingLoginStep";
 import type { SignupDetails } from "./SignupForm";
 import { useResendCooldown } from "./useResendCooldown";
 
@@ -37,6 +38,7 @@ export function CheckInbox({ signupDetails }: Props) {
         return;
       }
       if (result === "needs_two_factor") {
+        rememberTwoFactorStepIsNext(queryClient);
         await navigate("/login/2fa");
       }
     },
@@ -52,7 +54,7 @@ export function CheckInbox({ signupDetails }: Props) {
   const hasSentNewLink = resend.data === "needs_email_verification";
 
   return (
-    <AuthPageFrame
+    <CardPage
       label="Almost there"
       heading="Check your inbox!"
       footer={
@@ -77,7 +79,7 @@ export function CheckInbox({ signupDetails }: Props) {
       >
         {resendLabel}
       </Button>
-    </AuthPageFrame>
+    </CardPage>
   );
 }
 
