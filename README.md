@@ -37,8 +37,9 @@ exchanged, and they have no real-world value.
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin
     changes the settings, other admins can only view them.
-  - Not written yet: the game pages (piggy bank, rooms, predictions...) and the other
-    admin pages.
+  - The admin home's number cards (players, rooms, predictions, coins, limits, and what
+    needs attention).
+  - Not written yet: the other admin pages (users, moderation, audit log, admins).
 
 ## Backend
 

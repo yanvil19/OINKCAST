@@ -1,10 +1,10 @@
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
+import { MetricsOverview } from "./MetricsOverview";
 
 /**
- * The Oinkcast Admin dashboard home at /admin (FRONTEND.md section 20). For now only a welcome
- * section; metrics, users and moderation come later. AdminArea has already checked that this
- * is an admin with a 2FA session.
+ * The Oinkcast Admin dashboard home at /admin (FRONTEND.md section 20): a welcome, then the
+ * number cards. AdminArea has already checked that this is an admin with a 2FA session.
  */
 export function AdminDashboardPage() {
   const me = useMe();
@@ -19,14 +19,14 @@ export function AdminDashboardPage() {
   }
 
   return (
-    <section className="space-y-4">
-      <p className="mono-label text-ink-faint">{roleName}</p>
-      <h1>Welcome, {me.data.username}</h1>
-      <p className="max-w-prose text-ink-soft">
-        This is the admin dashboard. Metrics, users and moderation will show up here.
-      </p>
-      <SettingsNote isSuperAdmin={me.data.is_super_admin} />
-    </section>
+    <div className="space-y-8">
+      <section className="space-y-4">
+        <p className="mono-label text-ink-faint">{roleName}</p>
+        <h1>Welcome, {me.data.username}</h1>
+        <SettingsNote isSuperAdmin={me.data.is_super_admin} />
+      </section>
+      <MetricsOverview />
+    </div>
   );
 }
 

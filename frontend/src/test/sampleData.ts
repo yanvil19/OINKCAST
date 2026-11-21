@@ -1,3 +1,4 @@
+import type { MetricsOverview } from "../api/adminMetrics";
 import type { Me } from "../api/me";
 import type { Page } from "../api/pagination";
 import type { Prediction } from "../api/predictions";
@@ -196,6 +197,20 @@ export function samplePrediction(overrides: Partial<Prediction> = {}): Predictio
     overdue_refund_at: "2026-11-27T13:00:00Z",
     my_pick: null,
     server_time: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+export function sampleMetricsOverview(overrides: Partial<MetricsOverview> = {}): MetricsOverview {
+  return {
+    users: { total: 1234, new_today: 12, active_today: 87, active_last_7_days: 402, banned: 3 },
+    rooms: { total: 210, public: 64, created_today: 5 },
+    predictions: { open: 41, created_today: 18, resolved_today: 9, picks_today: 133 },
+    coins: { in_circulation: 98765, picked_today: 4200, gifts_collected_today: 70 },
+    ai: { prediction_helper_today: 22, coin_checks_today: 6, text_checks_today: 31 },
+    emails: { sent_last_24_hours: 120, failed_last_24_hours: 1, skipped_last_24_hours: 0, daily_limit: 300 },
+    needs_attention: { open_reports: 2, pending_coin_designs: 4, open_flagged_content: 1 },
+    calculated_at: SAMPLE_SERVER_TIME,
     ...overrides,
   };
 }

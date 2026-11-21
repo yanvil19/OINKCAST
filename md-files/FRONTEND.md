@@ -331,12 +331,12 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
 - **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home and System settings.
 - **Dashboard home (`/admin`):** a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions changing the system settings and adding and removing admins; an Oinkcast Admin's says they can see the system settings but only the Super Admin changes them.
-- **Overview (metrics):** number cards for:
-  - Total users, new sign-ups (today, 7 days), active users (today, 7 days)
-  - Rooms (public and private), predictions and picks today
-  - Coins in circulation, coins from gifts today
-  - Pending reports, coin designs waiting for review
-  - AI uses today, **emails sent today / 300**
+- **Overview (metrics):** number cards on the dashboard home, under the welcome, in groups (the server counts them at most every 5 minutes; the page says when):
+  - **Needs attention:** open reports, coins waiting for review, text waiting for review
+  - **Players:** all players, new today, active today, active in 7 days, banned
+  - **Rooms and predictions:** rooms, public rooms, rooms made today, open predictions, predictions made today, results given today, picks today
+  - **Coins:** coins in piggy banks, coins picked today, gifts collected today
+  - **Limits:** **emails sent in 24 hours / 300** (the strip turns Rose above 80%), emails failed, emails skipped by the limit, AI helps, AI coin checks and AI text checks today
 - **Users:**
   - Search by username or email, filter by banned, unverified, new
   - User page: balance, coin history, rooms, reports, login method, email verified, joined, last active

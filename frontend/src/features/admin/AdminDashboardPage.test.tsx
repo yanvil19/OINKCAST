@@ -3,11 +3,20 @@ import { describe, expect, it } from "vitest";
 
 import { fakeApi } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe, sampleReadyAdmin, sampleReadySuperAdmin } from "../../test/sampleData";
+import {
+  sampleMe,
+  sampleMetricsOverview,
+  sampleReadyAdmin,
+  sampleReadySuperAdmin,
+} from "../../test/sampleData";
+
+const METRICS_ANSWER = {
+  "GET /api/admin/metrics/overview": { status: 200, body: sampleMetricsOverview() },
+};
 
 describe("AdminDashboardPage", () => {
   it("welcomes an Oinkcast Admin", async () => {
-    fakeApi({ "GET /api/me": { status: 200, body: sampleReadyAdmin() } });
+    fakeApi({ "GET /api/me": { status: 200, body: sampleReadyAdmin() }, ...METRICS_ANSWER });
 
     renderApp("/admin");
 
@@ -16,7 +25,7 @@ describe("AdminDashboardPage", () => {
   });
 
   it("welcomes the Super Admin and mentions settings and managing admins", async () => {
-    fakeApi({ "GET /api/me": { status: 200, body: sampleReadySuperAdmin() } });
+    fakeApi({ "GET /api/me": { status: 200, body: sampleReadySuperAdmin() }, ...METRICS_ANSWER });
 
     renderApp("/admin");
 
@@ -28,7 +37,7 @@ describe("AdminDashboardPage", () => {
   });
 
   it("links to the system settings from the admin menu", async () => {
-    fakeApi({ "GET /api/me": { status: 200, body: sampleReadyAdmin() } });
+    fakeApi({ "GET /api/me": { status: 200, body: sampleReadyAdmin() }, ...METRICS_ANSWER });
 
     renderApp("/admin");
 
@@ -38,6 +47,17 @@ describe("AdminDashboardPage", () => {
       "/admin/settings",
     );
     expect(within(adminMenu).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("shows the number cards, grouped", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleReadyAdmin() }, ...METRICS_ANSWER });
+
+    renderApp("/admin");
+
+    const players = await screen.findByRole("region", { name: "Players" });
+    expect(within(players).getByText("All players").closest("div")).toHaveTextContent("All players1,234");
+    const limits = screen.getByRole("region", { name: "Limits" });
+    expect(within(limits).getByText("Emails sent in 24 hours").closest("div")).toHaveTextContent("120 / 300");
   });
 
   it("asks an admin without 2FA to set it up first", async () => {
@@ -69,6 +89,7 @@ describe("AdminDashboardPage", () => {
         hasConfirmedWithCode = true;
         return { status: 200, body: { status: 200, meta: { is_authenticated: true } } };
       },
+      ...METRICS_ANSWER,
     });
     const { user } = renderApp("/admin");
 
