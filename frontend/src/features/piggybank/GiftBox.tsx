@@ -9,6 +9,7 @@ import { formatTimeLeft } from "../../components/formatTimeLeft";
 import { Notice } from "../../components/Notice";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
 import { useServerNow } from "../../hooks/useServerNow";
+import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
 import { GiftBoxSprite } from "./GiftBoxSprite";
 
 const GIFT_SPRITE_SCALE = 5;
@@ -35,6 +36,7 @@ export function GiftBox({ me, meReceivedAt, onCollected }: Props) {
     mutationFn: collectDailyGift,
     onSuccess: (result) => {
       updateMyPiggyBank(result);
+      void queryClient.invalidateQueries({ queryKey: COIN_HISTORY_QUERY_KEY });
       setCoinsJustAdded(result.coins_added);
       onCollected(result.coins_added);
     },

@@ -1,0 +1,43 @@
+import { CoinIcon } from "../../components/CoinIcon";
+import { formatDate } from "../../components/formatDate";
+import { PiggyFace } from "../../components/PiggyFace";
+import { useMe } from "../../hooks/useMe";
+import { CoinHistory } from "./CoinHistory";
+
+/**
+ * /profile (FRONTEND.md section 3): my username, balance and join date, and my coin history.
+ * RequireLogin has already sent visitors to /login.
+ */
+export function ProfilePage() {
+  const me = useMe();
+
+  if (!me.data) {
+    return null;
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-10">
+      <section className="flex items-center gap-6">
+        <div className="shrink-0 rounded-xl bg-surface p-4 text-ink">
+          <PiggyFace scale={4} className="block" />
+        </div>
+        <div className="min-w-0 space-y-2">
+          <p className="mono-label text-ink-faint">Profile</p>
+          <h1 className="break-words">{me.data.username}</h1>
+          <p className="mono-label text-ink-faint">Joined {formatDate(me.data.joined_at)}</p>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="text-2xl">Coin history</h2>
+          <p className="flex items-center gap-2 font-pixel text-xl text-ink">
+            <CoinIcon coin={null} size="small" />
+            {me.data.balance.toLocaleString("en")}
+          </p>
+        </div>
+        <CoinHistory />
+      </section>
+    </div>
+  );
+}

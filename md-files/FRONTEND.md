@@ -80,7 +80,7 @@ frontend/
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
 | `/rooms/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
 | `/rooms/:roomId/settings` | Room settings, mods, invite code, coin design, delete room | 🟢 V1 |
-| `/profile` | My profile, coin history | 🟢 V1 |
+| `/profile` | My profile: username, join date, balance, and the coin history (newest first, "Show more" for older lines, with prediction words: Pick, Reward, Coins back) | 🟢 V1 |
 | `/signup` | Sign up with email | 🟢 V1 |
 | `/verify-email/:key` | Confirm email from Brevo link | 🟢 V1 |
 | `/forgot-password` | Ask for a reset link | 🟢 V1 |
@@ -127,7 +127,7 @@ The details are in STYLES.md.
   - Email not verified yet (allauth emails a new link): *"Check your inbox! We sent a link to verify your email. Open it, then log in."*
   - Switched-off account (banned): *"This account can't log in right now. If you think that's a mistake, contact support."* It doesn't say "banned".
   - Too many tries (allauth answers 429): *"Too many tries. Wait a few minutes and try again."*
-- The top bar shows "Log in" to visitors, and the username with "Log out" to players. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
+- The top bar shows "Log in" to visitors, and the username with "Log out" to players. The username links to the profile (`/profile`); on phones a person icon takes its place. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
 - **Log out** ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
   - One field takes the code from the authenticator app or a recovery code. A wrong code shows *"That code didn't work. Codes change every 30 seconds, so type the newest one."*

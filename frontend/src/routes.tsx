@@ -14,6 +14,7 @@ import { PrivacyPage } from "./features/legal/PrivacyPage";
 import { RulesPage } from "./features/legal/RulesPage";
 import { TermsPage } from "./features/legal/TermsPage";
 import { WelcomePage } from "./features/onboarding/WelcomePage";
+import { ProfilePage } from "./features/profile/ProfilePage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
             // Pages for logged-in players only: visitors go to /login.
             element: <RequireLogin />,
             children: [
+              { path: "profile", element: <ProfilePage /> },
               { path: "settings/security", element: <SecuritySettingsPage /> },
               {
                 path: "admin",

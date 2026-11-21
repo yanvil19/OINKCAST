@@ -2,6 +2,7 @@ import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 
 import { logOut } from "../../api/auth";
+import { UserIcon } from "../../components/Icons";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
 import { HeaderBalance } from "../piggybank/HeaderBalance";
 
@@ -64,7 +65,18 @@ export function HeaderAccount() {
       )}
       {/* The piggy bank only fills up after the welcome step. */}
       {!me.data.onboarding.needs_onboarding && <HeaderBalance me={me.data} />}
-      <span className="hidden truncate mono-label text-ink-soft sm:inline">{me.data.username}</span>
+      {/* The username on wider screens, a person icon on phones where space is short. */}
+      <Link
+        to="/profile"
+        aria-label="Your profile"
+        title={me.data.username}
+        className={`${HEADER_ACTION_CLASSES} min-w-11 justify-center sm:min-w-0`}
+      >
+        <span className="sm:hidden">
+          <UserIcon />
+        </span>
+        <span className="hidden truncate sm:inline">{me.data.username}</span>
+      </Link>
       <button
         type="button"
         className={HEADER_ACTION_CLASSES}
