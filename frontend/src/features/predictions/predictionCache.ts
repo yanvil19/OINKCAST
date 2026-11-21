@@ -43,3 +43,23 @@ export function replacePredictionInLists(queryClient: QueryClient, updatedPredic
     () => updatedPrediction,
   );
 }
+
+/** The saved copy of one of the room's predictions, from whichever list has it. */
+export function findPredictionInLists(
+  queryClient: QueryClient,
+  roomId: number,
+  predictionId: number,
+): Prediction | undefined {
+  const savedLists = queryClient.getQueriesData<InfiniteData<Page<Prediction>>>({
+    queryKey: roomPredictionsQueryKey(roomId),
+  });
+  for (const [, lists] of savedLists) {
+    for (const page of lists?.pages ?? []) {
+      const prediction = page.items.find((item) => item.id === predictionId);
+      if (prediction !== undefined) {
+        return prediction;
+      }
+    }
+  }
+  return undefined;
+}

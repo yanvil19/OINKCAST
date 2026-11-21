@@ -344,6 +344,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
   - Prediction bars sliding smoothly as picks come in
   - **Win:** pixel confetti and coins raining in the room's coin design
   - **Lose:** piggy sad face, gentle shake
+  - The win and lose moments use `animate-confetti-fall` (1100ms, `steps(12)`), `animate-coin-rain` (1000ms) and `animate-piggy-shake` (500ms, `steps(4)`, twice). Pieces are spread across the screen and start up to 450ms apart.
 - **Respect `prefers-reduced-motion`:** turn off confetti, shaking, bouncing and lifting, and use simple fades instead (`motion-safe:` and `motion-reduce:` in Tailwind).
 
 ## 11. Layout and Responsive Design 🟢 V1

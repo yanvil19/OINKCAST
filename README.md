@@ -30,6 +30,7 @@ exchanged, and they have no real-world value.
   - Owners and mods: making predictions, then locking early, giving the result or cancelling.
   - The AI helper on the new prediction form ("Help me write this"), when an AI key is set.
   - Live room updates over the WebSocket: totals, locks, results, members, and "This room was closed.".
+  - The win moment (confetti and the room's coins raining) and the lose moment (sad piggy).
   - A welcome section for each landing page: visitors and players at `/`, admins and the
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin

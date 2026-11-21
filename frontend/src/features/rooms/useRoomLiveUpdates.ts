@@ -7,8 +7,9 @@ import type { RoomDetail } from "../../api/rooms";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
 import type { AnswerTotalsUpdate, RoomEvent } from "../../realtime/roomEvents";
 import { useRoomSocket, type RoomSocketStatus } from "../../realtime/useRoomSocket";
-import { updatePredictionInLists } from "../predictions/predictionCache";
+import { findPredictionInLists, updatePredictionInLists } from "../predictions/predictionCache";
 import { predictionListQueryKey, roomPredictionsQueryKey } from "../predictions/predictionQueries";
+import type { MyResult } from "../predictions/ResultMoment";
 import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
 import { MY_ROOMS_QUERY_KEY, membersQueryKey, roomQueryKey, ROOMS_QUERY_KEY } from "./roomQueries";
 
@@ -22,7 +23,10 @@ type RoomClosedState = {
  * members change on screen as they happen. Small changes are written straight into the saved
  * data; bigger ones load that part again.
  */
-export function useRoomLiveUpdates(room: RoomDetail): RoomSocketStatus {
+export function useRoomLiveUpdates(
+  room: RoomDetail,
+  onMyResult: (result: MyResult) => void,
+): RoomSocketStatus {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -43,7 +47,15 @@ export function useRoomLiveUpdates(room: RoomDetail): RoomSocketStatus {
           is_locked: true,
         }));
         return;
-      case "prediction_resolved":
+      case "prediction_resolved": {
+        // Read my pick before the lists load again: the event itself says nothing about me.
+        const myResult = findMyResult(queryClient, room.id, event);
+        if (myResult !== null) {
+          onMyResult(myResult);
+        }
+        await refetchAfterPredictionFinished(queryClient, room.id);
+        return;
+      }
       case "prediction_cancelled":
         // Coins moved, so my balance and history may have changed too. Events never carry
         // balances (FRONTEND.md section 9), so ask the server.
@@ -92,6 +104,23 @@ export function useRoomLiveUpdates(room: RoomDetail): RoomSocketStatus {
     onEvent: (event) => void handleEvent(event),
     onReconnect: () => void refetchEverything(),
   });
+}
+
+/** Win or lose for a prediction I picked on. Null if I didn't pick, or everyone got their coins back. */
+function findMyResult(
+  queryClient: QueryClient,
+  roomId: number,
+  event: { prediction_id: number; correct_answer_id: number; was_refunded: boolean },
+): MyResult | null {
+  const prediction = findPredictionInLists(queryClient, roomId, event.prediction_id);
+  if (prediction === undefined || prediction.my_pick === null || event.was_refunded) {
+    return null;
+  }
+  return {
+    predictionId: prediction.id,
+    question: prediction.question,
+    isWin: prediction.my_pick.answer_id === event.correct_answer_id,
+  };
 }
 
 /** The prediction with each answer's new totals, and the coin pool they add up to. */

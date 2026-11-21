@@ -6,6 +6,7 @@ import type { RoomDetail } from "../../api/rooms";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { TextLink } from "../../components/TextLink";
+import { ResultMoment, type MyResult } from "../predictions/ResultMoment";
 import { RoomPredictions } from "../predictions/RoomPredictions";
 import { InviteBox } from "./InviteBox";
 import { MemberList } from "./MemberList";
@@ -54,7 +55,8 @@ function RoomLoader({ roomId }: { roomId: number }) {
 
 function RoomView({ room }: { room: RoomDetail }) {
   const [phoneSection, setPhoneSection] = useState<PhoneSection>("predictions");
-  const socketStatus = useRoomLiveUpdates(room);
+  const [myResult, setMyResult] = useState<MyResult | null>(null);
+  const socketStatus = useRoomLiveUpdates(room, setMyResult);
 
   // CSS hides the section that isn't chosen, on phones only: both show side by side on desktop.
   let predictionsClasses = "";
@@ -68,6 +70,16 @@ function RoomView({ room }: { room: RoomDetail }) {
   return (
     <div className="space-y-8">
       <RoomHeader room={room} />
+
+      {myResult !== null && (
+        // A new key for each result, so a second result starts its own moment.
+        <ResultMoment
+          key={myResult.predictionId}
+          result={myResult}
+          coin={room.coin}
+          onDone={() => setMyResult(null)}
+        />
+      )}
 
       {socketStatus === "reconnecting" && (
         <Notice tone="warning">Live updates paused. Trying to reconnect...</Notice>

@@ -59,6 +59,11 @@
   --animate-gift-wiggle: gift-wiggle 1600ms steps(4) infinite;
   /* The gift box lid pops up when it's opened. */
   --animate-gift-pop: gift-pop 400ms ease-out both;
+  /* The win moment: pixel confetti and the room's coins fall across the screen (STYLES.md section 10). */
+  --animate-confetti-fall: confetti-fall 1100ms steps(12) both;
+  --animate-coin-rain: coin-rain 1000ms ease-in both;
+  /* The lose moment: the sad piggy shakes its head, gently. */
+  --animate-piggy-shake: piggy-shake 500ms steps(4) 2;
 
   @keyframes coin-drop {
     0% {
@@ -98,6 +103,50 @@
     }
     100% {
       transform: translateY(-12px) rotate(-10deg);
+    }
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      transform: translateY(-10vh) rotate(0deg);
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(105vh) rotate(270deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes coin-rain {
+    0% {
+      transform: translateY(-10vh);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(105vh);
+      opacity: 0;
+    }
+  }
+
+  @keyframes piggy-shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
     }
   }
 
