@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState, type FormEvent } from "react";
 
 import { describeApiError } from "../../api/client";
+import type { PredictionSuggestion } from "../../api/ai";
 import { createPrediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import type { SiteLimits } from "../../api/siteConfig";
@@ -14,6 +15,7 @@ import { SegmentedControl, type SegmentOption } from "../../components/Segmented
 import { TextArea } from "../../components/TextArea";
 import { TextInput } from "../../components/TextInput";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
+import { PredictionHelper } from "./PredictionHelper";
 import { predictionListQueryKey } from "./predictionQueries";
 import { timerToSeconds, type TimerUnit } from "./predictionTimer";
 
@@ -44,11 +46,19 @@ export function CreatePredictionForm({ room, onClose }: Props) {
   if (!siteConfig.data) {
     return null;
   }
-  return <PredictionFields room={room} limits={siteConfig.data.limits} onClose={onClose} />;
+  return (
+    <PredictionFields
+      room={room}
+      limits={siteConfig.data.limits}
+      isAiHelperOn={siteConfig.data.ai_features_enabled}
+      onClose={onClose}
+    />
+  );
 }
 
 type FieldsProps = Props & {
   limits: SiteLimits;
+  isAiHelperOn: boolean;
 };
 
 /** An answer being typed. The key keeps each field's focus when another answer is removed. */
@@ -57,7 +67,7 @@ type DraftAnswer = {
   text: string;
 };
 
-function PredictionFields({ room, limits, onClose }: FieldsProps) {
+function PredictionFields({ room, limits, isAiHelperOn, onClose }: FieldsProps) {
   const headingId = useId();
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState("");
@@ -99,10 +109,26 @@ function PredictionFields({ room, limits, onClose }: FieldsProps) {
     );
   }
 
-  function addAnswer() {
+  function takeAnswerKey(): number {
     const key = nextAnswerKey.current;
     nextAnswerKey.current += 1;
+    return key;
+  }
+
+  function addAnswer() {
+    const key = takeAnswerKey();
     setAnswers((oldAnswers) => [...oldAnswers, { key, text: "" }]);
+  }
+
+  /** Put the AI's suggestion in the fields, where the player can still change everything. */
+  function fillFromSuggestion(suggestion: PredictionSuggestion) {
+    const suggestedAnswers = suggestion.answers.map((text) => ({ key: takeAnswerKey(), text }));
+    while (suggestedAnswers.length < MIN_ANSWERS) {
+      suggestedAnswers.push({ key: takeAnswerKey(), text: "" });
+    }
+    setQuestion(suggestion.question);
+    setAnswers(suggestedAnswers);
+    setRules(suggestion.rules);
   }
 
   function removeAnswer(removedKey: number) {
@@ -131,6 +157,8 @@ function PredictionFields({ room, limits, onClose }: FieldsProps) {
         <h3 id={headingId} className="text-xl">
           New prediction
         </h3>
+
+        {isAiHelperOn && <PredictionHelper roomId={room.id} onSuggestion={fillFromSuggestion} />}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <TextInput

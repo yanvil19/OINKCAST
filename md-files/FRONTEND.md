@@ -258,6 +258,9 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - "Help me write this" button on the create-prediction form.
 - User types a rough idea → AI suggests question, answers and result rules → user can edit before posting.
 - Shows remaining AI uses for the day.
+  - Only shown while `/api/config` says `ai_features_enabled` (an API key is set and admins haven't switched AI off).
+  - "Help me write this" opens a "Your idea" box with "Write it for me" ("3 AI helps left today."). The draft fills the form, and *"Piggy wrote a draft below. Check it and change anything before you post it."* shows above it. Nothing is posted until the player presses "Post prediction".
+  - The idea box is its own form, so Enter asks for a draft instead of posting. The server's message shows when the AI can't help (switched off, not answering, used up, idea not allowed).
 
 ## 13. Live Updates (WebSocket) 🟢 V1
 

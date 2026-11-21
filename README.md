@@ -28,6 +28,7 @@ exchanged, and they have no real-world value.
   - Making a room (`/rooms/new`) and designing its coin.
   - Picks: choose an answer and coins, confirm, and add more coins later.
   - Owners and mods: making predictions, then locking early, giving the result or cancelling.
+  - The AI helper on the new prediction form ("Help me write this"), when an AI key is set.
   - A welcome section for each landing page: visitors and players at `/`, admins and the
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin
