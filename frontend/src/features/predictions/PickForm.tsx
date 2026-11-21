@@ -4,7 +4,6 @@ import { useState, type FormEvent } from "react";
 import { describeApiError } from "../../api/client";
 import type { Me } from "../../api/me";
 import { makePick, type Prediction } from "../../api/predictions";
-import { answerColorClass } from "../../components/answerColors";
 import { Button } from "../../components/Button";
 import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
@@ -12,6 +11,7 @@ import { TextButton } from "../../components/TextButton";
 import { TextInput } from "../../components/TextInput";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
 import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
+import { AnswerChoice } from "./AnswerChoice";
 import { replacePredictionInLists } from "./predictionCache";
 
 type Props = {
@@ -89,23 +89,14 @@ function PickFormFields({ prediction, me }: FieldsProps) {
           <legend className="mb-2 mono-label text-ink-faint">Your answer</legend>
           <div className="flex flex-wrap gap-2">
             {prediction.answers.map((answer, answerIndex) => (
-              <label
+              <AnswerChoice
                 key={answer.id}
-                // The radio button itself is hidden, so the chip shows the keyboard focus.
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-page px-4 transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-              >
-                <input
-                  type="radio"
-                  name={`answer-${prediction.id}`}
-                  value={answer.id}
-                  checked={answer.id === chosenAnswerId}
-                  onChange={() => setChosenAnswerId(answer.id)}
-                  className="sr-only"
-                  required
-                />
-                <span className={`size-3 rounded-full border border-line ${answerColorClass(answerIndex)}`} />
-                <span className="font-medium">{answer.text}</span>
-              </label>
+                groupName={`answer-${prediction.id}`}
+                answer={answer}
+                answerIndex={answerIndex}
+                isChosen={answer.id === chosenAnswerId}
+                onChoose={() => setChosenAnswerId(answer.id)}
+              />
             ))}
           </div>
         </fieldset>

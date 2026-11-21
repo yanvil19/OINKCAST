@@ -154,3 +154,12 @@ export function LinkIcon() {
     </svg>
   );
 }
+
+/** An X: remove something from a list. */
+export function CloseIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}

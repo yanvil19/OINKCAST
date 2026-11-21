@@ -5,6 +5,7 @@ import type {
   SystemSettingValues,
   TextSettingName,
 } from "../../api/adminSettings";
+import { countWithWord, describeDuration } from "../../components/describeCount";
 
 type SettingUnit = "coins" | "days" | "seconds" | "rooms" | "members" | "years" | "uses";
 
@@ -195,10 +196,6 @@ const UNIT_WORDS: Record<SettingUnit, [string, string]> = {
   uses: ["use", "uses"],
 };
 
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
-const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
-
 /** The field for a setting name, e.g. to label a change in the review table. */
 export function findSettingField(name: SettingName): SettingField {
   for (const group of SETTING_GROUPS) {
@@ -225,31 +222,9 @@ export function describeSettingValue(field: SettingField, values: SystemSettingV
 /** "1 coin", "1,000 coins". Seconds become the biggest whole unit: 604800 is "7 days". */
 export function describeAmount(amount: number, unit: SettingUnit): string {
   if (unit === "seconds") {
-    return describeSeconds(amount);
+    return describeDuration(amount);
   }
   return countWithWord(amount, UNIT_WORDS[unit]);
-}
-
-/** 30 is "30 seconds", 3600 is "1 hour", 5400 is "90 minutes", 604800 is "7 days". */
-function describeSeconds(seconds: number): string {
-  if (seconds > 0 && seconds % SECONDS_PER_DAY === 0) {
-    return countWithWord(seconds / SECONDS_PER_DAY, ["day", "days"]);
-  }
-  if (seconds > 0 && seconds % SECONDS_PER_HOUR === 0) {
-    return countWithWord(seconds / SECONDS_PER_HOUR, ["hour", "hours"]);
-  }
-  if (seconds > 0 && seconds % SECONDS_PER_MINUTE === 0) {
-    return countWithWord(seconds / SECONDS_PER_MINUTE, ["minute", "minutes"]);
-  }
-  return countWithWord(seconds, ["second", "seconds"]);
-}
-
-function countWithWord(count: number, [oneWord, manyWord]: [string, string]): string {
-  let word = manyWord;
-  if (count === 1) {
-    word = oneWord;
-  }
-  return `${count.toLocaleString("en")} ${word}`;
 }
 
 function describeSwitch(isOn: boolean): string {

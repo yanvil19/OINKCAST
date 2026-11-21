@@ -10,6 +10,7 @@ import { answerTotals, formatRewardRatio } from "./answerTotals";
 import { PickForm } from "./PickForm";
 import { PredictionOutcome } from "./PredictionOutcome";
 import { isPredictionLocked } from "./predictionLock";
+import { PredictionModTools } from "./PredictionModTools";
 import { PredictionTimeLabel } from "./PredictionTimeLabel";
 
 type Props = {
@@ -20,13 +21,15 @@ type Props = {
   serverNow: number;
   /** Members can pick. Visitors of a public room and admins only look. */
   canPick: boolean;
+  /** The room's owner and mods can lock, resolve and cancel. */
+  canManage: boolean;
 };
 
 /**
  * One prediction (FRONTEND.md section 9): when it locks, the question and result rules, the
  * live totals of each answer, and how it ended.
  */
-export function PredictionCard({ prediction, coin, serverNow, canPick }: Props) {
+export function PredictionCard({ prediction, coin, serverNow, canPick, canManage }: Props) {
   const questionId = useId();
   const isLocked = isPredictionLocked(prediction, serverNow);
 
@@ -90,6 +93,10 @@ export function PredictionCard({ prediction, coin, serverNow, canPick }: Props) 
       {canPick && prediction.status === "open" && !isLocked && <PickForm prediction={prediction} />}
 
       <PredictionOutcome prediction={prediction} isLocked={isLocked} />
+
+      {canManage && prediction.status === "open" && (
+        <PredictionModTools prediction={prediction} isLocked={isLocked} />
+      )}
     </article>
   );
 }

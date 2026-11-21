@@ -210,6 +210,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 ## 9. Predictions 🟢 V1
 
 - **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
+  - "New prediction" above the list opens the form: "Question", "Answer 1", "Answer 2" ("Add answer", and a remove button once there are more than 2), "Picks close in" as a number with Minutes, Hours or Days, and "Result rules (optional)". "Post prediction" adds it to the active list.
+  - A timer outside the limits isn't sent: *"Picks can stay open from 30 seconds to 7 days."*
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
   - Members see the pick form under the answers of open predictions: answer chips, a "Coins" field with "Up to N coins." and "Use the most", then "Pick". A dialog confirms ("Put 20 coins on Mochi?").
   - After the first pick the answer stays the same: the form says "You picked Yes with 20 coins." and offers "Add coins".
@@ -222,6 +224,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **Lock now (owner or mod):** closes picks before the timer ends.
 - **Resolve (owner or mod):** pick the correct answer (locks first if the timer is still running).
 - **Cancel (owner or mod):** refunds everyone.
+  - These three are the "Mod tools" at the bottom of each open prediction. Each asks first ("Lock now?", "Give the result" with the answers to choose from, "Cancel this prediction?").
+  - Resolving or cancelling reloads both lists, the balance and the coin history.
 - **Nobody called it:** *"Nobody picked this one. Everyone got their coins back."*.
 - **Forgotten predictions:** locked predictions show *"Refunded automatically if there's no result by {date}"*. Cancelled ones show why (cancelled by a mod, by an admin, no result in time, room closed).
 - **Win moment:** pixel confetti and coins raining in the room's coin design.

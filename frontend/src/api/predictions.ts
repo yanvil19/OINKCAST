@@ -82,3 +82,35 @@ export function makePick(predictionId: number, answerId: number, amount: number)
     body: { answer_id: answerId, amount },
   });
 }
+
+export type NewPrediction = {
+  question: string;
+  answers: string[];
+  /** How the result is decided. Can be empty. */
+  rules: string;
+  /** How long picks stay open. Limits from `/api/config` (`prediction_timer_*_seconds`). */
+  timer_seconds: number;
+};
+
+/** Make a prediction in a room (owner or mod). Throws `invalid_prediction` with the reason. */
+export function createPrediction(roomId: number, newPrediction: NewPrediction): Promise<Prediction> {
+  return apiRequest<Prediction>(`/api/rooms/${roomId}/predictions`, { method: "POST", body: newPrediction });
+}
+
+/** Close picks now, before the timer ends (owner or mod). */
+export function lockPredictionNow(predictionId: number): Promise<Prediction> {
+  return apiRequest<Prediction>(`/api/predictions/${predictionId}/lock`, { method: "POST" });
+}
+
+/** Give the correct answer and hand out rewards (owner or mod). Locks first if still open. */
+export function resolvePrediction(predictionId: number, correctAnswerId: number): Promise<Prediction> {
+  return apiRequest<Prediction>(`/api/predictions/${predictionId}/resolve`, {
+    method: "POST",
+    body: { correct_answer_id: correctAnswerId },
+  });
+}
+
+/** Cancel and give everyone their coins back (owner or mod). */
+export function cancelPrediction(predictionId: number): Promise<Prediction> {
+  return apiRequest<Prediction>(`/api/predictions/${predictionId}/cancel`, { method: "POST" });
+}
