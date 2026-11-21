@@ -256,6 +256,9 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 - "Report coin" button on the room page.
 - Pick a reason, send, then show a thank-you message.
+  - Shown under a room's own coin (never the default coin) for anyone who can see the room, except its owner and Oinkcast admins (they use the moderation queue).
+  - Reasons: "It's inappropriate", "It's hateful", "It's sexual", "Something else", plus optional details (up to 300 characters).
+  - Reporting the same coin again (`already_reported`) shows the same thank-you, since the first report is already with the admins.
 
 ## 12. AI Prediction Helper 🟢 V1
 

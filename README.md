@@ -32,6 +32,7 @@ exchanged, and they have no real-world value.
   - Live room updates over the WebSocket: totals, locks, results, members, and "This room was closed.".
   - The win moment (confetti and the room's coins raining) and the lose moment (sad piggy).
   - Room settings for owners (`/rooms/:roomId/settings`): details, coin, mods, invite code, delete.
+  - Report a room's coin to the admins.
   - A welcome section for each landing page: visitors and players at `/`, admins and the
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin

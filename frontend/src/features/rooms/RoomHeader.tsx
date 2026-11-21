@@ -6,6 +6,7 @@ import { Button, ButtonLink } from "../../components/Button";
 import { CoinIcon } from "../../components/CoinIcon";
 import { Notice } from "../../components/Notice";
 import { LeaveRoomButton } from "./LeaveRoomButton";
+import { ReportCoinButton } from "../reports/ReportCoinButton";
 import { RoleBadge } from "./RoleBadge";
 import { RoomVisibilityLabel } from "./RoomCardLink";
 import { ROOMS_QUERY_KEY, roomQueryKey } from "./roomQueries";
@@ -18,8 +19,11 @@ type Props = {
 export function RoomHeader({ room }: Props) {
   return (
     <section className="flex flex-col gap-6 sm:flex-row sm:items-center">
-      <div className="flex size-28 shrink-0 items-center justify-center rounded-xl bg-surface">
-        <CoinIcon coin={room.coin} size="large" />
+      <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
+        <div className="flex size-28 items-center justify-center rounded-xl bg-surface">
+          <CoinIcon coin={room.coin} size="large" />
+        </div>
+        {canReportCoin(room) && <ReportCoinButton room={room} />}
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <p className="mono-label text-ink-faint">
@@ -31,6 +35,14 @@ export function RoomHeader({ room }: Props) {
       <RoomHeaderAction room={room} />
     </section>
   );
+}
+
+/**
+ * Only a room's own coin can be reported (not the default one), by anyone who can see the room
+ * except its owner. Admins handle coins in the moderation queue instead.
+ */
+function canReportCoin(room: RoomDetail): boolean {
+  return room.coin !== null && room.my_role !== "owner" && !room.viewer_is_admin;
 }
 
 function RoomHeaderAction({ room }: Props) {
