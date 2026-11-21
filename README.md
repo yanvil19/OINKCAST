@@ -10,16 +10,20 @@ exchanged, and they have no real-world value.
 ## Status
 
 - **Backend (Django):** V1 is built and tested.
-- **Frontend (React):** the theme from `STYLES.md` (monochrome colors with light and
-  dark modes, Geist fonts), the page layout with the coins footer, the not-found and
-  error pages, the login and sign-up pages (email, plus Google and Discord when their
-  keys are set), email verification, forgot and reset password, two-factor login with
-  its setup page for admins (`/settings/security`), the welcome step (username, age,
-  Terms, welcome coins), and a welcome section for each landing page: visitors and
-  players at `/`, admins and the Super Admin at `/admin` (after 2FA). In the admin area,
-  the system settings page (`/admin/settings`): the Super Admin changes the settings,
-  other admins can only view them. The game pages (piggy bank, rooms, predictions...)
-  and the other admin pages are not written yet.
+- **Frontend (React):** built so far:
+  - The theme from `STYLES.md` (monochrome colors with light and dark modes, Geist
+    fonts), the page layout with the coins footer, the not-found and error pages.
+  - Login and sign-up (email, plus Google and Discord when their keys are set), email
+    verification, forgot and reset password, two-factor login with its setup page for
+    admins (`/settings/security`), the welcome step (username, age, Terms, welcome coins).
+  - The legal and help pages (`/terms`, `/privacy`, `/rules`, `/help`). The first three
+    are drafts waiting for a lawyer's review.
+  - A welcome section for each landing page: visitors and players at `/`, admins and the
+    Super Admin at `/admin` (after 2FA).
+  - In the admin area, the system settings page (`/admin/settings`): the Super Admin
+    changes the settings, other admins can only view them.
+  - Not written yet: the game pages (piggy bank, rooms, predictions...) and the other
+    admin pages.
 
 ## Backend
 

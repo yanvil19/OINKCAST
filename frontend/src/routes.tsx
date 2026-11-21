@@ -9,6 +9,10 @@ import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
 import { SignupPage } from "./features/auth/SignupPage";
 import { TwoFactorLoginPage } from "./features/auth/TwoFactorLoginPage";
 import { VerifyEmailPage } from "./features/auth/VerifyEmailPage";
+import { HelpPage } from "./features/legal/HelpPage";
+import { PrivacyPage } from "./features/legal/PrivacyPage";
+import { RulesPage } from "./features/legal/RulesPage";
+import { TermsPage } from "./features/legal/TermsPage";
 import { WelcomePage } from "./features/onboarding/WelcomePage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
@@ -37,6 +41,11 @@ export const routes: RouteObject[] = [
           { path: "verify-email/:key", element: <VerifyEmailPage /> },
           { path: "reset-password/:key", element: <ResetPasswordPage /> },
           { path: "welcome", element: <WelcomePage /> },
+          // Legal and help pages: no login needed, and open before the welcome step (WelcomeStepGate).
+          { path: "terms", element: <TermsPage /> },
+          { path: "privacy", element: <PrivacyPage /> },
+          { path: "rules", element: <RulesPage /> },
+          { path: "help", element: <HelpPage /> },
           {
             // Pages for logged-in players only: visitors go to /login.
             element: <RequireLogin />,

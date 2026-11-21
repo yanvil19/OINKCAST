@@ -1,10 +1,7 @@
 import { Link } from "react-router";
 
+import { COINS_DISCLAIMER } from "../features/legal/coinsDisclaimer";
 import { ThemeToggle } from "../features/theme/ThemeToggle";
-
-// FRONTEND.md section 21 and PROJECT-PROTECTION.md: every page says that coins have no real-world value.
-const COINS_DISCLAIMER =
-  "Oinkcast coins are free game points. They can't be bought, sold, traded or exchanged for money or prizes, and they have no real-world value.";
 
 const LEGAL_AND_HELP_LINKS = [
   { path: "/terms", label: "Terms" },
