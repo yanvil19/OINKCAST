@@ -21,6 +21,7 @@ exchanged, and they have no real-world value.
   - The "Piggy is waking up..." loader while the free backend wakes up.
   - The piggy bank and daily gift box on the player home, and the balance in the top bar.
   - The profile page with the coin history (`/profile`).
+  - Account settings: change the username, password and email, and delete the account (`/settings/account`).
   - A welcome section for each landing page: visitors and players at `/`, admins and the
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin

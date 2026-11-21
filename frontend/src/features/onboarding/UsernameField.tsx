@@ -18,14 +18,16 @@ const CHECK_RESULT_FRESH_MS = 30_000;
 type Props = {
   value: string;
   onChange: (username: string) => void;
+  /** "Username" in the welcome step, "New username" in the account settings. */
+  label?: string;
 };
 
 /**
- * The username field of the welcome step, with a live "is it free?" hint under it once the
- * player stops typing (FRONTEND.md section 5). The hint is only a guide: the server checks the
+ * The username field of the welcome step and the account settings, with a live "is it free?"
+ * hint under it once the player stops typing (FRONTEND.md section 5). The hint is only a guide: the server checks the
  * name again when the form is sent.
  */
-export function UsernameField({ value, onChange }: Props) {
+export function UsernameField({ value, onChange, label = "Username" }: Props) {
   const hintId = useId();
   const typedUsername = value.trim();
   const usernameToCheck = useDebouncedValue(typedUsername, CHECK_DELAY_MS);
@@ -52,7 +54,7 @@ export function UsernameField({ value, onChange }: Props) {
   return (
     <div className="space-y-2">
       <TextInput
-        label="Username"
+        label={label}
         icon={<UserIcon />}
         name="username"
         autoComplete="username"

@@ -1,4 +1,8 @@
+import { useLocation } from "react-router";
+
+import { isRecord } from "../api/client";
 import type { Me } from "../api/me";
+import { Notice } from "../components/Notice";
 import { PiggyBankPanel } from "../features/piggybank/PiggyBankPanel";
 import { useMe } from "../hooks/useMe";
 
@@ -21,8 +25,12 @@ export function HomePage() {
 }
 
 function VisitorWelcome() {
+  const location = useLocation();
+  const isAccountJustClosed = isAccountClosedState(location.state);
+
   return (
     <section className="space-y-4">
+      {isAccountJustClosed && <Notice tone="info">Your piggy bank is closed. Bye for now.</Notice>}
       <p className="mono-label text-ink-faint">Free-to-play predictions</p>
       <h1>Welcome to Oinkcast</h1>
       <p className="max-w-prose text-ink-soft">
@@ -48,4 +56,9 @@ function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
       <PiggyBankPanel me={me} meReceivedAt={meReceivedAt} />
     </div>
   );
+}
+
+/** True right after the player deleted their account (DeleteAccount sends this along). */
+function isAccountClosedState(state: unknown): boolean {
+  return isRecord(state) && state.accountClosed === true;
 }

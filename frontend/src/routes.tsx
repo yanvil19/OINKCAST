@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 
 import { AppLayout } from "./components/AppLayout";
+import { AccountSettingsPage } from "./features/account/AccountSettingsPage";
 import { SecuritySettingsPage } from "./features/account/SecuritySettingsPage";
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
             element: <RequireLogin />,
             children: [
               { path: "profile", element: <ProfilePage /> },
+              { path: "settings/account", element: <AccountSettingsPage /> },
               { path: "settings/security", element: <SecuritySettingsPage /> },
               {
                 path: "admin",

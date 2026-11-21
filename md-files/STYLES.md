@@ -264,8 +264,8 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `CardPage` | A narrow page (`max-w-md`): a `mono-label` label, the h1, the content in a Card, and an optional line under it (e.g. "New to Oinkcast? Make an account"). Used by the login and account settings pages |
 | `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text. An icon (envelope for email, padlock for password; left out in dense admin forms) and the label start inside the empty field like a placeholder (Ink Faint). When the field is focused (they turn Ink) or filled, they slide up together onto the top border, smaller, with a Page background that cuts the border line behind them. The typed text then uses the whole field |
 | `Checkbox` | The browser's checkbox in Ink (`accent-ink`), 20px, with its label on the right. The label is at least 44px tall to tap and can hold links (e.g. to the Terms) |
-| `Modal` | A Card centered on a Scrim overlay |
-| `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, On Pastel text, `rounded-lg` |
+| `Modal` | A Card centered on a Scrim overlay. Tab stays inside it, Escape or a click on the Scrim closes it, and the focus goes back where it was |
+| `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, Mint for success ("saved"), Peach for warnings, On Pastel text, `rounded-lg` |
 | `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |

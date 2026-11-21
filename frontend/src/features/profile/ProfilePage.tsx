@@ -1,3 +1,4 @@
+import { ButtonLink } from "../../components/Button";
 import { CoinIcon } from "../../components/CoinIcon";
 import { formatDate } from "../../components/formatDate";
 import { PiggyFace } from "../../components/PiggyFace";
@@ -25,6 +26,11 @@ export function ProfilePage() {
           <p className="mono-label text-ink-faint">Profile</p>
           <h1 className="break-words">{me.data.username}</h1>
           <p className="mono-label text-ink-faint">Joined {formatDate(me.data.joined_at)}</p>
+          <div className="pt-2">
+            <ButtonLink to="/settings/account" variant="secondary">
+              Account settings
+            </ButtonLink>
+          </div>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type NoticeTone = "error" | "info";
+type NoticeTone = "error" | "info" | "success" | "warning";
 
 type Props = {
   tone: NoticeTone;
@@ -11,6 +11,8 @@ type Props = {
 const TONE_CLASSES: Record<NoticeTone, string> = {
   error: "bg-rose",
   info: "bg-sky",
+  success: "bg-mint",
+  warning: "bg-peach",
 };
 
 /**

@@ -161,11 +161,12 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - Checks the key from the link first, so nobody types a new password into a dead link. Reset links work for 1 hour and only once (`PASSWORD_RESET_TIMEOUT`). An old, used or made-up key shows *"This link expired"* with a "Get a new link" button to `/forgot-password`.
   - New password, typed twice: two different passwords show *"The two passwords don't match. Type the same one twice."* without sending anything. The server's password rules apply, like at sign-up.
   - Then *"Password changed!"* with a "Log in" button: resetting doesn't log anyone in. allauth emails *"Your password was reset"*.
-- **Account settings:**
+- **Account settings:** (reached from the "Account settings" button on `/profile`)
   - **Change password:** current password + new password. The user gets a "password changed" email.
-  - **Change email:** enter new email → *"Check your new inbox to confirm."* The email only changes after the link is clicked.
+  - **Change email:** enter new email → *"Check your new inbox to confirm."* The email only changes after the link is clicked. allauth asks to confirm it's you first when the last login was over 5 minutes ago.
   - **Change username:** same rules as the welcome step; shows when the next change is allowed (once every 30 days).
   - Google and Discord users see their login provider instead of password options.
+  - Admins also see a link to `/settings/security` for their two-factor login.
   - **Delete account** (danger zone, Rose):
     - Explains what happens: personal data is removed, rooms you own are deleted and their open predictions refunded, your coins are gone.
     - Confirm dialog: type your username.
