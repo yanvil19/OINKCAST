@@ -17,6 +17,7 @@ import { TermsPage } from "./features/legal/TermsPage";
 import { WelcomePage } from "./features/onboarding/WelcomePage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { ExplorePage } from "./features/rooms/ExplorePage";
+import { JoinPage } from "./features/rooms/JoinPage";
 import { RoomPage } from "./features/rooms/RoomPage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
@@ -50,6 +51,8 @@ export const routes: RouteObject[] = [
           { path: "privacy", element: <PrivacyPage /> },
           { path: "rules", element: <RulesPage /> },
           { path: "help", element: <HelpPage /> },
+          // Invite links: visitors see how to log in first, so no RequireLogin.
+          { path: "join/:code", element: <JoinPage /> },
           {
             // Pages for logged-in players only: visitors go to /login.
             element: <RequireLogin />,

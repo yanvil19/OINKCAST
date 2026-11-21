@@ -4,6 +4,7 @@ import { isRecord } from "../api/client";
 import type { Me } from "../api/me";
 import { Notice } from "../components/Notice";
 import { PiggyBankPanel } from "../features/piggybank/PiggyBankPanel";
+import { JoinWithCode } from "../features/rooms/JoinWithCode";
 import { MyRooms } from "../features/rooms/MyRooms";
 import { useMe } from "../hooks/useMe";
 
@@ -56,6 +57,7 @@ function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
 
       <PiggyBankPanel me={me} meReceivedAt={meReceivedAt} />
       <MyRooms />
+      <JoinWithCode />
     </div>
   );
 }

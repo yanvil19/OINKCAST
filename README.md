@@ -24,6 +24,7 @@ exchanged, and they have no real-world value.
   - Account settings: change the username, password and email, and delete the account (`/settings/account`).
   - My rooms on the player home, and Explore for public rooms (`/explore`).
   - The room page (`/rooms/:roomId`): predictions with live totals, past results, members, invite link, join and leave.
+  - Joining by invite link (`/join/:code`, also before logging in) or by typing a room code on the home page.
   - A welcome section for each landing page: visitors and players at `/`, admins and the
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin

@@ -76,7 +76,7 @@ frontend/
 | `/login/2fa` | Enter the authenticator code (accounts with 2FA, i.e. admins) | 🟢 V1 |
 | `/welcome` | Welcome step: username, age, Terms | 🟢 V1 |
 | `/explore` | Browse public rooms: search by name, "Join" (or "Full", or "Joined" for rooms I'm in) | 🟢 V1 |
-| `/join/:code` | Join a private room by invite code | 🟢 V1 |
+| `/join/:code` | Join a room by invite code (no login needed to open it) | 🟢 V1 |
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
 | `/rooms/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
 | `/rooms/:roomId/settings` | Room settings, mods, invite code, coin design, delete room | 🟢 V1 |
@@ -189,6 +189,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **Create room:** name, private or public, member limit (2–30 in V1), then design the coin.
 - Each account can own up to 3 rooms. Hide or disable "Create room" at 3.
 - **Join:** invite link or room code (e.g. `BUNNY-7KQ2MX`), or from Explore for public rooms.
+  - The invite link (`/join/<code>`) shows the code and a "Join room" button. Visitors see "You're invited!" with "Log in" and "Make an account": the browser remembers the code (localStorage), and after logging in, signing up or the welcome step they land back on the invite. The welcome step doesn't send invite links away before they're remembered.
+  - **Have a room code?** on the player home: type the code and join.
 - **My rooms:** the player home lists rooms I own or joined (newest first, "Show more" for older ones), each with its coin, name, private or public, members ("4 / 10") and my role badge, plus an "Explore" button.
 - **Room page:** active predictions, past predictions, member list, room coin shown everywhere.
   - Desktop: predictions in the middle, the invite box (owner and mods) and members on the side. Phones: a "Predictions | Members" switch.
