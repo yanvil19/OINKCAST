@@ -187,7 +187,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 ## 8. Rooms 🟢 V1
 
 - **Create room:** name, private or public, member limit (2–30 in V1), then design the coin.
-- Each account can own up to 3 rooms. Hide or disable "Create room" at 3.
+  - `/rooms/new` has two steps: the details ("Next: design the coin"), then the coin designer with "Save coin" or "Skip, use the default coin". A coin waiting for an admin shows *"An Oinkcast admin will take a quick look at your coin first."* with "Go to your room".
+- Each account can own up to 3 rooms. Hide or disable "Create room" at 3. (The home page's "Create room" button counts the owned rooms it has loaded; the server checks the real number.)
 - **Join:** invite link or room code (e.g. `BUNNY-7KQ2MX`), or from Explore for public rooms.
   - The invite link (`/join/<code>`) shows the code and a "Join room" button. Visitors see "You're invited!" with "Log in" and "Make an account": the browser remembers the code (localStorage), and after logging in, signing up or the welcome step they land back on the invite. The welcome step doesn't send invite links away before they're remembered.
   - **Have a room code?** on the player home: type the code and join.
@@ -228,7 +229,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **6×6 square grid** with the default palette and a transparent "eraser" color.
 - Tools: draw, erase, fill, clear, undo.
 - Free starter templates (heart, star, cat face) to start from.
-- Live preview of the coin at small and large size.
+- Live preview of the coin at small and large size (a blank design previews as the default coin).
+- Drag to draw with a mouse or finger (one stroke is one undo step). Each pixel is also a button ("Row 1, column 2: Mint") for keyboard players.
 - Saved as a list of colors (one per pixel) sent to the API.
 - In V1, editing the coin is free.
 - Shows "Pending review" if the AI check flags it.

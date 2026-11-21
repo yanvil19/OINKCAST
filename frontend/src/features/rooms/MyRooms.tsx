@@ -1,7 +1,9 @@
 import { describeApiError } from "../../api/client";
+import type { RoomCard } from "../../api/rooms";
 import { Button, ButtonLink } from "../../components/Button";
-import { SearchIcon } from "../../components/Icons";
+import { PlusIcon, SearchIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
+import { useSiteConfig } from "../../hooks/useSiteConfig";
 import { RoomCardLink } from "./RoomCardLink";
 import { useMyRooms } from "./roomQueries";
 
@@ -16,10 +18,13 @@ export function MyRooms() {
         <h2 id="my-rooms-heading" className="text-2xl">
           Your rooms
         </h2>
-        <ButtonLink to="/explore" variant="secondary">
-          <SearchIcon />
-          Explore
-        </ButtonLink>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink to="/explore" variant="secondary">
+            <SearchIcon />
+            Explore
+          </ButtonLink>
+          <CreateRoomButton rooms={rooms} />
+        </div>
       </div>
 
       {myRooms.error && <Notice tone="error">{describeApiError(myRooms.error)}</Notice>}
@@ -50,5 +55,35 @@ export function MyRooms() {
         </Button>
       )}
     </section>
+  );
+}
+
+type CreateRoomButtonProps = {
+  rooms: RoomCard[];
+};
+
+/**
+ * "Create room", disabled once I own the most rooms allowed (FRONTEND.md section 8). Only a
+ * convenience: it counts the rooms loaded so far, and the server checks the real number.
+ */
+function CreateRoomButton({ rooms }: CreateRoomButtonProps) {
+  const siteConfig = useSiteConfig();
+  const maxOwnedRooms = siteConfig.data?.limits.max_owned_rooms;
+  const ownedRoomCount = rooms.filter((room) => room.my_role === "owner").length;
+
+  if (maxOwnedRooms !== undefined && ownedRoomCount >= maxOwnedRooms) {
+    return (
+      <Button disabled title={`You own ${maxOwnedRooms} rooms, the most allowed.`}>
+        <PlusIcon />
+        Create room
+      </Button>
+    );
+  }
+
+  return (
+    <ButtonLink to="/rooms/new">
+      <PlusIcon />
+      Create room
+    </ButtonLink>
   );
 }

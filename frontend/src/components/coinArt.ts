@@ -45,6 +45,27 @@ export const COIN_PALETTE_TOKENS: Record<string, string> = {
   "#FFFFFF": "fill-coin-white",
 };
 
+/**
+ * The same palette as backgrounds, for the coin designer's grid and color buttons. Full class
+ * names, so Tailwind finds them.
+ */
+export const COIN_PALETTE_BACKGROUNDS: Record<string, string> = {
+  "#A888B5": "bg-grape",
+  "#EFB6C8": "bg-bubblegum",
+  "#B3C8CF": "bg-fog",
+  "#D0E8C5": "bg-mint",
+  "#FDDBBB": "bg-peach",
+  "#FFE3E3": "bg-blush",
+  "#A2D2DF": "bg-sky",
+  "#E5D9F2": "bg-lavender",
+  "#FFC6C6": "bg-rose",
+  "#F3D7CA": "bg-latte",
+  "#BED7DC": "bg-seafoam",
+  "#F1EF99": "bg-lemon",
+  "#2E2440": "bg-coin-ink",
+  "#FFFFFF": "bg-coin-white",
+};
+
 // PixelArt draws rows of characters, one per pixel. Each palette color gets a letter, and
 // "." stays see-through.
 const SEE_THROUGH = ".";

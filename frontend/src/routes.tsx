@@ -17,6 +17,7 @@ import { TermsPage } from "./features/legal/TermsPage";
 import { WelcomePage } from "./features/onboarding/WelcomePage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { ExplorePage } from "./features/rooms/ExplorePage";
+import { CreateRoomPage } from "./features/rooms/CreateRoomPage";
 import { JoinPage } from "./features/rooms/JoinPage";
 import { RoomPage } from "./features/rooms/RoomPage";
 import { ErrorPage } from "./pages/ErrorPage";
@@ -58,6 +59,7 @@ export const routes: RouteObject[] = [
             element: <RequireLogin />,
             children: [
               { path: "explore", element: <ExplorePage /> },
+              { path: "rooms/new", element: <CreateRoomPage /> },
               { path: "rooms/:roomId", element: <RoomPage /> },
               { path: "profile", element: <ProfilePage /> },
               { path: "settings/account", element: <AccountSettingsPage /> },
