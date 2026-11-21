@@ -10,7 +10,7 @@ import { Notice } from "../../components/Notice";
 import { TextInput } from "../../components/TextInput";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { RoomCardLink } from "./RoomCardLink";
-import { ROOMS_QUERY_KEY, usePublicRooms } from "./roomQueries";
+import { MY_ROOMS_QUERY_KEY, roomQueryKey, usePublicRooms } from "./roomQueries";
 
 // Wait until the player stops typing before searching.
 const SEARCH_DELAY_MS = 300;
@@ -89,9 +89,10 @@ function JoinButton({ room }: JoinButtonProps) {
 
   const join = useMutation({
     mutationFn: () => joinPublicRoom(room.id),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ROOMS_QUERY_KEY });
+    onSuccess: async (joinedRoom) => {
+      queryClient.setQueryData(roomQueryKey(room.id), joinedRoom);
       await navigate(`/rooms/${room.id}`);
+      await queryClient.invalidateQueries({ queryKey: MY_ROOMS_QUERY_KEY });
     },
   });
 

@@ -125,3 +125,32 @@ export function TicketIcon() {
     </svg>
   );
 }
+
+/** A clock: time left before a prediction locks. */
+export function ClockIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
+    </svg>
+  );
+}
+
+/** A check mark: the correct answer, or "Copied!". */
+export function CheckIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+/** Two chain links: copy an invite link. */
+export function LinkIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}

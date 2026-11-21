@@ -1,6 +1,7 @@
 import type { Me } from "../api/me";
 import type { Page } from "../api/pagination";
-import type { RoomCard } from "../api/rooms";
+import type { Prediction } from "../api/predictions";
+import type { Member, RoomCard, RoomDetail } from "../api/rooms";
 import type { SiteConfig } from "../api/siteConfig";
 
 const SAMPLE_SERVER_TIME = "2026-11-20T12:00:00Z";
@@ -132,6 +133,69 @@ export function sampleRoomCard(overrides: Partial<RoomCard> = {}): RoomCard {
     my_role: "member",
     coin: null,
     created_at: "2026-11-18T09:00:00Z",
+    ...overrides,
+  };
+}
+
+/** A private room I'm a member of, as the room page gets it. */
+export function sampleRoomDetail(overrides: Partial<RoomDetail> = {}): RoomDetail {
+  return {
+    id: 7,
+    name: "Movie night",
+    visibility: "private",
+    tier: "free",
+    member_count: 4,
+    member_limit: 10,
+    effective_member_limit: 10,
+    is_full: false,
+    my_role: "member",
+    invite_code: null,
+    coin: null,
+    my_coin_design: null,
+    viewer_is_admin: false,
+    created_at: "2026-11-18T09:00:00Z",
+    server_time: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+export function sampleMember(overrides: Partial<Member> = {}): Member {
+  return {
+    user: { id: 2, username: "sunny_lemon", avatar_url: null },
+    role: "member",
+    joined_at: "2026-11-18T09:00:00Z",
+    ...overrides,
+  };
+}
+
+/**
+ * An open Yes/No prediction in room 7 that locks an hour after the sample server time:
+ * 30 coins on Yes (2 people), 10 on No (1 person), and no pick from me.
+ */
+export function samplePrediction(overrides: Partial<Prediction> = {}): Prediction {
+  return {
+    id: 11,
+    room_id: 7,
+    question: "Will the movie start on time?",
+    rules: "",
+    status: "open",
+    is_locked: false,
+    locks_at: "2026-11-20T13:00:00Z",
+    created_at: "2026-11-20T11:00:00Z",
+    created_by: { id: 2, username: "sunny_lemon", avatar_url: null },
+    answers: [
+      { id: 21, text: "Yes", order: 0, total_coins: 30, picker_count: 2 },
+      { id: 22, text: "No", order: 1, total_coins: 10, picker_count: 1 },
+    ],
+    total_coin_pool: 40,
+    correct_answer_id: null,
+    resolved_at: null,
+    cancelled_at: null,
+    cancel_reason: null,
+    was_refunded: false,
+    overdue_refund_at: "2026-11-27T13:00:00Z",
+    my_pick: null,
+    server_time: SAMPLE_SERVER_TIME,
     ...overrides,
   };
 }

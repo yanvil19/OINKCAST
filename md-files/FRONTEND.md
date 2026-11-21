@@ -191,6 +191,11 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **Join:** invite link or room code (e.g. `BUNNY-7KQ2MX`), or from Explore for public rooms.
 - **My rooms:** the player home lists rooms I own or joined (newest first, "Show more" for older ones), each with its coin, name, private or public, members ("4 / 10") and my role badge, plus an "Explore" button.
 - **Room page:** active predictions, past predictions, member list, room coin shown everywhere.
+  - Desktop: predictions in the middle, the invite box (owner and mods) and members on the side. Phones: a "Predictions | Members" switch.
+  - Visitors of a public room see "Join room" ("Room is full." when there's no space). Private rooms I'm not in show "Room not found", like rooms that don't exist.
+  - Admins looking at a room they're not in see a read-only notice.
+  - **Invite box:** the room code and "Copy invite link" (`/join/<code>`), which says "Copied!".
+  - **Leave room** asks first: picks stay in, and rewards still come.
 - **Settings (owner):**
   - pick or remove mods, edit room details, edit coin
   - copy the invite link, or **make a new invite code** (confirm: "The old link will stop working")
@@ -203,7 +208,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 - **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
-- **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio.
+- **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio ("Ratio 1:2.5", rounded down, only while the prediction is open).
+- **Countdown:** "Locks in 5m 12s", in a Peach pill for the last 5 minutes.
 - **Locked:** picks close when the timer ends. Show "Locked" with a lock icon.
   - The countdown uses the server's clock: the browser compares `server_time` from the API with its own clock and corrects the difference.
 - **Lock now (owner or mod):** closes picks before the timer ends.
@@ -212,7 +218,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **Nobody called it:** *"Nobody picked this one. Everyone got their coins back."*.
 - **Forgotten predictions:** locked predictions show *"Refunded automatically if there's no result by {date}"*. Cancelled ones show why (cancelled by a mod, by an admin, no result in time, room closed).
 - **Win moment:** pixel confetti and coins raining in the room's coin design.
-- Past predictions list with results.
+- Past predictions list with results: "Correct answer" (Mint, check icon) and "Your pick" on the answers, then "You called it! N coins went to your piggy bank.", "Not this time.", or why everyone got their coins back.
 - After `prediction_resolved` or `prediction_cancelled`, refetch `/api/me` so the balance updates (events never carry balances).
 
 ## 10. Coin Designer 🟢 V1

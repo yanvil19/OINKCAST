@@ -267,7 +267,8 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `Modal` | A Card centered on a Scrim overlay. Tab stays inside it, Escape or a click on the Scrim closes it, and the focus goes back where it was |
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, Mint for success ("saved"), Peach for warnings, On Pastel text, `rounded-lg` |
 | `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
-| `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
+| `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio. The text sits above and below the track, never on the fill, so it reads well in both themes |
+| `SegmentedControl` | A row of buttons in a `rounded-full` Line-bordered pill where one is chosen (Ink with Page text), e.g. "Active / Past" predictions |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
 | `RoomCardLink` | A room in a list: a Card-like row with the room's coin on Surface, the name, `mono-label` details (private or public, members) and the role badge. Lifts on hover |
 | `CoinIcon` | The room's coin design, or the default coin |

@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { fakeApi } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe, samplePage, sampleRoomCard } from "../../test/sampleData";
+import { sampleMe, samplePage, sampleRoomCard, sampleRoomDetail } from "../../test/sampleData";
 
 const PLAYER_ANSWER = { status: 200, body: sampleMe() };
 
@@ -78,13 +78,17 @@ describe("ExplorePage", () => {
         status: 200,
         body: samplePage([sampleRoomCard({ id: 3, name: "Film club", my_role: null, visibility: "public" })]),
       },
-      "POST /api/rooms/3/join": { status: 200, body: { id: 3 } },
+      "POST /api/rooms/3/join": { status: 200, body: sampleRoomDetail({ id: 3, name: "Film club" }) },
+      "GET /api/rooms/3": { status: 200, body: sampleRoomDetail({ id: 3, name: "Film club" }) },
+      "GET /api/rooms/3/members": { status: 200, body: samplePage([]) },
+      "GET /api/rooms/3/predictions": { status: 200, body: samplePage([]) },
     });
     const { user, router } = renderApp("/explore");
 
     await user.click(await screen.findByRole("button", { name: "Join Film club" }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/rooms/3"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Film club" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/rooms/3");
     expect(sentRequests.some((request) => request.path === "/api/rooms/3/join")).toBe(true);
   });
 
