@@ -175,11 +175,13 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 ## 7. Piggy Bank and Daily Gift 🟢 V1
 
-- Piggy bank shows the coin balance, always the same look.
+- Piggy bank shows the coin balance, always the same look. The piggy looks sad when it's empty: *"Your piggy is empty. Come back tomorrow for your gift."*
 - Gift box:
   - **Ready:** wiggles, click to open → pops, coins (50 by default, set in system settings) bounce into the piggy.
-  - **Not ready:** shows countdown "Next gift in 5h 12m".
-- Balance updates right after collecting and after picks or rewards.
+  - **Not ready:** shows countdown "Next gift in 5h 12m", using the server's clock (`hooks/useServerNow.ts`).
+- Both sit side by side on a Surface panel on the player home (`/`).
+- The top bar shows the balance next to the default coin, linking home, with a small Rose dot while the gift is ready. On phones the username is hidden there to make room.
+- Balance updates right after collecting and after picks or rewards (the answer's balance goes straight into the `/api/me` data).
 
 ## 8. Rooms 🟢 V1
 

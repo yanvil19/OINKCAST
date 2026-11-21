@@ -1,9 +1,10 @@
 import type { Me } from "../api/me";
+import { PiggyBankPanel } from "../features/piggybank/PiggyBankPanel";
 import { useMe } from "../hooks/useMe";
 
 /**
- * Home page: a welcome for visitors, and the player's own home once logged in.
- * The player home becomes "my rooms, piggy bank and gift box" later (FRONTEND.md section 3).
+ * Home page (FRONTEND.md section 3): a welcome for visitors, and the player's own home once
+ * logged in, with their piggy bank and daily gift box.
  */
 export function HomePage() {
   const me = useMe();
@@ -14,7 +15,7 @@ export function HomePage() {
   }
 
   if (me.data) {
-    return <PlayerWelcome me={me.data} />;
+    return <PlayerHome me={me.data} meReceivedAt={me.dataUpdatedAt} />;
   }
   return <VisitorWelcome />;
 }
@@ -31,16 +32,20 @@ function VisitorWelcome() {
   );
 }
 
-type PlayerWelcomeProps = {
+type PlayerHomeProps = {
   me: Me;
+  meReceivedAt: number;
 };
 
-function PlayerWelcome({ me }: PlayerWelcomeProps) {
+function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
   return (
-    <section className="space-y-4">
-      <p className="mono-label text-ink-faint">Home</p>
-      <h1>Welcome back, {me.username}</h1>
-      <p className="max-w-prose text-ink-soft">Your rooms, piggy bank and daily gift will show up here.</p>
-    </section>
+    <div className="space-y-10">
+      <section className="space-y-4">
+        <p className="mono-label text-ink-faint">Home</p>
+        <h1>Welcome back, {me.username}</h1>
+      </section>
+
+      <PiggyBankPanel me={me} meReceivedAt={meReceivedAt} />
+    </div>
   );
 }

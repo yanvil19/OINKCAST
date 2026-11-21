@@ -1,22 +1,7 @@
 import { ButtonLink } from "../../components/Button";
+import { DEFAULT_COIN_COLORS, DEFAULT_COIN_PIXELS } from "../../components/coinArt";
 import { PiggyFace } from "../../components/PiggyFace";
 import { PixelArt } from "../../components/PixelArt";
-
-// The default coin (STYLES.md section 8): Lemon face, a Peach ring, a Coin Ink outline.
-// "o" outline, "l" Lemon, "p" Peach, "." see-through.
-const DEFAULT_COIN_PIXELS = [
-  "..oooooo..",
-  ".ollllllo.",
-  "ollppppllo",
-  "olpllllplo",
-  "olpllllplo",
-  "olpllllplo",
-  "olpllllplo",
-  "ollppppllo",
-  ".ollllllo.",
-  "..oooooo..",
-];
-const DEFAULT_COIN_COLORS = { o: "fill-coin-ink", l: "fill-lemon", p: "fill-peach" };
 
 const COIN_SCALE = 3;
 const PIGGY_SCALE = 8;

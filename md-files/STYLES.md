@@ -206,6 +206,8 @@ Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.co
   --color-on-pastel: #0a0a0a;
   /* Coin outlines (section 9). Not the interface's Ink: coins look the same in both themes. */
   --color-coin-ink: #2e2440;
+  /* The coin designer's White (section 9). Not the interface's Page, which turns dark. */
+  --color-coin-white: #ffffff;
   --color-scrim: rgb(10 10 10 / 0.5);
 
   /* Fonts (bundled from npm and imported in main.tsx) */
@@ -221,6 +223,9 @@ Tailwind v4 style (CSS theme in `frontend/src/styles/index.css`, no `tailwind.co
      The @keyframes for both sit inside @theme in index.css. */
   --animate-coin-drop: coin-drop 900ms ease-in both;
   --animate-piggy-bounce: piggy-bounce 250ms ease-out 3;
+  /* The gift box wiggles in pixel-like steps while it's ready, and its lid pops up when opened. */
+  --animate-gift-wiggle: gift-wiggle 1600ms steps(4) infinite;
+  --animate-gift-pop: gift-pop 400ms ease-out both;
 }
 
 @layer base {
@@ -312,7 +317,7 @@ Coin designs are game data, so they keep this palette in both themes. The defaul
 - **White** `#FFFFFF`
 - **Transparent** (eraser)
 
-That's 15 choices. The server only accepts these colors (`backend/apps/coins/palette.py`, SECURITY.md). Coin Ink is not the interface's Ink: changing the interface never changes saved coins. The backend's AI coin check draws designs on Cream `#FFF9F5`.
+That's 15 choices. The server only accepts these colors (`backend/apps/coins/palette.py`, SECURITY.md). Each one has its own token (the 12 pastels, `coin-ink` and `coin-white`), so the frontend draws saved designs with tokens, never hex values (`components/coinArt.ts`). Coin Ink is not the interface's Ink: changing the interface never changes saved coins. The backend's AI coin check draws designs on Cream `#FFF9F5`.
 
 ### Extra palettes 🔵 V2
 - New palettes in the store (e.g. "Sunset", "Ocean", "Candy", "Night").

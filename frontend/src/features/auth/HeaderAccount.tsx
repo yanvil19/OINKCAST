@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 
 import { logOut } from "../../api/auth";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
+import { HeaderBalance } from "../piggybank/HeaderBalance";
 
 // Same quiet look as the footer links. min-h-11 keeps them easy to tap (STYLES.md section 11).
 const HEADER_ACTION_CLASSES =
@@ -61,7 +62,9 @@ export function HeaderAccount() {
           Admin
         </Link>
       )}
-      <span className="truncate mono-label text-ink-soft">{me.data.username}</span>
+      {/* The piggy bank only fills up after the welcome step. */}
+      {!me.data.onboarding.needs_onboarding && <HeaderBalance me={me.data} />}
+      <span className="hidden truncate mono-label text-ink-soft sm:inline">{me.data.username}</span>
       <button
         type="button"
         className={HEADER_ACTION_CLASSES}

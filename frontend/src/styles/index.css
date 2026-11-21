@@ -39,6 +39,8 @@
   --color-on-pastel: #0a0a0a;
   /* Coin outlines (STYLES.md section 9). Not the interface's Ink: coins look the same in both themes. */
   --color-coin-ink: #2e2440;
+  /* The coin designer's White (STYLES.md section 9). Not the interface's Page, which turns dark. */
+  --color-coin-white: #ffffff;
   --color-scrim: rgb(10 10 10 / 0.5);
 
   /* Fonts (bundled from npm and imported in main.tsx) */
@@ -53,6 +55,10 @@
   /* Coins dropping into the piggy, and the piggy bouncing as each one lands (STYLES.md section 10) */
   --animate-coin-drop: coin-drop 900ms ease-in both;
   --animate-piggy-bounce: piggy-bounce 250ms ease-out 3;
+  /* The gift box wiggles while it's ready, in pixel-like steps (STYLES.md section 10). */
+  --animate-gift-wiggle: gift-wiggle 1600ms steps(4) infinite;
+  /* The gift box lid pops up when it's opened. */
+  --animate-gift-pop: gift-pop 400ms ease-out both;
 
   @keyframes coin-drop {
     0% {
@@ -69,6 +75,29 @@
     100% {
       transform: translateY(120px) scale(0.5);
       opacity: 0;
+    }
+  }
+
+  @keyframes gift-wiggle {
+    0%,
+    50%,
+    100% {
+      transform: rotate(0deg);
+    }
+    65% {
+      transform: rotate(-8deg);
+    }
+    80% {
+      transform: rotate(8deg);
+    }
+  }
+
+  @keyframes gift-pop {
+    0% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(-12px) rotate(-10deg);
     }
   }
 
