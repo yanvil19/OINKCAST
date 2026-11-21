@@ -269,6 +269,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
+| `RoomCardLink` | A room in a list: a Card-like row with the room's coin on Surface, the name, `mono-label` details (private or public, members) and the role badge. Lifts on hover |
 | `CoinIcon` | The room's coin design, or the default coin |
 | `PiggyBank` | Pixel piggy sprite with the balance below it |
 | `GiftBox` | Pixel gift sprite with a countdown or "Ready!" |

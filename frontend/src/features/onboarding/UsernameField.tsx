@@ -4,7 +4,7 @@ import { useId } from "react";
 import { checkUsername } from "../../api/onboarding";
 import { UserIcon } from "../../components/Icons";
 import { TextInput } from "../../components/TextInput";
-import { useDebouncedValue } from "./useDebouncedValue";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 
 // The server's rules (BACKEND.md section 5), shown before the player types.
 const USERNAME_RULES_HINT = "3 to 20 letters, numbers or _.";

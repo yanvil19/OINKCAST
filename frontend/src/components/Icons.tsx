@@ -78,3 +78,50 @@ export function ShieldIcon() {
     </svg>
   );
 }
+
+/** Two people: a room's members. */
+export function UsersIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21v-1a6 6 0 0 1 12 0v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6" />
+    </svg>
+  );
+}
+
+/** A globe: a public room. */
+export function GlobeIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
+    </svg>
+  );
+}
+
+export function SearchIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+/** A ticket: an invite code. */
+export function TicketIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+      <path d="M13 5v2M13 11v2M13 17v2" />
+    </svg>
+  );
+}

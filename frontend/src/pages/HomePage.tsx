@@ -4,11 +4,12 @@ import { isRecord } from "../api/client";
 import type { Me } from "../api/me";
 import { Notice } from "../components/Notice";
 import { PiggyBankPanel } from "../features/piggybank/PiggyBankPanel";
+import { MyRooms } from "../features/rooms/MyRooms";
 import { useMe } from "../hooks/useMe";
 
 /**
  * Home page (FRONTEND.md section 3): a welcome for visitors, and the player's own home once
- * logged in, with their piggy bank and daily gift box.
+ * logged in, with their piggy bank, daily gift box and rooms.
  */
 export function HomePage() {
   const me = useMe();
@@ -54,6 +55,7 @@ function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
       </section>
 
       <PiggyBankPanel me={me} meReceivedAt={meReceivedAt} />
+      <MyRooms />
     </div>
   );
 }

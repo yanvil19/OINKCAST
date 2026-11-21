@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { sampleSiteConfig } from "./sampleData";
+import { samplePage, sampleSiteConfig } from "./sampleData";
 
 /** One answer from the fake backend: an HTTP status and a JSON body. */
 export type FakeAnswer = {
@@ -44,10 +44,12 @@ export const NO_LOGIN_STEP_ANSWER: FakeAnswer = {
 };
 
 // Every test starts with a visitor who isn't logged in, on a site with default settings.
+// A player's home always lists their rooms: none, unless a test says otherwise.
 const DEFAULT_ANSWERS: FakeAnswers = {
   "GET /api/me": NOT_LOGGED_IN_ANSWER,
   "GET /api/config": { status: 200, body: sampleSiteConfig() },
   "GET /_allauth/browser/v1/auth/session": NO_LOGIN_STEP_ANSWER,
+  "GET /api/rooms/mine": { status: 200, body: samplePage([]) },
 };
 
 let unansweredRequests: string[] = [];

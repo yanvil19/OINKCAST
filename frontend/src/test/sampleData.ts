@@ -1,4 +1,6 @@
 import type { Me } from "../api/me";
+import type { Page } from "../api/pagination";
+import type { RoomCard } from "../api/rooms";
 import type { SiteConfig } from "../api/siteConfig";
 
 const SAMPLE_SERVER_TIME = "2026-11-20T12:00:00Z";
@@ -105,4 +107,31 @@ export function sampleReadySuperAdmin(overrides: Partial<Me> = {}): Me {
     is_super_admin: true,
     ...overrides,
   });
+}
+
+/** One page of a list holding exactly `items` (the whole list, unless `count` says there's more). */
+export function samplePage<Item>(items: Item[], overrides: Partial<Page<Item>> = {}): Page<Item> {
+  return {
+    items,
+    count: items.length,
+    page: 1,
+    page_size: 20,
+    server_time: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+/** A private room with the default coin, as room lists show it. */
+export function sampleRoomCard(overrides: Partial<RoomCard> = {}): RoomCard {
+  return {
+    id: 7,
+    name: "Movie night",
+    visibility: "private",
+    member_count: 4,
+    member_limit: 10,
+    my_role: "member",
+    coin: null,
+    created_at: "2026-11-18T09:00:00Z",
+    ...overrides,
+  };
 }
