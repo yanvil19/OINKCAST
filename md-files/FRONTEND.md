@@ -211,6 +211,10 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 - **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
+  - Members see the pick form under the answers of open predictions: answer chips, a "Coins" field with "Up to N coins." and "Use the most", then "Pick". A dialog confirms ("Put 20 coins on Mochi?").
+  - After the first pick the answer stays the same: the form says "You picked Yes with 20 coins." and offers "Add coins".
+  - Nothing left to put in: *"Your piggy is empty. Come back tomorrow for your gift."* or *"You put in the most coins one prediction allows."*
+  - The answer to a pick updates the card, the balance in the top bar and the coin history right away.
 - **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio ("Ratio 1:2.5", rounded down, only while the prediction is open).
 - **Countdown:** "Locks in 5m 12s", in a Peach pill for the last 5 minutes.
 - **Locked:** picks close when the timer ends. Show "Locked" with a lock icon.

@@ -68,7 +68,13 @@ function PredictionList({ room, listState }: ListProps) {
   return (
     <div className="space-y-4">
       {allPredictions.map((prediction) => (
-        <PredictionCard key={prediction.id} prediction={prediction} coin={room.coin} serverNow={serverNow} />
+        <PredictionCard
+          key={prediction.id}
+          prediction={prediction}
+          coin={room.coin}
+          serverNow={serverNow}
+          canPick={room.my_role !== null}
+        />
       ))}
 
       {predictions.hasNextPage && (

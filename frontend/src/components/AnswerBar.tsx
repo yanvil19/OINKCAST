@@ -1,23 +1,9 @@
 import type { ReactNode } from "react";
 
+import { answerColorClass } from "./answerColors";
 import type { CoinPixels } from "./coinArt";
 import { CoinIcon } from "./CoinIcon";
 import { joinClassNames } from "./joinClassNames";
-
-// Answer colors in order (STYLES.md section 2, "Prediction answer colors"): answer 1 is Sky,
-// answer 2 Bubblegum, and so on. Full class names, so Tailwind finds them.
-const ANSWER_COLOR_CLASSES = [
-  "bg-sky",
-  "bg-bubblegum",
-  "bg-mint",
-  "bg-lemon",
-  "bg-lavender",
-  "bg-peach",
-  "bg-seafoam",
-  "bg-rose",
-  "bg-latte",
-  "bg-fog",
-];
 
 type Props = {
   text: string;
@@ -50,7 +36,7 @@ export function AnswerBar({
   coin,
   marker,
 }: Props) {
-  const colorClass = ANSWER_COLOR_CLASSES[colorIndex % ANSWER_COLOR_CLASSES.length];
+  const colorClass = answerColorClass(colorIndex);
 
   return (
     <div className="space-y-2">

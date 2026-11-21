@@ -65,3 +65,20 @@ export function fetchRoomPredictions(
 ): Promise<Page<Prediction>> {
   return apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${pageQuery(page, { state })}`);
 }
+
+/** The prediction after my pick, and my new balance. */
+export type PickResult = {
+  prediction: Prediction;
+  balance: number;
+};
+
+/**
+ * Pick an answer with some coins, or add coins to my pick (always the same answer). Throws
+ * `prediction_locked`, `already_picked_other_answer`, `pick_limit_reached` or `not_enough_coins`.
+ */
+export function makePick(predictionId: number, answerId: number, amount: number): Promise<PickResult> {
+  return apiRequest<PickResult>(`/api/predictions/${predictionId}/picks`, {
+    method: "POST",
+    body: { answer_id: answerId, amount },
+  });
+}

@@ -7,6 +7,7 @@ import type { CoinPixels } from "../../components/coinArt";
 import { CoinIcon } from "../../components/CoinIcon";
 import { CheckIcon } from "../../components/Icons";
 import { answerTotals, formatRewardRatio } from "./answerTotals";
+import { PickForm } from "./PickForm";
 import { PredictionOutcome } from "./PredictionOutcome";
 import { isPredictionLocked } from "./predictionLock";
 import { PredictionTimeLabel } from "./PredictionTimeLabel";
@@ -17,13 +18,15 @@ type Props = {
   coin: CoinPixels | null;
   /** The server's clock right now, in milliseconds (useServerNow). */
   serverNow: number;
+  /** Members can pick. Visitors of a public room and admins only look. */
+  canPick: boolean;
 };
 
 /**
  * One prediction (FRONTEND.md section 9): when it locks, the question and result rules, the
  * live totals of each answer, and how it ended.
  */
-export function PredictionCard({ prediction, coin, serverNow }: Props) {
+export function PredictionCard({ prediction, coin, serverNow, canPick }: Props) {
   const questionId = useId();
   const isLocked = isPredictionLocked(prediction, serverNow);
 
@@ -83,6 +86,8 @@ export function PredictionCard({ prediction, coin, serverNow }: Props) {
         </span>
         <span>By {prediction.created_by.username}</span>
       </p>
+
+      {canPick && prediction.status === "open" && !isLocked && <PickForm prediction={prediction} />}
 
       <PredictionOutcome prediction={prediction} isLocked={isLocked} />
     </article>
