@@ -6,6 +6,7 @@ import { describeApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
+import { TextLink } from "../../components/TextLink";
 import { MetricCard, type MetricKind } from "./MetricCard";
 
 const METRICS_OVERVIEW_QUERY_KEY = ["admin-metrics-overview"];
@@ -42,7 +43,10 @@ function MetricGroups({ metrics }: { metrics: Metrics }) {
         Counted at {formatDateTime(metrics.calculated_at)}. The numbers refresh every 5 minutes.
       </p>
 
-      <MetricGroup title="Needs attention">
+      <MetricGroup
+        title="Needs attention"
+        action={<TextLink to="/admin/moderation">Go to moderation</TextLink>}
+      >
         <MetricCard kind="attention" label="Open reports" value={metrics.needs_attention.open_reports} />
         <MetricCard
           kind="attention"
@@ -105,13 +109,23 @@ function MetricGroups({ metrics }: { metrics: Metrics }) {
   );
 }
 
-function MetricGroup({ title, children }: { title: string; children: ReactNode }) {
+type MetricGroupProps = {
+  title: string;
+  /** A link next to the heading, like "Go to moderation". */
+  action?: ReactNode;
+  children: ReactNode;
+};
+
+function MetricGroup({ title, action, children }: MetricGroupProps) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <h2 id={headingId} className="text-xl">
-        {title}
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id={headingId} className="text-xl">
+          {title}
+        </h2>
+        {action}
+      </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{children}</dl>
     </section>
   );

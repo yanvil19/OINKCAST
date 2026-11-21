@@ -41,7 +41,9 @@ exchanged, and they have no real-world value.
     needs attention).
   - Admin users: search and filter users, a user page with ban, coin adjustments, emails,
     username reset and account deletion.
-  - Not written yet: the other admin pages (moderation, audit log, admins).
+  - Admin moderation: coin reports, coins and text waiting for review, and a room lookup to
+    delete rooms or cancel and remove predictions.
+  - Not written yet: the other admin pages (audit log, admins).
 
 ## Backend
 

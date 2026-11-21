@@ -155,7 +155,7 @@ export function UserActions({ user, me }: Props) {
           confirmLabel="Ban"
           pendingLabel="Banning..."
           isDanger
-          usernameToType={user.username}
+          nameToType={user.username}
           isPending={ban.isPending}
           error={ban.error}
           onConfirm={(reason) => ban.mutate(reason)}
@@ -173,7 +173,7 @@ export function UserActions({ user, me }: Props) {
           confirmLabel="Unban"
           pendingLabel="Unbanning..."
           isDanger={false}
-          usernameToType={null}
+          nameToType={null}
           isPending={unban.isPending}
           error={unban.error}
           onConfirm={(reason) => unban.mutate(reason)}
@@ -189,7 +189,7 @@ export function UserActions({ user, me }: Props) {
           confirmLabel="Reset username"
           pendingLabel="Resetting..."
           isDanger={false}
-          usernameToType={null}
+          nameToType={null}
           isPending={usernameReset.isPending}
           error={usernameReset.error}
           onConfirm={(reason) => usernameReset.mutate(reason)}
@@ -207,7 +207,7 @@ export function UserActions({ user, me }: Props) {
           confirmLabel="Adjust coins"
           pendingLabel="Adjusting..."
           isDanger
-          usernameToType={user.username}
+          nameToType={user.username}
           canConfirm={canAdjustCoins}
           isPending={coinAdjustment.isPending}
           error={coinAdjustment.error}
@@ -233,7 +233,7 @@ export function UserActions({ user, me }: Props) {
           confirmLabel="Delete account"
           pendingLabel="Deleting..."
           isDanger
-          usernameToType={user.username}
+          nameToType={user.username}
           isPending={deletion.isPending}
           error={deletion.error}
           onConfirm={(reason) => deletion.mutate(reason)}

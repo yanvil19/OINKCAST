@@ -16,10 +16,13 @@ type Props = {
   children: ReactNode;
   confirmLabel: string;
   pendingLabel: string;
-  /** Rose confirm button for ban, delete and coin changes (STYLES.md section 17). */
+  /** Rose confirm button for bans, deleting, removing and coin changes (STYLES.md section 17). */
   isDanger: boolean;
-  /** For dangerous actions: the admin types this username before confirming (FRONTEND.md section 20). */
-  usernameToType: string | null;
+  /**
+   * For dangerous actions: the admin types this username or room name before confirming
+   * (FRONTEND.md section 20), so they can't act on the wrong one by mistake.
+   */
+  nameToType: string | null;
   /** False while the extra fields aren't filled in right. */
   canConfirm?: boolean;
   isPending: boolean;
@@ -30,7 +33,7 @@ type Props = {
 
 /**
  * The confirm dialog for admin actions that need a reason (saved in the audit log). Dangerous
- * ones also ask for the username, so the admin can't act on the wrong person by mistake.
+ * ones also ask for the username or room name.
  */
 export function ReasonDialog({
   title,
@@ -38,7 +41,7 @@ export function ReasonDialog({
   confirmLabel,
   pendingLabel,
   isDanger,
-  usernameToType,
+  nameToType,
   canConfirm = true,
   isPending,
   error,
@@ -46,11 +49,11 @@ export function ReasonDialog({
   onClose,
 }: Props) {
   const [reason, setReason] = useState("");
-  const [typedUsername, setTypedUsername] = useState("");
+  const [typedName, setTypedName] = useState("");
 
   const isReasonWritten = reason.trim() !== "";
-  const isUsernameTyped = usernameToType === null || typedUsername.trim() === usernameToType;
-  const isReady = canConfirm && isReasonWritten && isUsernameTyped;
+  const isNameTyped = nameToType === null || typedName.trim() === nameToType;
+  const isReady = canConfirm && isReasonWritten && isNameTyped;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,13 +75,13 @@ export function ReasonDialog({
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {usernameToType !== null && (
+        {nameToType !== null && (
           <TextInput
-            label={`Type ${usernameToType} to confirm`}
-            name="confirm-username"
+            label={`Type ${nameToType} to confirm`}
+            name="confirm-name"
             autoComplete="off"
-            value={typedUsername}
-            onChange={(event) => setTypedUsername(event.target.value)}
+            value={typedName}
+            onChange={(event) => setTypedName(event.target.value)}
           />
         )}
         {error && <Notice tone="error">{describeApiError(error)}</Notice>}

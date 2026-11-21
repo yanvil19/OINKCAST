@@ -13,6 +13,7 @@ import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
 import { describeLoginProviders } from "../account/loginProviders";
 import { useAdminUser } from "./adminUserQueries";
+import { RoomName } from "./RoomName";
 import { describeAuditAction } from "./auditActions";
 import { UserActions } from "./UserActions";
 import { UserBadges } from "./UserBadges";
@@ -128,13 +129,8 @@ function OwnedRooms({ rooms }: { rooms: RoomReference[] }) {
         <ul className="divide-y divide-line">
           {rooms.map((room) => (
             <li key={room.id} className="flex flex-wrap items-center gap-2 py-2">
-              {room.is_deleted ? (
-                <span className="text-ink-soft">{room.name}</span>
-              ) : (
-                <TextLink to={`/rooms/${room.id}`}>{room.name}</TextLink>
-              )}
+              <RoomName room={room} />
               <span className="mono-label text-ink-faint">{room.visibility}</span>
-              {room.is_deleted && <Badge look="outline">Deleted</Badge>}
             </li>
           ))}
         </ul>

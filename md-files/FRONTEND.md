@@ -91,7 +91,7 @@ frontend/
 | `/admin` | Oinkcast Admin: overview metrics | 🟢 V1 (admins only) |
 | `/admin/users` | User search and list | 🟢 V1 (admins only) |
 | `/admin/users/:userId` | User details and actions | 🟢 V1 (admins only) |
-| `/admin/moderation` | Reports and coin designs waiting for review | 🟢 V1 (admins only) |
+| `/admin/moderation` | Reports, coins and text waiting for review, room lookup (`?queue=reports\|coins\|text\|rooms`) | 🟢 V1 (admins only) |
 | `/admin/settings` | System settings (admins view them, the Super Admin changes them) | 🟢 V1 (admins only) |
 | `/admin/audit-log` | Admin action history | 🟢 V1 (admins only) |
 | `/admin/admins` | Add or remove admins | 🟢 V1 (Super Admin only) |
@@ -329,7 +329,7 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - **Confirm it's you:** allauth only allows changes to 2FA (and later the password and email) within 5 minutes of confirming, and logging in doesn't count. Email accounts type their password. Google and Discord accounts type a code from their app if they have 2FA, or get a code by email. When a change comes too late, the page asks again, then makes the same change.
   - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
   - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
-- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home, Users and System settings.
+- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home, Users, Moderation and System settings.
 - **Dashboard home (`/admin`):** a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions changing the system settings and adding and removing admins; an Oinkcast Admin's says they can see the system settings but only the Super Admin changes them.
 - **Overview (metrics):** number cards on the dashboard home, under the welcome, in groups (the server counts them at most every 5 minutes; the page says when):
   - **Needs attention:** open reports, coins waiting for review, text waiting for review
@@ -347,6 +347,12 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - **Actions card:** "Resend verification email" (only when not verified), "Send password reset", "Reset username"; then Rose "Ban" (or "Unban"), "Adjust coins" and "Delete account". Every action except the two emails asks for a reason (saved in the audit log); ban, adjust coins and delete also ask to type the username. "Adjust coins" shows the balance now and after, refuses to go below 0, and allows up to 10,000 coins at once (the Super Admin up to 1,000,000). Deleting needs "confirm it's you" within 5 minutes. A success notice says what happened.
   - The actions are replaced by a short note on the admin's own page, other admins' pages and deleted accounts (the server refuses those too).
 - **Moderation:** reports list, coin designs waiting for review (approve or reject), **text waiting for review** (saved while the AI was unavailable: dismiss, or jump to the room/user to act), delete rooms, remove predictions, cancel and refund predictions.
+  - `/admin/moderation` has four tabs (kept in `?queue=`, so the "Needs attention" cards' "Go to moderation" link and others can open one): **Reports**, **Coins**, **Text**, **Rooms**. Reports and Text filter by Open, Handled (`reviewed`) and Dismissed. A success notice at the top says what happened, since handled items leave the open list.
+  - **Reports:** the reported coin, the room (a link, or "Deleted"), the reason and details, who reported it and when, and the coin's status. Open reports: "Reject coin" (the room shows the default coin), "Mark handled", "Nothing wrong", and Rose "Delete room".
+  - **Coins:** each design waiting for review with its room and why it waits (the AI's reason, or that the AI was off or unavailable): "Approve" or "Reject".
+  - **Text:** the kind (username, room name, prediction), the text, its author (link to their admin page) and room. Open items: "Looks fine" (dismissed), "Mark handled", plus the fix: "Cancel and refund" and Rose "Remove prediction" for predictions, Rose "Delete room" for room names, or "Reset username on their page" for usernames.
+  - **Rooms:** type a room number, "Find room": the room (link), its member count and Rose "Delete room", then its active or past predictions, each with "Cancel and refund" (open ones) and Rose "Remove prediction". For rooms and predictions nobody reported.
+  - Every one of those actions asks for a reason (saved in the audit log); deleting a room also asks to type its name.
 - **System settings (`/admin/settings`):** only the **Super Admin** changes them. Every admin sees who changed them last and when (*"Last changed by {username} on {date}."*).
   - **Super Admin:** a form grouped by Coins, Predictions, Rooms, AI, Accounts and Site. Under each field: what it does and its allowed range; timers typed in seconds also say how long that is (*"That's 7 days."*). Turning AI off shows: *"While AI is off, new coin designs wait for review and public text goes to the review queue."*
   - "Review changes" first checks every number against the server's ranges and lists what to fix. Then the confirm step shows a table of each changed setting with its value now and its new value, and "Save changes" or "Back to editing". Rules that compare two settings (e.g. the longest timer must be longer than the shortest) are checked by the server, and its message shows on the confirm step.

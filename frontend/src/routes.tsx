@@ -96,6 +96,13 @@ export const routes: RouteObject[] = [
                     },
                   },
                   {
+                    path: "moderation",
+                    lazy: async () => {
+                      const { ModerationPage } = await import("./features/admin/ModerationPage");
+                      return { Component: ModerationPage };
+                    },
+                  },
+                  {
                     path: "settings",
                     lazy: async () => {
                       const { SystemSettingsPage } = await import("./features/admin/SystemSettingsPage");
