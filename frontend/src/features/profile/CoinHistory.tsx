@@ -1,20 +1,11 @@
 import { describeApiError } from "../../api/client";
-import type { CoinChangeReason, CoinHistoryEntry } from "../../api/piggyBank";
+import type { CoinHistoryEntry } from "../../api/piggyBank";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { COIN_CHANGE_REASON_LABELS, formatCoinChange } from "../../components/coinChange";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
 import { useCoinHistory } from "./useCoinHistory";
-
-// Prediction words only (PROJECT-PROTECTION.md section 3).
-const REASON_LABELS: Record<CoinChangeReason, string> = {
-  welcome: "Welcome coins",
-  daily_gift: "Daily gift",
-  pick: "Pick",
-  reward: "Reward",
-  refund: "Coins back",
-  admin_adjust: "Fix by Oinkcast",
-};
 
 /** Every coin that went in or out of the piggy bank, newest first (FRONTEND.md section 3, `/profile`). */
 export function CoinHistory() {
@@ -64,7 +55,7 @@ function CoinHistoryLine({ entry }: { entry: CoinHistoryEntry }) {
   return (
     <li className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0 space-y-1">
-        <p className="font-medium text-ink">{REASON_LABELS[entry.reason]}</p>
+        <p className="font-medium text-ink">{COIN_CHANGE_REASON_LABELS[entry.reason]}</p>
         {entry.prediction && (
           <p className="text-sm break-words text-ink-soft">
             {entry.prediction.question}{" "}
@@ -80,13 +71,4 @@ function CoinHistoryLine({ entry }: { entry: CoinHistoryEntry }) {
       </div>
     </li>
   );
-}
-
-/** "+50" or "-20": the sign says which way the coins went, not only a color (STYLES.md section 12). */
-function formatCoinChange(amount: number): string {
-  const amountText = Math.abs(amount).toLocaleString("en");
-  if (amount >= 0) {
-    return `+${amountText}`;
-  }
-  return `-${amountText}`;
 }

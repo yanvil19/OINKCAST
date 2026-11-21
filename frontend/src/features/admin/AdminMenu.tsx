@@ -7,9 +7,10 @@ type MenuItem = {
   isExactMatch: boolean;
 };
 
-// Users, moderation, the audit log and admin management join this list as they're built.
+// Moderation, the audit log and admin management join this list as they're built.
 const MENU_ITEMS: MenuItem[] = [
   { label: "Home", path: "/admin", isExactMatch: true },
+  { label: "Users", path: "/admin/users", isExactMatch: false },
   { label: "System settings", path: "/admin/settings", isExactMatch: false },
 ];
 

@@ -39,7 +39,9 @@ exchanged, and they have no real-world value.
     changes the settings, other admins can only view them.
   - The admin home's number cards (players, rooms, predictions, coins, limits, and what
     needs attention).
-  - Not written yet: the other admin pages (users, moderation, audit log, admins).
+  - Admin users: search and filter users, a user page with ban, coin adjustments, emails,
+    username reset and account deletion.
+  - Not written yet: the other admin pages (moderation, audit log, admins).
 
 ## Backend
 
