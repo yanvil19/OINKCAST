@@ -11,6 +11,7 @@ import { InviteBox } from "./InviteBox";
 import { MemberList } from "./MemberList";
 import { RoomHeader } from "./RoomHeader";
 import { useRoom } from "./roomQueries";
+import { useRoomLiveUpdates } from "./useRoomLiveUpdates";
 
 /** On phones the predictions and the members take turns (STYLES.md section 11). */
 type PhoneSection = "predictions" | "members";
@@ -53,6 +54,7 @@ function RoomLoader({ roomId }: { roomId: number }) {
 
 function RoomView({ room }: { room: RoomDetail }) {
   const [phoneSection, setPhoneSection] = useState<PhoneSection>("predictions");
+  const socketStatus = useRoomLiveUpdates(room);
 
   // CSS hides the section that isn't chosen, on phones only: both show side by side on desktop.
   let predictionsClasses = "";
@@ -66,6 +68,10 @@ function RoomView({ room }: { room: RoomDetail }) {
   return (
     <div className="space-y-8">
       <RoomHeader room={room} />
+
+      {socketStatus === "reconnecting" && (
+        <Notice tone="warning">Live updates paused. Trying to reconnect...</Notice>
+      )}
 
       {room.viewer_is_admin && (
         <Notice tone="info">You're looking at this room as an Oinkcast Admin. Nothing here changes.</Notice>

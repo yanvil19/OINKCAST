@@ -1,0 +1,138 @@
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
+
+import type { Me } from "../../api/me";
+import type { Prediction } from "../../api/predictions";
+import type { RoomDetail } from "../../api/rooms";
+import { ME_QUERY_KEY } from "../../hooks/useMe";
+import type { AnswerTotalsUpdate, RoomEvent } from "../../realtime/roomEvents";
+import { useRoomSocket, type RoomSocketStatus } from "../../realtime/useRoomSocket";
+import { updatePredictionInLists } from "../predictions/predictionCache";
+import { predictionListQueryKey, roomPredictionsQueryKey } from "../predictions/predictionQueries";
+import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
+import { MY_ROOMS_QUERY_KEY, membersQueryKey, roomQueryKey, ROOMS_QUERY_KEY } from "./roomQueries";
+
+/** Sent along to the home page after the room was deleted, so it can say what happened. */
+type RoomClosedState = {
+  roomClosed: true;
+};
+
+/**
+ * Keep an open room page up to date (FRONTEND.md section 13): new totals, locks, results and
+ * members change on screen as they happen. Small changes are written straight into the saved
+ * data; bigger ones load that part again.
+ */
+export function useRoomLiveUpdates(room: RoomDetail): RoomSocketStatus {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  async function handleEvent(event: RoomEvent) {
+    switch (event.type) {
+      case "prediction_created":
+        await queryClient.invalidateQueries({ queryKey: predictionListQueryKey(room.id, "active") });
+        return;
+      case "pick_made":
+        updatePredictionInLists(queryClient, room.id, event.prediction_id, (prediction) =>
+          withNewTotals(prediction, event.answers),
+        );
+        return;
+      case "prediction_locked":
+        updatePredictionInLists(queryClient, room.id, event.prediction_id, (prediction) => ({
+          ...prediction,
+          locks_at: event.locks_at,
+          is_locked: true,
+        }));
+        return;
+      case "prediction_resolved":
+      case "prediction_cancelled":
+        // Coins moved, so my balance and history may have changed too. Events never carry
+        // balances (FRONTEND.md section 9), so ask the server.
+        await refetchAfterPredictionFinished(queryClient, room.id);
+        return;
+      case "prediction_removed":
+        await queryClient.invalidateQueries({ queryKey: roomPredictionsQueryKey(room.id) });
+        return;
+      case "member_joined":
+      case "member_left":
+        updateMemberCount(queryClient, room.id, event.member_count);
+        await queryClient.invalidateQueries({ queryKey: membersQueryKey(room.id) });
+        if (event.type === "member_left" && event.member.id === myUserId(queryClient)) {
+          // I left in another tab: this page now shows the room as a visitor would.
+          await queryClient.invalidateQueries({ queryKey: roomQueryKey(room.id) });
+        }
+        return;
+      case "room_updated":
+        await queryClient.invalidateQueries({ queryKey: roomQueryKey(room.id) });
+        await queryClient.invalidateQueries({ queryKey: MY_ROOMS_QUERY_KEY });
+        return;
+      case "room_deleted": {
+        const state: RoomClosedState = { roomClosed: true };
+        await navigate("/", { replace: true, state });
+        await queryClient.invalidateQueries({ queryKey: ROOMS_QUERY_KEY });
+        return;
+      }
+      default:
+        // "connected", and any event this version of the page doesn't know yet.
+        return;
+    }
+  }
+
+  async function refetchEverything() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: roomQueryKey(room.id) }),
+      queryClient.invalidateQueries({ queryKey: membersQueryKey(room.id) }),
+      queryClient.invalidateQueries({ queryKey: roomPredictionsQueryKey(room.id) }),
+      queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+    ]);
+  }
+
+  return useRoomSocket({
+    roomId: room.id,
+    isEnabled: room.my_role !== null,
+    onEvent: (event) => void handleEvent(event),
+    onReconnect: () => void refetchEverything(),
+  });
+}
+
+/** The prediction with each answer's new totals, and the coin pool they add up to. */
+function withNewTotals(prediction: Prediction, newTotals: AnswerTotalsUpdate[]): Prediction {
+  const answers = prediction.answers.map((answer) => {
+    const update = newTotals.find((answerTotals) => answerTotals.id === answer.id);
+    if (update === undefined) {
+      return answer;
+    }
+    return { ...answer, total_coins: update.total_coins, picker_count: update.picker_count };
+  });
+
+  let totalCoinPool = 0;
+  for (const answer of answers) {
+    totalCoinPool += answer.total_coins;
+  }
+  return { ...prediction, answers, total_coin_pool: totalCoinPool };
+}
+
+async function refetchAfterPredictionFinished(queryClient: QueryClient, roomId: number) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: roomPredictionsQueryKey(roomId) }),
+    queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: COIN_HISTORY_QUERY_KEY }),
+  ]);
+}
+
+function updateMemberCount(queryClient: QueryClient, roomId: number, memberCount: number) {
+  queryClient.setQueryData<RoomDetail>(roomQueryKey(roomId), (savedRoom) => {
+    if (savedRoom === undefined) {
+      return savedRoom;
+    }
+    return {
+      ...savedRoom,
+      member_count: memberCount,
+      is_full: memberCount >= savedRoom.effective_member_limit,
+    };
+  });
+}
+
+function myUserId(queryClient: QueryClient): number | null {
+  const me = queryClient.getQueryData<Me | null>(ME_QUERY_KEY);
+  return me?.id ?? null;
+}

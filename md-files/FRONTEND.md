@@ -269,6 +269,11 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - Each event carries `server_time` for clock correction.
 - **Auto-reconnect** with backoff, then re-fetch the room's current state.
 - The socket only receives. Every action goes through the normal API.
+- How it's built:
+  - `src/realtime/useRoomSocket.ts` opens the socket (`ws://` or `wss://` on the `VITE_API_URL` host, or this site's host on a laptop, where Vite forwards `/ws`). Retries wait 1s, 2s, 4s... up to 30s, plus a little randomness. The server's 44xx close codes (not logged in, not a member, left or deleted, session ended, too many tabs) stop the retries.
+  - `features/rooms/useRoomLiveUpdates.ts` turns each event into a cache change: `pick_made` and `prediction_locked` change the prediction in place; `member_joined`/`member_left` change the count and reload the member list; new, finished or removed predictions reload the lists (and `/api/me` after a result); `room_updated` reloads the room.
+  - While reconnecting, the room shows *"Live updates paused. Trying to reconnect..."*.
+  - A socket that is still connecting when the page leaves is closed once it opens. Stopping the handshake halfway left the next socket stuck behind Vite's proxy (React runs effects twice in development).
 
 ## 14. Server Wake-Up Loader 🟢 V1
 

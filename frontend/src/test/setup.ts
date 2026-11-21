@@ -1,10 +1,11 @@
 // Runs before every test file (see `test.setupFiles` in vite.config.ts).
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 import { fakeApi, takeUnansweredRequests } from "./fakeApi";
 import { fakeDeviceColorScheme } from "./fakeDeviceColorScheme";
+import { FakeWebSocket } from "./fakeWebSocket";
 
 // jsdom can't scroll, and React Router's <ScrollRestoration> scrolls on every page change.
 // Without this, each test prints "Not implemented: Window's scrollTo() method".
@@ -15,6 +16,9 @@ beforeEach(() => {
   fakeDeviceColorScheme("light");
   // ...talking to a fake backend where nobody is logged in. Tests add their own answers.
   fakeApi();
+  // Room pages open live updates. A fake socket never leaves the test.
+  FakeWebSocket.createdSockets = [];
+  vi.stubGlobal("WebSocket", FakeWebSocket);
 });
 
 // Testing Library only cleans up by itself when `afterEach` is a global, and our Vitest setup
@@ -22,6 +26,7 @@ beforeEach(() => {
 // theme and cookies, before the next test runs.
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   window.localStorage.clear();
   document.documentElement.classList.remove("dark");
   document.cookie = "csrftoken=; max-age=0; path=/";

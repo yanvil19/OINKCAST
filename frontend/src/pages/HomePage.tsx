@@ -48,9 +48,13 @@ type PlayerHomeProps = {
 };
 
 function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
+  const location = useLocation();
+  const isRoomJustClosed = isRoomClosedState(location.state);
+
   return (
     <div className="space-y-10">
       <section className="space-y-4">
+        {isRoomJustClosed && <Notice tone="info">This room was closed.</Notice>}
         <p className="mono-label text-ink-faint">Home</p>
         <h1>Welcome back, {me.username}</h1>
       </section>
@@ -60,6 +64,11 @@ function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
       <JoinWithCode />
     </div>
   );
+}
+
+/** True right after the room the player had open was deleted (useRoomLiveUpdates sends this along). */
+function isRoomClosedState(state: unknown): boolean {
+  return isRecord(state) && state.roomClosed === true;
 }
 
 /** True right after the player deleted their account (DeleteAccount sends this along). */

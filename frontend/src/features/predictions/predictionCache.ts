@@ -5,12 +5,17 @@ import type { Prediction } from "../../api/predictions";
 import { roomPredictionsQueryKey } from "./predictionQueries";
 
 /**
- * Put a fresh copy of a prediction (from an action's answer) into the room's lists, so the
- * card updates at once without loading the whole list again.
+ * Change one prediction wherever the room's lists (active and past) show it, without loading
+ * the lists again. `makeUpdated` gets the saved prediction and returns the changed copy.
  */
-export function replacePredictionInLists(queryClient: QueryClient, updatedPrediction: Prediction): void {
+export function updatePredictionInLists(
+  queryClient: QueryClient,
+  roomId: number,
+  predictionId: number,
+  makeUpdated: (prediction: Prediction) => Prediction,
+): void {
   queryClient.setQueriesData<InfiniteData<Page<Prediction>>>(
-    { queryKey: roomPredictionsQueryKey(updatedPrediction.room_id) },
+    { queryKey: roomPredictionsQueryKey(roomId) },
     (lists) => {
       if (lists === undefined) {
         return lists;
@@ -18,13 +23,23 @@ export function replacePredictionInLists(queryClient: QueryClient, updatedPredic
       const pages = lists.pages.map((page) => ({
         ...page,
         items: page.items.map((prediction) => {
-          if (prediction.id === updatedPrediction.id) {
-            return updatedPrediction;
+          if (prediction.id === predictionId) {
+            return makeUpdated(prediction);
           }
           return prediction;
         }),
       }));
       return { ...lists, pages };
     },
+  );
+}
+
+/** Put a fresh copy of a prediction (from an action's answer) into the room's lists. */
+export function replacePredictionInLists(queryClient: QueryClient, updatedPrediction: Prediction): void {
+  updatePredictionInLists(
+    queryClient,
+    updatedPrediction.room_id,
+    updatedPrediction.id,
+    () => updatedPrediction,
   );
 }
