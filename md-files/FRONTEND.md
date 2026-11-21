@@ -329,7 +329,7 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - **Confirm it's you:** allauth only allows changes to 2FA (and later the password and email) within 5 minutes of confirming, and logging in doesn't count. Email accounts type their password. Google and Discord accounts type a code from their app if they have 2FA, or get a code by email. When a change comes too late, the page asks again, then makes the same change.
   - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
   - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
-- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home, Users, Moderation and System settings.
+- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home, Users, Moderation, System settings and Audit log.
 - **Dashboard home (`/admin`):** a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions changing the system settings and adding and removing admins; an Oinkcast Admin's says they can see the system settings but only the Super Admin changes them.
 - **Overview (metrics):** number cards on the dashboard home, under the welcome, in groups (the server counts them at most every 5 minutes; the page says when):
   - **Needs attention:** open reports, coins waiting for review, text waiting for review
@@ -359,6 +359,9 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - Saving needs a login or "confirm it's you" in the last 5 minutes (the server answers `reauthentication_required`): the page asks to confirm it's you, then saves the same changes.
   - **Oinkcast Admins:** the same groups as a list to read, with *"Only the Super Admin can change these settings."*
 - **Audit log:** list of admin actions with filters (admin, action, user, date).
+  - `/admin/audit-log`: an "Action" drop-down (All actions, or one), "From" and "To" dates (days in Asia/Manila), then a table of when, admin, action (with what changed: "+50 coins (150 to 200)", one line per changed setting, "Handled" or "Dismissed"), about (the user, room or prediction) and reason. "Show more" loads older entries.
+  - Picking an admin's or user's name in the table shows only their entries, as an "Admin: name" or "About: name" chip with an X to remove it.
+  - Every filter lives in the address (`?admin=&action=&user=&from=&to=`). A user's admin page links to "Full history in the audit log" (`?user=`).
 - **Admins (Super Admin only):** add or remove Oinkcast Admins.
 
 ### Admin Upgrades 🔵 V2

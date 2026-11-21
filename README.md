@@ -43,7 +43,8 @@ exchanged, and they have no real-world value.
     username reset and account deletion.
   - Admin moderation: coin reports, coins and text waiting for review, and a room lookup to
     delete rooms or cancel and remove predictions.
-  - Not written yet: the other admin pages (audit log, admins).
+  - Admin audit log: every admin action, filtered by admin, action, user and dates.
+  - Not written yet: the admins page (Super Admin adds and removes admins).
 
 ## Backend
 

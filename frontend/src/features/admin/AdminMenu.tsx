@@ -7,12 +7,13 @@ type MenuItem = {
   isExactMatch: boolean;
 };
 
-// The audit log and admin management join this list as they're built.
+// Admin management joins this list when it's built.
 const MENU_ITEMS: MenuItem[] = [
   { label: "Home", path: "/admin", isExactMatch: true },
   { label: "Users", path: "/admin/users", isExactMatch: false },
   { label: "Moderation", path: "/admin/moderation", isExactMatch: false },
   { label: "System settings", path: "/admin/settings", isExactMatch: false },
+  { label: "Audit log", path: "/admin/audit-log", isExactMatch: false },
 ];
 
 const LINK_CLASSES = "block rounded-lg px-3 py-2 whitespace-nowrap transition-colors";

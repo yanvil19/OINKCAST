@@ -69,7 +69,7 @@ function UserView({ user, me }: { user: AdminUserDetail; me: Me }) {
       <UserActions user={user} me={me} />
       <OwnedRooms rooms={user.owned_rooms} />
       <RecentCoins entries={user.recent_ledger} />
-      <RecentAdminActions entries={user.recent_admin_actions} />
+      <RecentAdminActions userId={user.id} entries={user.recent_admin_actions} />
     </div>
   );
 }
@@ -172,10 +172,13 @@ function RecentCoins({ entries }: { entries: AdminLedgerEntry[] }) {
   );
 }
 
-function RecentAdminActions({ entries }: { entries: AuditLogEntry[] }) {
+function RecentAdminActions({ userId, entries }: { userId: number; entries: AuditLogEntry[] }) {
   return (
     <Card className="space-y-3">
-      <h2 className="text-xl">Admin actions on this user</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="text-xl">Admin actions on this user</h2>
+        <TextLink to={`/admin/audit-log?user=${userId}`}>Full history in the audit log</TextLink>
+      </div>
       {entries.length === 0 ? (
         <p className="text-ink-soft">None yet.</p>
       ) : (

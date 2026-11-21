@@ -208,6 +208,18 @@ export function findSettingField(name: SettingName): SettingField {
   throw new Error(`No settings field is called "${name}".`);
 }
 
+/** The setting's label ("Daily gift"), or its server name when this page doesn't know it. */
+export function settingLabel(name: string): string {
+  for (const group of SETTING_GROUPS) {
+    for (const field of group.fields) {
+      if (field.name === name) {
+        return field.label;
+      }
+    }
+  }
+  return name;
+}
+
 /** A saved value as people read it: "80 coins", "7 days", "On", "No message". */
 export function describeSettingValue(field: SettingField, values: SystemSettingValues): string {
   if (field.kind === "number") {

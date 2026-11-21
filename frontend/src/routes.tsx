@@ -103,6 +103,13 @@ export const routes: RouteObject[] = [
                     },
                   },
                   {
+                    path: "audit-log",
+                    lazy: async () => {
+                      const { AuditLogPage } = await import("./features/admin/AuditLogPage");
+                      return { Component: AuditLogPage };
+                    },
+                  },
+                  {
                     path: "settings",
                     lazy: async () => {
                       const { SystemSettingsPage } = await import("./features/admin/SystemSettingsPage");
