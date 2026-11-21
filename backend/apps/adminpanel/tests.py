@@ -189,10 +189,10 @@ def test_user_search_finds_by_username_and_hides_deleted_accounts(admin, make_us
 # --- Settings ---------------------------------------------------------------
 
 
-def test_settings_changes_are_logged_and_take_effect(admin, make_user, admin_client) -> None:
+def test_settings_changes_are_logged_and_take_effect(super_admin, make_user, admin_client) -> None:
     user = make_user(coins=0)
 
-    response = send(admin_client(admin), "PATCH", "/api/admin/settings", {"daily_gift_coins": 80})
+    response = send(admin_client(super_admin), "PATCH", "/api/admin/settings", {"daily_gift_coins": 80})
 
     assert response.status_code == 200
     assert response.json()["changed"] == {"daily_gift_coins": {"old": 50, "new": 80}}
@@ -203,22 +203,38 @@ def test_settings_changes_are_logged_and_take_effect(admin, make_user, admin_cli
     assert audit_row.details == {"daily_gift_coins": {"old": 50, "new": 80}}
 
 
-def test_settings_outside_their_range_are_refused(admin, admin_client) -> None:
-    response = send(admin_client(admin), "PATCH", "/api/admin/settings", {"daily_gift_coins": -5})
+def test_settings_outside_their_range_are_refused(super_admin, admin_client) -> None:
+    response = send(admin_client(super_admin), "PATCH", "/api/admin/settings", {"daily_gift_coins": -5})
 
     assert response.status_code == 400
     assert response.json()["code"] == "invalid_setting"
     assert not AdminAuditLog.objects.exists()
 
 
-def test_settings_changes_need_a_recent_login(admin, admin_client) -> None:
-    client = admin_client(admin)
-    save_login_records(client, admin, methods=["password", "mfa"], seconds_ago=10 * 60)
+def test_settings_changes_need_a_recent_login(super_admin, admin_client) -> None:
+    client = admin_client(super_admin)
+    save_login_records(client, super_admin, methods=["password", "mfa"], seconds_ago=10 * 60)
 
     response = send(client, "PATCH", "/api/admin/settings", {"daily_gift_coins": 80})
 
     assert response.status_code == 403
     assert response.json()["code"] == "reauthentication_required"
+
+
+def test_normal_admins_can_view_settings(admin, admin_client) -> None:
+    response = admin_client(admin).get("/api/admin/settings")
+
+    assert response.status_code == 200
+    assert response.json()["values"]["daily_gift_coins"] == 50
+
+
+def test_normal_admins_cannot_change_settings(admin, admin_client) -> None:
+    response = send(admin_client(admin), "PATCH", "/api/admin/settings", {"registration_open": False})
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "super_admin_required"
+    assert get_system_settings().registration_open is True
+    assert not AdminAuditLog.objects.exists()
 
 
 # --- Admin list (Super Admin) -----------------------------------------------

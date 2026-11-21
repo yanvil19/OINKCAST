@@ -293,16 +293,18 @@ def remove_prediction(request: HttpRequest, prediction_id: int, payload: ReasonR
 
 @router.get("/admin/settings", response=SettingsView)
 def get_settings(request: HttpRequest) -> dict[str, Any]:
+    """Current system settings. Every admin can see them; only the Super Admin changes them."""
     return build_settings_view(get_system_settings())
 
 
 @router.patch("/admin/settings", response=SettingsChangeResponse)
 def update_settings(request: HttpRequest, payload: UpdateSettingsRequest) -> dict[str, Any]:
-    """Change system settings. Old and new values go to the audit log."""
+    """Change system settings (Super Admin). Old and new values go to the audit log."""
+    super_admin = require_super_admin(request)
     require_recent_login(request)
     count_admin_write(request)
     changes = payload.model_dump(exclude_unset=True)
-    changed_values = admin_services.change_system_settings(admin=request.user, changes=changes)
+    changed_values = admin_services.change_system_settings(super_admin=super_admin, changes=changes)
     # Read the saved row, not the cached copy.
     system_settings = SystemSettings.objects.select_related("updated_by").get(pk=SINGLETON_ID)
     return {**build_settings_view(system_settings), "changed": changed_values}

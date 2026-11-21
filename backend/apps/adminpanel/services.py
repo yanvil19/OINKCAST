@@ -7,7 +7,7 @@ Every write action:
 - sends any email only after the transaction commits
 
 Admins can't act on themselves, other admins or the Super Admin. Only the
-Super Admin adds or removes admins.
+Super Admin adds or removes admins and changes system settings.
 """
 
 from datetime import timedelta
@@ -390,15 +390,19 @@ def remove_prediction(*, admin: User, prediction_id: int, reason: str) -> None:
         )
 
 
-# --- System settings --------------------------------------------------------
+# --- System settings (Super Admin only) -------------------------------------
 
 
-def change_system_settings(*, admin: User, changes: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Save setting changes and log old and new values. Only new actions are affected."""
+def change_system_settings(*, super_admin: User, changes: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """
+    Save setting changes and log old and new values. Only new actions are affected.
+    Only the Super Admin changes settings: they can close sign-ups or pause the
+    whole site (SECURITY.md section 4).
+    """
     with transaction.atomic():
-        changed_values = update_system_settings(changes=changes, updated_by=admin)
+        changed_values = update_system_settings(changes=changes, updated_by=super_admin)
         if changed_values:
-            write_audit_log(admin=admin, action=Action.UPDATE_SETTINGS, details=changed_values)
+            write_audit_log(admin=super_admin, action=Action.UPDATE_SETTINGS, details=changed_values)
     return changed_values
 
 

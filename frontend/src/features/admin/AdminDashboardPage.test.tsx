@@ -1,21 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { Me } from "../../api/me";
 import { fakeApi } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe } from "../../test/sampleData";
-
-/** An admin who has 2FA and logged in with it, so the admin area is open. */
-function sampleReadyAdmin(overrides: Partial<Me> = {}): Me {
-  return sampleMe({
-    username: "test_admin",
-    is_admin: true,
-    has_two_factor: true,
-    admin_session_ready: true,
-    ...overrides,
-  });
-}
+import { sampleMe, sampleReadyAdmin, sampleReadySuperAdmin } from "../../test/sampleData";
 
 describe("AdminDashboardPage", () => {
   it("welcomes an Oinkcast Admin", async () => {
@@ -27,19 +15,29 @@ describe("AdminDashboardPage", () => {
     expect(screen.getByText("Oinkcast Admin")).toBeInTheDocument();
   });
 
-  it("welcomes the Super Admin and mentions managing admins", async () => {
-    fakeApi({
-      "GET /api/me": {
-        status: 200,
-        body: sampleReadyAdmin({ username: "test_superadmin", is_super_admin: true }),
-      },
-    });
+  it("welcomes the Super Admin and mentions settings and managing admins", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleReadySuperAdmin() } });
 
     renderApp("/admin");
 
     expect(await screen.findByRole("heading", { name: "Welcome, test_superadmin" })).toBeInTheDocument();
     expect(screen.getByText("Super Admin")).toBeInTheDocument();
-    expect(screen.getByText(/you can also add or remove admins/)).toBeInTheDocument();
+    expect(screen.getByText(/you can also change the/)).toHaveTextContent(
+      "you can also change the system settings and add or remove admins.",
+    );
+  });
+
+  it("links to the system settings from the admin menu", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleReadyAdmin() } });
+
+    renderApp("/admin");
+
+    const adminMenu = await screen.findByRole("navigation", { name: "Admin menu" });
+    expect(within(adminMenu).getByRole("link", { name: "System settings" })).toHaveAttribute(
+      "href",
+      "/admin/settings",
+    );
+    expect(within(adminMenu).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   });
 
   it("asks an admin without 2FA to set it up first", async () => {

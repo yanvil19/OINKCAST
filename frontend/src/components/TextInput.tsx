@@ -5,8 +5,8 @@ import { joinClassNames } from "./joinClassNames";
 // No `placeholder`: the label is the placeholder (see below).
 type Props = Omit<ComponentProps<"input">, "id" | "placeholder"> & {
   label: string;
-  /** A small icon shown before the label, e.g. <MailIcon />. */
-  icon: ReactNode;
+  /** A small icon shown before the label, e.g. <MailIcon />. Dense forms (admin settings) leave it out. */
+  icon?: ReactNode;
 };
 
 // Ink Faint border: Line is too faint to show where a field is (STYLES.md section 3).

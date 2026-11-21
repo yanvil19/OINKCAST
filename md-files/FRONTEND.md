@@ -92,7 +92,7 @@ frontend/
 | `/admin/users` | User search and list | 🟢 V1 (admins only) |
 | `/admin/users/:userId` | User details and actions | 🟢 V1 (admins only) |
 | `/admin/moderation` | Reports and coin designs waiting for review | 🟢 V1 (admins only) |
-| `/admin/settings` | System settings | 🟢 V1 (admins only) |
+| `/admin/settings` | System settings (admins view them, the Super Admin changes them) | 🟢 V1 (admins only) |
 | `/admin/audit-log` | Admin action history | 🟢 V1 (admins only) |
 | `/admin/admins` | Add or remove admins | 🟢 V1 (Super Admin only) |
 | `/admin/metrics` | Charts over time, money and store metrics | 🔵 V2 (admins only) |
@@ -290,7 +290,8 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - **Confirm it's you:** allauth only allows changes to 2FA (and later the password and email) within 5 minutes of confirming, and logging in doesn't count. Email accounts type their password. Google and Discord accounts type a code from their app if they have 2FA, or get a code by email. When a change comes too late, the page asks again, then makes the same change.
   - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
   - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
-- **Dashboard home (`/admin`):** the "Admin" badge and a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions adding and removing admins.
+- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home and System settings.
+- **Dashboard home (`/admin`):** a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions changing the system settings and adding and removing admins; an Oinkcast Admin's says they can see the system settings but only the Super Admin changes them.
 - **Overview (metrics):** number cards for:
   - Total users, new sign-ups (today, 7 days), active users (today, 7 days)
   - Rooms (public and private), predictions and picks today
@@ -303,7 +304,11 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - Actions: ban or unban (reason), adjust coins (reason required, shows before and after), resend verification, send password reset, reset username (reason), delete account (reason)
   - Dangerous actions use a confirm dialog that asks the admin to type the username
 - **Moderation:** reports list, coin designs waiting for review (approve or reject), **text waiting for review** (saved while the AI was unavailable: dismiss, or jump to the room/user to act), delete rooms, remove predictions, cancel and refund predictions.
-- **System settings:** a form grouped by Coins, Predictions, Rooms, AI, Accounts and Site. Shows who changed the settings last and when. Changes need a confirm step. Turning AI off shows: *"While AI is off, new coin designs wait for review and public text goes to the review queue."*
+- **System settings (`/admin/settings`):** only the **Super Admin** changes them. Every admin sees who changed them last and when (*"Last changed by {username} on {date}."*).
+  - **Super Admin:** a form grouped by Coins, Predictions, Rooms, AI, Accounts and Site. Under each field: what it does and its allowed range; timers typed in seconds also say how long that is (*"That's 7 days."*). Turning AI off shows: *"While AI is off, new coin designs wait for review and public text goes to the review queue."*
+  - "Review changes" first checks every number against the server's ranges and lists what to fix. Then the confirm step shows a table of each changed setting with its value now and its new value, and "Save changes" or "Back to editing". Rules that compare two settings (e.g. the longest timer must be longer than the shortest) are checked by the server, and its message shows on the confirm step.
+  - Saving needs a login or "confirm it's you" in the last 5 minutes (the server answers `reauthentication_required`): the page asks to confirm it's you, then saves the same changes.
+  - **Oinkcast Admins:** the same groups as a list to read, with *"Only the Super Admin can change these settings."*
 - **Audit log:** list of admin actions with filters (admin, action, user, date).
 - **Admins (Super Admin only):** add or remove Oinkcast Admins.
 

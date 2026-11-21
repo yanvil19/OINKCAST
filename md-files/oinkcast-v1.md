@@ -122,7 +122,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
   - Coins in circulation, coins given by gifts today
   - Pending reports, coin designs waiting for review
   - AI uses today, emails sent today (out of 300)
-- **System settings:**
+- **System settings** (only the Super Admin changes them, other admins can view them):
   - Daily gift amount, welcome coins
   - Max coins per pick, new-account limits
   - Max owned rooms, free room member limit
@@ -131,7 +131,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
   - Minimum age, registration open or closed, maintenance mode
 - **Moderation:** reports, coin review, text waiting for review (when the AI was unavailable), delete rooms, remove predictions, cancel and refund predictions.
 - **Audit log** of every admin action.
-- **Super Admin** (you) is the only one who can add or remove Oinkcast Admins.
+- **Super Admin** (you) is the only one who can add or remove Oinkcast Admins and change the system settings.
 - **Django Admin** stays available to the Super Admin as a backup for deep data fixes.
 
 ## 11. Tech Stack for Version 1

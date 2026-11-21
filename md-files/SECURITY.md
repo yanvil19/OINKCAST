@@ -90,7 +90,8 @@ Every endpoint checks the user's role in that room on the server.
 | Reset an offensive username | ✅ (reason required, not admins) | ✅ |
 | Review text saved while AI was unavailable | ✅ | ✅ |
 | Delete user accounts | ✅ (not admins) | ✅ |
-| Change system settings | ✅ | ✅ |
+| View system settings | ✅ | ✅ |
+| Change system settings | ❌ | ✅ |
 | Add or remove admins | ❌ | ✅ |
 | Use Django Admin | ❌ | ✅ |
 
@@ -307,7 +308,7 @@ Cloudflare's free protections also help in front of the frontend.
 - **Server checks on every admin endpoint.** Hiding the admin link in React is not security.
 - Admin endpoints return **404** to non-admins, so they don't reveal that the admin area exists.
 - **2FA required** for all Oinkcast Admins and the Super Admin. Block admin endpoints (`403 admin_2fa_required`) until 2FA is set up **and** the current session logged in with it.
-- **Least privilege:** only the Super Admin adds or removes admins. Admins can't act on other admins or themselves (ban, demote, delete, adjust coins).
+- **Least privilege:** only the Super Admin adds or removes admins and changes system settings (they can close sign-ups or pause the whole site). Admins can't act on other admins or themselves (ban, demote, delete, adjust coins).
 - **Audit log for everything:** every admin write creates an `AdminAuditLog` row in the same transaction. The log is append-only and can't be edited from the dashboard.
 - **Reasons required** for bans, coin adjustments and deletions.
 - **Coin adjustments:**
@@ -315,7 +316,7 @@ Cloudflare's free protections also help in front of the frontend.
   - Show the before and after balance and ask for confirmation.
   - At most **10,000 coins** per adjustment for Oinkcast Admins (bigger fixes need the Super Admin).
   - Never used as prizes or favors (see PROJECT-PROTECTION.md).
-- **System settings:**
+- **System settings (Super Admin only to change, every admin can view):**
   - Validate every value (no negative gifts, member limit within allowed range, etc.).
   - Log old and new values.
   - Changes to coin settings take effect for new actions only, never change past picks or rewards.

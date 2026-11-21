@@ -213,8 +213,8 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 | POST | `/admin/rooms/{id}/delete` | Delete room (reason required), cancels and refunds open predictions |
 | POST | `/admin/predictions/{id}/cancel` | Cancel and refund (reason required) |
 | POST | `/admin/predictions/{id}/remove` | Remove (reason required): cancel and refund if open, then hide it |
-| GET | `/admin/settings` | Current system settings |
-| PATCH | `/admin/settings` | Update system settings |
+| GET | `/admin/settings` | Current system settings (every admin can view them) |
+| PATCH | `/admin/settings` | Update system settings (Super Admin, login or "confirm it's you" in the last 5 minutes) |
 | GET | `/admin/audit-log?admin=&action=&user=&from=&to=` | Admin action history (paginated) |
 | GET | `/admin/admins` | List admins (Super Admin) |
 | POST | `/admin/admins/{user_id}` | Make admin (Super Admin) |
@@ -296,7 +296,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 
 ### System Settings 🟢 V1
 - Limits and amounts are read from `SystemSettings` (see DATABASE.md), never hard-coded in features.
-- Use one cached getter, `get_system_settings()`, kept in the shared Redis cache for 60 seconds and cleared when an admin saves changes.
+- Use one cached getter, `get_system_settings()`, kept in the shared Redis cache for 60 seconds and cleared when the Super Admin saves changes.
 - Defaults are listed in DATABASE.md section 10.
 - **Maintenance mode:** the site stays readable, but picks, gifts, room creation and new predictions are paused with a friendly banner. Resolving and cancelling still work, so coins don't get stuck.
 - **Registration closed:** new sign-ups are blocked (email, Google and Discord), existing users can still log in.
@@ -439,6 +439,7 @@ Must-have tests before launch:
 - Admins can't change other admins or the Super Admin
 - Coin adjustments need a reason and create ledger + audit log rows
 - Settings changes are logged and take effect
+- Only the Super Admin can change settings; other admins can view them (`403 super_admin_required`)
 - WebSocket connections from other origins, non-members and logged-out users are rejected
 - Forgot password gives the same response for existing and unknown emails
 - Email change only applies after the new email is verified

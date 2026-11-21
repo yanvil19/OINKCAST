@@ -209,7 +209,7 @@ Write code that keeps working as Oinkcast grows from 10 users to 10,000+.
 - **Running totals** (e.g. `Answer.total_coins`) updated in the same transaction as the pick, instead of summing all picks on every page load.
 - **Throttle** live updates for busy rooms (e.g. send at most a few totals updates per second per room).
 - Slow work (AI, emails) should be easy to move to **Celery** later (🔵 V2): keep it in its own service function.
-- Read limits and amounts (daily gift, max coins per pick, member limit, AI daily limit) from **`SystemSettings`** through `get_system_settings()`, managed by Oinkcast Admins. Never hard-code them across files.
+- Read limits and amounts (daily gift, max coins per pick, member limit, AI daily limit) from **`SystemSettings`** through `get_system_settings()`, managed by the Super Admin. Never hard-code them across files.
 - Keep apps loosely connected: one app calls another through its **services**, not by reaching into its models directly when there's business logic involved.
 
 ---

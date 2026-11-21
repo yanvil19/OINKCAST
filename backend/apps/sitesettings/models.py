@@ -12,7 +12,7 @@ from django.db.models import CheckConstraint, F, Q
 SINGLETON_ID = 1
 
 # Allowed range (lowest, highest) for every number setting. Used by the
-# service when an admin saves changes, and as database CHECK constraints.
+# service when the Super Admin saves changes, and as database CHECK constraints.
 SETTING_RANGES: dict[str, tuple[int, int]] = {
     "daily_gift_coins": (1, 1_000),
     "welcome_coins": (0, 10_000),

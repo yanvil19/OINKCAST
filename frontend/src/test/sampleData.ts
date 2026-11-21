@@ -84,3 +84,25 @@ export function sampleNewPlayer(overrides: Partial<Me> = {}): Me {
     ...overrides,
   });
 }
+
+/** GET /api/me for an Oinkcast Admin who has 2FA and logged in with it, so the admin area is open. */
+export function sampleReadyAdmin(overrides: Partial<Me> = {}): Me {
+  return sampleMe({
+    username: "test_admin",
+    email: "admin@example.com",
+    is_admin: true,
+    has_two_factor: true,
+    admin_session_ready: true,
+    ...overrides,
+  });
+}
+
+/** GET /api/me for the Super Admin, with 2FA and a session that logged in with it. */
+export function sampleReadySuperAdmin(overrides: Partial<Me> = {}): Me {
+  return sampleReadyAdmin({
+    username: "test_superadmin",
+    email: "superadmin@example.com",
+    is_super_admin: true,
+    ...overrides,
+  });
+}

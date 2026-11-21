@@ -44,11 +44,27 @@ export const routes: RouteObject[] = [
               { path: "settings/security", element: <SecuritySettingsPage /> },
               {
                 path: "admin",
-                // A separate code chunk, so players never download the admin pages (FRONTEND.md section 20).
+                // Separate code chunks, so players never download the admin pages (FRONTEND.md section 20).
                 lazy: async () => {
-                  const { AdminDashboardPage } = await import("./features/admin/AdminDashboardPage");
-                  return { Component: AdminDashboardPage };
+                  const { AdminArea } = await import("./features/admin/AdminArea");
+                  return { Component: AdminArea };
                 },
+                children: [
+                  {
+                    index: true,
+                    lazy: async () => {
+                      const { AdminDashboardPage } = await import("./features/admin/AdminDashboardPage");
+                      return { Component: AdminDashboardPage };
+                    },
+                  },
+                  {
+                    path: "settings",
+                    lazy: async () => {
+                      const { SystemSettingsPage } = await import("./features/admin/SystemSettingsPage");
+                      return { Component: SystemSettingsPage };
+                    },
+                  },
+                ],
               },
             ],
           },

@@ -2,7 +2,7 @@
 Reading and changing system settings.
 
 `get_system_settings()` is the one cached getter every feature uses. It is kept
-in the shared cache for 60 seconds and cleared when an admin saves changes
+in the shared cache for 60 seconds and cleared when the Super Admin saves changes
 (BACKEND.md section 5, "System Settings").
 """
 

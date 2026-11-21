@@ -17,7 +17,7 @@ export type SiteConfig = {
   server_time: string;
 };
 
-/** The limits forms need, set by Oinkcast Admins in the system settings. */
+/** The limits forms need, set by the Super Admin in the system settings. */
 export type SiteLimits = {
   prediction_timer_min_seconds: number;
   prediction_timer_max_seconds: number;

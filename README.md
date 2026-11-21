@@ -16,8 +16,10 @@ exchanged, and they have no real-world value.
   keys are set), email verification, forgot and reset password, two-factor login with
   its setup page for admins (`/settings/security`), the welcome step (username, age,
   Terms, welcome coins), and a welcome section for each landing page: visitors and
-  players at `/`, admins and the Super Admin at `/admin` (after 2FA). The game pages
-  (piggy bank, rooms, predictions...) are not written yet.
+  players at `/`, admins and the Super Admin at `/admin` (after 2FA). In the admin area,
+  the system settings page (`/admin/settings`): the Super Admin changes the settings,
+  other admins can only view them. The game pages (piggy bank, rooms, predictions...)
+  and the other admin pages are not written yet.
 
 ## Backend
 
