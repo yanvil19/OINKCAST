@@ -5,12 +5,12 @@ import { ApiError, describeApiError } from "../../api/client";
 import type { RoomDetail } from "../../api/rooms";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
-import { TextLink } from "../../components/TextLink";
 import { ResultMoment, type MyResult } from "../predictions/ResultMoment";
 import { RoomPredictions } from "../predictions/RoomPredictions";
 import { InviteBox } from "./InviteBox";
 import { MemberList } from "./MemberList";
 import { RoomHeader } from "./RoomHeader";
+import { RoomNotFound } from "./RoomNotFound";
 import { useRoom } from "./roomQueries";
 import { useRoomLiveUpdates } from "./useRoomLiveUpdates";
 
@@ -107,20 +107,5 @@ function RoomView({ room }: { room: RoomDetail }) {
         </aside>
       </div>
     </div>
-  );
-}
-
-function RoomNotFound() {
-  return (
-    <section className="space-y-4">
-      <p className="mono-label text-ink-faint">Room</p>
-      <h1>Oink? Room not found</h1>
-      <p className="text-ink-soft">
-        This room doesn't exist, or it's private. Ask someone in the room for an invite link.
-      </p>
-      <TextLink to="/" className="inline-block">
-        Back to the home page
-      </TextLink>
-    </section>
   );
 }

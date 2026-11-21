@@ -203,6 +203,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - pick or remove mods, edit room details, edit coin
   - copy the invite link, or **make a new invite code** (confirm: "The old link will stop working")
   - **delete room** (Rose button, confirm by typing the room name; "Open predictions will be cancelled and everyone gets their coins back")
+  - `/rooms/:roomId/settings`, from the owner's "Room settings" button on the room page. Cards for "Room details" (only changed fields are sent, then "Saved."), "Room coin" (the newest design and its review status, "Edit coin" opens the coin designer), "Mods" ("Make mod" / "Remove mod" per member) and "Delete room"; the invite box with "Make a new invite code" sits on the side (first on phones).
+  - Members and mods who open the link see "Only the owner can change this room". After deleting, the owner lands home with *"This room was closed."*
 - Members and mods have a **Leave room** button. The owner doesn't (they delete the room instead).
 - "Room is full." message when at the limit.
 - If the room is deleted while someone has it open (`room_deleted` event), show *"This room was closed."* and go home.

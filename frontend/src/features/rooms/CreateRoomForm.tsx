@@ -4,15 +4,11 @@ import { useState, type FormEvent } from "react";
 import { describeApiError } from "../../api/client";
 import { createRoom, type RoomDetail, type RoomVisibility } from "../../api/rooms";
 import { Button } from "../../components/Button";
-import { UsersIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
-import { TextInput } from "../../components/TextInput";
-import { useSiteConfig } from "../../hooks/useSiteConfig";
+import { MemberLimitField } from "./MemberLimitField";
 import { MY_ROOMS_QUERY_KEY } from "./roomQueries";
 import { RoomDetailsFields } from "./RoomDetailsFields";
 
-// The smallest room: you and one friend (backend MEMBER_LIMIT_LOWEST).
-const MEMBER_LIMIT_LOWEST = 2;
 const STARTING_MEMBER_LIMIT = 10;
 
 type Props = {
@@ -22,7 +18,6 @@ type Props = {
 /** Step 1 of making a room: its name, private or public, and member limit. */
 export function CreateRoomForm({ onCreated }: Props) {
   const queryClient = useQueryClient();
-  const siteConfig = useSiteConfig();
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<RoomVisibility>("private");
   const [memberLimitText, setMemberLimitText] = useState(String(STARTING_MEMBER_LIMIT));
@@ -40,8 +35,6 @@ export function CreateRoomForm({ onCreated }: Props) {
     roomCreation.mutate({ name: name.trim(), visibility, member_limit: Number(memberLimitText) });
   }
 
-  const highestMemberLimit = siteConfig.data?.limits.free_room_member_limit;
-
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <RoomDetailsFields
@@ -51,25 +44,7 @@ export function CreateRoomForm({ onCreated }: Props) {
         onVisibilityChange={setVisibility}
       />
 
-      <div className="space-y-2">
-        <TextInput
-          label="Member limit"
-          icon={<UsersIcon />}
-          type="number"
-          name="member-limit"
-          inputMode="numeric"
-          min={MEMBER_LIMIT_LOWEST}
-          max={highestMemberLimit}
-          required
-          value={memberLimitText}
-          onChange={(event) => setMemberLimitText(event.target.value)}
-        />
-        {highestMemberLimit !== undefined && (
-          <p className="text-sm text-ink-faint">
-            {MEMBER_LIMIT_LOWEST} to {highestMemberLimit} people, you included.
-          </p>
-        )}
-      </div>
+      <MemberLimitField value={memberLimitText} onChange={setMemberLimitText} />
 
       {roomCreation.error && <Notice tone="error">{describeApiError(roomCreation.error)}</Notice>}
 

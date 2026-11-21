@@ -11,12 +11,8 @@ import { findPredictionInLists, updatePredictionInLists } from "../predictions/p
 import { predictionListQueryKey, roomPredictionsQueryKey } from "../predictions/predictionQueries";
 import type { MyResult } from "../predictions/ResultMoment";
 import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
+import { ROOM_CLOSED_STATE } from "./roomClosedState";
 import { MY_ROOMS_QUERY_KEY, membersQueryKey, roomQueryKey, ROOMS_QUERY_KEY } from "./roomQueries";
-
-/** Sent along to the home page after the room was deleted, so it can say what happened. */
-type RoomClosedState = {
-  roomClosed: true;
-};
 
 /**
  * Keep an open room page up to date (FRONTEND.md section 13): new totals, locks, results and
@@ -78,8 +74,7 @@ export function useRoomLiveUpdates(
         await queryClient.invalidateQueries({ queryKey: MY_ROOMS_QUERY_KEY });
         return;
       case "room_deleted": {
-        const state: RoomClosedState = { roomClosed: true };
-        await navigate("/", { replace: true, state });
+        await navigate("/", { replace: true, state: ROOM_CLOSED_STATE });
         await queryClient.invalidateQueries({ queryKey: ROOMS_QUERY_KEY });
         return;
       }

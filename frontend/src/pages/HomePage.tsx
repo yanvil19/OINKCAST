@@ -6,6 +6,7 @@ import { Notice } from "../components/Notice";
 import { PiggyBankPanel } from "../features/piggybank/PiggyBankPanel";
 import { JoinWithCode } from "../features/rooms/JoinWithCode";
 import { MyRooms } from "../features/rooms/MyRooms";
+import { isRoomClosedState } from "../features/rooms/roomClosedState";
 import { useMe } from "../hooks/useMe";
 
 /**
@@ -64,11 +65,6 @@ function PlayerHome({ me, meReceivedAt }: PlayerHomeProps) {
       <JoinWithCode />
     </div>
   );
-}
-
-/** True right after the room the player had open was deleted (useRoomLiveUpdates sends this along). */
-function isRoomClosedState(state: unknown): boolean {
-  return isRecord(state) && state.roomClosed === true;
 }
 
 /** True right after the player deleted their account (DeleteAccount sends this along). */

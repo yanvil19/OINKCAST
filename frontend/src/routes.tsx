@@ -20,6 +20,7 @@ import { ExplorePage } from "./features/rooms/ExplorePage";
 import { CreateRoomPage } from "./features/rooms/CreateRoomPage";
 import { JoinPage } from "./features/rooms/JoinPage";
 import { RoomPage } from "./features/rooms/RoomPage";
+import { RoomSettingsPage } from "./features/rooms/RoomSettingsPage";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -61,6 +62,7 @@ export const routes: RouteObject[] = [
               { path: "explore", element: <ExplorePage /> },
               { path: "rooms/new", element: <CreateRoomPage /> },
               { path: "rooms/:roomId", element: <RoomPage /> },
+              { path: "rooms/:roomId/settings", element: <RoomSettingsPage /> },
               { path: "profile", element: <ProfilePage /> },
               { path: "settings/account", element: <AccountSettingsPage /> },
               { path: "settings/security", element: <SecuritySettingsPage /> },

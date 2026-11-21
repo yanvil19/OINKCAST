@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { describeApiError } from "../../api/client";
 import { joinPublicRoom, type RoomDetail } from "../../api/rooms";
-import { Button } from "../../components/Button";
+import { Button, ButtonLink } from "../../components/Button";
 import { CoinIcon } from "../../components/CoinIcon";
 import { Notice } from "../../components/Notice";
 import { LeaveRoomButton } from "./LeaveRoomButton";
@@ -34,6 +34,13 @@ export function RoomHeader({ room }: Props) {
 }
 
 function RoomHeaderAction({ room }: Props) {
+  if (room.my_role === "owner") {
+    return (
+      <ButtonLink variant="secondary" to={`/rooms/${room.id}/settings`}>
+        Room settings
+      </ButtonLink>
+    );
+  }
   if (room.my_role === "member" || room.my_role === "mod") {
     return <LeaveRoomButton room={room} />;
   }
