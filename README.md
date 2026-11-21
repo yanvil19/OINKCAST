@@ -18,6 +18,7 @@ exchanged, and they have no real-world value.
     admins (`/settings/security`), the welcome step (username, age, Terms, welcome coins).
   - The legal and help pages (`/terms`, `/privacy`, `/rules`, `/help`). The first three
     are drafts waiting for a lawyer's review.
+  - The "Piggy is waking up..." loader while the free backend wakes up.
   - A welcome section for each landing page: visitors and players at `/`, admins and the
     Super Admin at `/admin` (after 2FA).
   - In the admin area, the system settings page (`/admin/settings`): the Super Admin

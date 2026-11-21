@@ -20,9 +20,13 @@ export type SentRequest = {
 
 /**
  * Answers by "METHOD /path" (without the query string), e.g. "POST /_allauth/browser/v1/auth/login".
- * A function answers each request fresh, for answers that change during a test.
+ * A function answers each request fresh, for answers that change during a test. It can also
+ * answer later (a promise), e.g. to play a server that is slow to wake up.
  */
-export type FakeAnswers = Record<string, FakeAnswer | ((request: SentRequest) => FakeAnswer)>;
+export type FakeAnswers = Record<
+  string,
+  FakeAnswer | ((request: SentRequest) => FakeAnswer | Promise<FakeAnswer>)
+>;
 
 export const NOT_LOGGED_IN_ANSWER: FakeAnswer = {
   status: 401,
@@ -70,7 +74,7 @@ export function fakeApi(answers: FakeAnswers = {}): SentRequest[] {
     }
 
     if (typeof answer === "function") {
-      return jsonResponse(answer(sentRequest));
+      return jsonResponse(await answer(sentRequest));
     }
     return jsonResponse(answer);
   });

@@ -268,11 +268,11 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `PiggyBank` | Pixel piggy sprite with the balance below it |
 | `GiftBox` | Pixel gift sprite with a countdown or "Ready!" |
 | `Toast` | Small Card in the corner with a pastel role strip (Mint, Rose, Peach, Sky) |
-| `Loader` | Sleepy piggy: *"Piggy is waking up..."* |
+| `Loader` | Sleepy piggy with two pixel "z" letters that pulse gently: *"Piggy is waking up..."* |
 | `ThemeToggle` | Monitor, sun and moon icon buttons (System, Light, Dark) in a small `rounded-full` pill, on the same line as the copyright in the footer (section 1). Each button has an `aria-label` and a `title` with its name. A pick that changes the colors plays the theme paint (section 10) |
 | `PixelArt` | Draws a sprite from rows of characters, one per pixel, as an SVG with crisp edges. Each character maps to a color token (e.g. Ink or Page), and the size is a whole-number scale (section 5) |
 | `QrCode` | A QR code drawn with `PixelArt`, with a 4-square quiet border. Always dark squares on a light background, in both themes (the dark theme swaps Ink and Page back), because cameras read codes best that way. Screen readers skip it, so the same information shows as text next to it |
-| `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Used next to the logo and on the pig cursor (section 8) |
+| `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Moods change the eyes: happy (default), sleepy (closed, a flat line) and sad (droopy). Used next to the logo, on the pig cursor (section 8) and in the mascot moments |
 | `MetricCard` | Admin number card (see section 17) |
 | `DataTable` | Admin tables (see section 17) |
 

@@ -249,6 +249,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 - The free backend sleeps after 15 minutes idle.
 - If a request takes long, show *"Piggy is waking up..."* with the sleepy piggy sprite.
+  - It shows in a small card at the bottom of the screen once page data has been loading for 3 seconds (`hooks/useIsServerSlow.ts`), and goes away when the server answers.
+  - Only page data (queries) counts: actions like logging in are slow on purpose (password hashing).
 
 ## 15. Store 🔵 V2
 

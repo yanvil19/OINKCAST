@@ -2,6 +2,7 @@ import { Outlet, ScrollRestoration } from "react-router";
 
 import { WelcomeStepGate } from "../features/onboarding/WelcomeStepGate";
 import { ThemePaintCursor } from "../features/theme/ThemePaintCursor";
+import { ServerWakeUpLoader } from "./ServerWakeUpLoader";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -20,6 +21,7 @@ export function AppLayout() {
         </div>
       </main>
       <SiteFooter />
+      <ServerWakeUpLoader />
       <ThemePaintCursor />
       {/* Start each new page at the top, and go back to the old scroll spot on "Back". */}
       <ScrollRestoration />
