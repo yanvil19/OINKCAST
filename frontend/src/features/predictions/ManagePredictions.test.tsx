@@ -45,6 +45,11 @@ async function findPredictionCard() {
   return screen.findByRole("article", { name: "Will the movie start on time?" });
 }
 
+/** The timer choices of the new prediction form. The pick form has its own "Custom" (coins). */
+function timerChoices() {
+  return within(screen.getByRole("group", { name: "Picks close in" }));
+}
+
 describe("Creating predictions", () => {
   it("posts a question with its answers, a custom timer and result rules", async () => {
     let isPosted = false;
@@ -73,7 +78,7 @@ describe("Creating predictions", () => {
     await user.type(screen.getByLabelText("Answer 2"), "Team Moo");
     await user.click(screen.getByRole("button", { name: "Add answer" }));
     await user.type(screen.getByLabelText("Answer 3"), "A tie");
-    await user.click(screen.getByRole("radio", { name: "Custom" }));
+    await user.click(timerChoices().getByRole("radio", { name: "Custom" }));
     await user.clear(screen.getByLabelText("How long"));
     await user.type(screen.getByLabelText("How long"), "2");
     await user.click(screen.getByRole("button", { name: "Hours" }));
@@ -118,7 +123,7 @@ describe("Creating predictions", () => {
 
     expect(screen.getByRole("radio", { name: "10 minutes" })).toBeChecked();
     expect(screen.queryByLabelText("How long")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Custom" }));
+    await user.click(timerChoices().getByRole("radio", { name: "Custom" }));
     expect(screen.getByLabelText("How long")).toHaveValue(10);
     expect(screen.getByText("From 30 seconds to 7 days.")).toBeInTheDocument();
   });
@@ -169,7 +174,7 @@ describe("Creating predictions", () => {
 
     expect(screen.getByRole("radio", { name: "10 minutes" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "30 minutes" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Custom" })).toBeInTheDocument();
+    expect(timerChoices().getByRole("radio", { name: "Custom" })).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "1 minute" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "2 minutes" })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "60 minutes" })).not.toBeInTheDocument();
@@ -183,7 +188,7 @@ describe("Creating predictions", () => {
     await user.type(screen.getByLabelText("Question"), "Snow this winter?");
     await user.type(screen.getByLabelText("Answer 1"), "Yes");
     await user.type(screen.getByLabelText("Answer 2"), "No");
-    await user.click(screen.getByRole("radio", { name: "Custom" }));
+    await user.click(timerChoices().getByRole("radio", { name: "Custom" }));
     await user.clear(screen.getByLabelText("How long"));
     await user.type(screen.getByLabelText("How long"), "30");
     await user.click(screen.getByRole("button", { name: "Days" }));

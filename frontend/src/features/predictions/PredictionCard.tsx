@@ -80,7 +80,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
         <span>By {prediction.created_by.username}</span>
       </p>
 
-      {isPickOpen && <PickForm prediction={prediction} chosenAnswerId={answerIdForPick} />}
+      {isPickOpen && <PickForm prediction={prediction} chosenAnswerId={answerIdForPick} coin={coin} />}
 
       <PredictionOutcome prediction={prediction} isLocked={isLocked} />
 

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Me } from "../../api/me";
@@ -64,6 +64,7 @@ describe("PickForm", () => {
     const card = await findPredictionCard();
 
     await user.click(within(card).getByLabelText("No"));
+    await user.click(within(card).getByRole("radio", { name: "Custom" }));
     await user.type(within(card).getByLabelText("Coins"), "15");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
     const dialog = screen.getByRole("dialog", { name: "Confirm your pick" });
@@ -121,12 +122,56 @@ describe("PickForm", () => {
     const { user } = renderApp("/rooms/7");
     const card = await findPredictionCard();
 
+    await user.click(within(card).getByRole("radio", { name: "Custom" }));
     await user.type(within(card).getByLabelText("Coins"), "10");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
 
     expect(within(card).getByText("Tap an answer above first.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(sentRequests.some((request) => request.method === "POST")).toBe(false);
+  });
+
+  it("picks a quick amount, offering only amounts within my limit", async () => {
+    const sentRequests = fakeApi(
+      pickAnswers({
+        me: sampleMe({ balance: 300, max_coins_per_pick: 1_000 }),
+        extraAnswers: {
+          "POST /api/predictions/11/picks": {
+            status: 200,
+            body: { prediction: samplePrediction(), balance: 50 },
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+    const card = await findPredictionCard();
+
+    // 5,000 is over the per-prediction limit; 1,000 is more than my 300 coins.
+    expect(within(card).queryByRole("radio", { name: "5,000 coins" })).not.toBeInTheDocument();
+    expect(within(card).getByRole("radio", { name: "1,000 coins" })).toBeDisabled();
+    await user.click(within(card).getByText("Yes"));
+    await user.click(within(card).getByRole("radio", { name: "250 coins" }));
+    await user.click(within(card).getByRole("button", { name: "Pick" }));
+    const dialog = screen.getByRole("dialog", { name: "Confirm your pick" });
+    expect(dialog).toHaveTextContent("Put 250 coins on Yes?");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm pick" }));
+
+    await waitFor(() => {
+      const pick = sentRequests.find((request) => request.path === "/api/predictions/11/picks");
+      expect(pick?.body).toEqual({ answer_id: 21, amount: 250 });
+    });
+  });
+
+  it("asks how many coins when Pick is pressed without an amount", async () => {
+    fakeApi(pickAnswers());
+    const { user } = renderApp("/rooms/7");
+    const card = await findPredictionCard();
+
+    await user.click(within(card).getByText("Yes"));
+    await user.click(within(card).getByRole("button", { name: "Pick" }));
+
+    expect(within(card).getByText("Choose how many coins first.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("keeps the other answers out of reach after the first pick", async () => {
@@ -169,6 +214,7 @@ describe("PickForm", () => {
     const card = await findPredictionCard();
 
     await user.click(within(card).getByLabelText("Yes"));
+    await user.click(within(card).getByRole("radio", { name: "Custom" }));
     await user.type(within(card).getByLabelText("Coins"), "10");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Confirm pick" }));

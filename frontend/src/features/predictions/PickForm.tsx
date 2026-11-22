@@ -5,12 +5,13 @@ import { describeApiError } from "../../api/client";
 import type { Me } from "../../api/me";
 import { makePick, type Prediction } from "../../api/predictions";
 import { Button } from "../../components/Button";
+import type { CoinPixels } from "../../components/coinArt";
 import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
-import { TextButton } from "../../components/TextButton";
-import { TextInput } from "../../components/TextInput";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
 import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
+import { CoinAmountField } from "./CoinAmountField";
+import { chosenCoinAmount, presetsWithinPickLimit, type CoinChoice } from "./coinChoices";
 import { mostCoinsToAdd } from "./pickLimits";
 import { replacePredictionInLists } from "./predictionCache";
 
@@ -18,6 +19,8 @@ type Props = {
   prediction: Prediction;
   /** The answer tapped on the card (always my pick's answer after the first pick). */
   chosenAnswerId: number | null;
+  /** The room's coin, or null for the default coin. */
+  coin: CoinPixels | null;
 };
 
 type PickRequest = {
@@ -30,24 +33,26 @@ type PickRequest = {
  * first pick the answer stays the same, and more coins can be added to it. The form shows the
  * most coins that can still go in; the server checks it all again.
  */
-export function PickForm({ prediction, chosenAnswerId }: Props) {
+export function PickForm({ prediction, chosenAnswerId, coin }: Props) {
   const me = useMe();
   if (!me.data) {
     return null;
   }
-  return <PickFormFields prediction={prediction} chosenAnswerId={chosenAnswerId} me={me.data} />;
+  return <PickFormFields prediction={prediction} chosenAnswerId={chosenAnswerId} coin={coin} me={me.data} />;
 }
 
 type FieldsProps = Props & {
   me: Me;
 };
 
-function PickFormFields({ prediction, chosenAnswerId, me }: FieldsProps) {
+function PickFormFields({ prediction, chosenAnswerId, coin, me }: FieldsProps) {
   const queryClient = useQueryClient();
   const myPick = prediction.my_pick;
-  const [amountText, setAmountText] = useState("");
+  const [coinChoice, setCoinChoice] = useState<CoinChoice | null>(null);
+  const [customAmountText, setCustomAmountText] = useState("");
   const [pickToConfirm, setPickToConfirm] = useState<PickRequest | null>(null);
   const [wasSentWithoutAnswer, setWasSentWithoutAnswer] = useState(false);
+  const [wasSentWithoutCoins, setWasSentWithoutCoins] = useState(false);
 
   const pick = useMutation({
     mutationFn: (request: PickRequest) => makePick(prediction.id, request.answerId, request.amount),
@@ -59,7 +64,9 @@ function PickFormFields({ prediction, chosenAnswerId, me }: FieldsProps) {
         }
         return { ...oldMe, balance: result.balance };
       });
-      setAmountText("");
+      // Start fresh: after this pick, fewer coins may be left for the same amounts.
+      setCoinChoice(null);
+      setCustomAmountText("");
       setPickToConfirm(null);
       await queryClient.invalidateQueries({ queryKey: COIN_HISTORY_QUERY_KEY });
     },
@@ -77,7 +84,12 @@ function PickFormFields({ prediction, chosenAnswerId, me }: FieldsProps) {
       setWasSentWithoutAnswer(true);
       return;
     }
-    setPickToConfirm({ answerId: chosenAnswerId, amount: Number(amountText) });
+    const amount = chosenCoinAmount(coinChoice, customAmountText);
+    if (amount === null) {
+      setWasSentWithoutCoins(true);
+      return;
+    }
+    setPickToConfirm({ answerId: chosenAnswerId, amount });
   }
 
   const chosenAnswer = prediction.answers.find((answer) => answer.id === chosenAnswerId);
@@ -93,26 +105,22 @@ function PickFormFields({ prediction, chosenAnswerId, me }: FieldsProps) {
         </p>
       )}
 
-      <div className="space-y-2">
-        <TextInput
-          label="Coins"
-          type="number"
-          inputMode="numeric"
-          name={`coins-${prediction.id}`}
-          min={1}
-          max={mostCoins}
-          required
-          value={amountText}
-          onChange={(event) => setAmountText(event.target.value)}
-        />
-        <p className="text-sm text-ink-faint">
-          Up to {mostCoins.toLocaleString("en")} coins.{" "}
-          <TextButton onClick={() => setAmountText(String(mostCoins))}>Use the most</TextButton>
-        </p>
-      </div>
+      <CoinAmountField
+        predictionId={prediction.id}
+        coin={coin}
+        presets={presetsWithinPickLimit(me.max_coins_per_pick)}
+        mostCoins={mostCoins}
+        choice={coinChoice}
+        customAmountText={customAmountText}
+        onChoose={setCoinChoice}
+        onCustomAmountChange={setCustomAmountText}
+      />
 
       {wasSentWithoutAnswer && chosenAnswerId === null && (
         <Notice tone="error">Tap an answer above first.</Notice>
+      )}
+      {wasSentWithoutCoins && coinChoice === null && (
+        <Notice tone="error">Choose how many coins first.</Notice>
       )}
       {pick.error && <Notice tone="error">{describeApiError(pick.error)}</Notice>}
 
