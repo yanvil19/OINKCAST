@@ -7,14 +7,18 @@ import { ArrowLeftIcon, ArrowRightIcon } from "../../components/Icons";
 import { joinClassNames } from "../../components/joinClassNames";
 import { PredictionCard } from "./PredictionCard";
 import type { SwipeDirection } from "./swipeMath";
-import { useCardSwipe } from "./useCardSwipe";
+import { useCardSwipe, type CardMotion } from "./useCardSwipe";
 
 // Load the next page while there are still this many cards left to swipe through.
 const LOAD_MORE_WHEN_CARDS_LEFT = 2;
 // At most two cards peek out under the top one.
 const MOST_CARDS_BEHIND = 2;
+const TOP_CARD_CLASSES = "relative touch-pan-y";
+// While it moves, the card gets its own layer: the browser slides it without redrawing the
+// prediction on every frame. At rest it doesn't need one.
+const MOVING_CLASSES = "will-change-transform";
 // While dragging, the card shows a grabbing hand and its text isn't selected by the drag.
-const DRAGGING_CLASSES = "cursor-grabbing select-none";
+const DRAGGING_CLASSES = "cursor-grabbing select-none will-change-transform";
 
 type Props = {
   /** The active predictions loaded so far, newest first. */
@@ -69,7 +73,7 @@ export function PredictionDeck({
     }
   }
 
-  const { isDragging, cardStyle, cardHandlers, swipe } = useCardSwipe({
+  const { motion, cardRef, cardHandlers, swipe } = useCardSwipe({
     canGo,
     onSwiped: (direction) => showCard(direction === "left" ? topIndex + 1 : topIndex - 1),
   });
@@ -112,8 +116,8 @@ export function PredictionDeck({
           role="group"
           aria-roledescription="slide"
           aria-label={position}
-          className={joinClassNames("relative touch-pan-y", isDragging ? DRAGGING_CLASSES : undefined)}
-          style={cardStyle}
+          ref={cardRef}
+          className={joinClassNames(TOP_CARD_CLASSES, classesWhile(motion))}
           {...cardHandlers}
         >
           <div className="motion-safe:animate-deck-enter">
@@ -156,6 +160,16 @@ export function PredictionDeck({
       )}
     </section>
   );
+}
+
+function classesWhile(motion: CardMotion): string | undefined {
+  if (motion === "dragging") {
+    return DRAGGING_CLASSES;
+  }
+  if (motion === "flying") {
+    return MOVING_CLASSES;
+  }
+  return undefined;
 }
 
 /**
