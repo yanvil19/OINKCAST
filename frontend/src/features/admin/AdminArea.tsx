@@ -39,7 +39,7 @@ export function AdminArea() {
       {/* Always at the top, so admins know they're in the admin area (STYLES.md section 17). */}
       <Badge>Admin</Badge>
       <div className="grid gap-6 md:grid-cols-[12rem_1fr]">
-        <AdminMenu />
+        <AdminMenu isSuperAdmin={me.data.is_super_admin} />
         {/* min-w-0 lets wide content (tables) scroll inside the page instead of stretching it. */}
         <div className="min-w-0">
           <Outlet />

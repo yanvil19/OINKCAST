@@ -35,7 +35,7 @@ function SettingsNote({ isSuperAdmin }: { isSuperAdmin: boolean }) {
     return (
       <p className="max-w-prose text-ink-soft">
         As the Super Admin, you can also change the <TextLink to="/admin/settings">system settings</TextLink>{" "}
-        and add or remove admins.
+        and <TextLink to="/admin/admins">add or remove admins</TextLink>.
       </p>
     );
   }

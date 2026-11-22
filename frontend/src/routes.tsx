@@ -116,6 +116,13 @@ export const routes: RouteObject[] = [
                       return { Component: SystemSettingsPage };
                     },
                   },
+                  {
+                    path: "admins",
+                    lazy: async () => {
+                      const { AdminTeamPage } = await import("./features/admin/AdminTeamPage");
+                      return { Component: AdminTeamPage };
+                    },
+                  },
                 ],
               },
             ],

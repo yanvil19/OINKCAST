@@ -44,7 +44,7 @@ exchanged, and they have no real-world value.
   - Admin moderation: coin reports, coins and text waiting for review, and a room lookup to
     delete rooms or cancel and remove predictions.
   - Admin audit log: every admin action, filtered by admin, action, user and dates.
-  - Not written yet: the admins page (Super Admin adds and removes admins).
+  - Admins page (Super Admin only): the admin list with their 2FA, adding and removing admins.
 
 ## Backend
 

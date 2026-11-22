@@ -329,7 +329,7 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - **Confirm it's you:** allauth only allows changes to 2FA (and later the password and email) within 5 minutes of confirming, and logging in doesn't count. Email accounts type their password. Google and Discord accounts type a code from their app if they have 2FA, or get a code by email. When a change comes too late, the page asks again, then makes the same change.
   - The admin pages are loaded as a separate code chunk (lazy route), so regular visitors don't download them.
   - Visitors who open `/admin` go to `/login`. Players see the normal not-found page, the same way the admin API answers them with 404.
-- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists the pages built so far: Home, Users, Moderation, System settings and Audit log.
+- **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists Home, Users, Moderation, System settings and Audit log, plus Admins for the Super Admin only.
 - **Dashboard home (`/admin`):** a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions changing the system settings and adding and removing admins; an Oinkcast Admin's says they can see the system settings but only the Super Admin changes them.
 - **Overview (metrics):** number cards on the dashboard home, under the welcome, in groups (the server counts them at most every 5 minutes; the page says when):
   - **Needs attention:** open reports, coins waiting for review, text waiting for review
@@ -363,6 +363,10 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - Picking an admin's or user's name in the table shows only their entries, as an "Admin: name" or "About: name" chip with an X to remove it.
   - Every filter lives in the address (`?admin=&action=&user=&from=&to=`). A user's admin page links to "Full history in the audit log" (`?user=`).
 - **Admins (Super Admin only):** add or remove Oinkcast Admins.
+  - `/admin/admins`: a table of the Super Admin and every Oinkcast Admin (name linking to their user page, email, and whether 2FA is on: "Off, can't open the admin area yet"). Each Oinkcast Admin has a "Remove" button; the Super Admin has none. "Show more" loads the next page.
+  - **Add an admin:** search players by username, email or id (the same search as `/admin/users`, first page only). Each result has "Make admin", except admins, banned and deleted accounts (the server refuses those).
+  - Adding and removing open a confirm dialog that says what changes ("They need 2FA before the admin area opens for them", or "Their past actions stay in the audit log"). Both need a login or "confirm it's you" in the last 5 minutes: the dialog asks to confirm it's you, then makes the same change.
+  - Only the Super Admin sees "Admins" in the admin menu, and the dashboard home's "add or remove admins" links here. An Oinkcast Admin who opens the address sees *"Only the Super Admin can add or remove admins."*
 
 ### Admin Upgrades 🔵 V2
 - **Charts** over time from daily metrics snapshots
