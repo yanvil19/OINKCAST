@@ -80,7 +80,7 @@ frontend/
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
 | `/rooms/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
 | `/rooms/:roomId/settings` | Room settings, mods, invite code, coin design, delete room | 🟢 V1 |
-| `/profile` | My profile: username, join date, balance, and the coin history (newest first, "Show more" for older lines, with prediction words: Pick, Reward, Coins back) | 🟢 V1 |
+| `/profile` | My profile: username, join date, balance, and the coin history (newest first, "Show more" for older lines, with prediction words: Pick, Reward, Coins back; a line about a prediction links to its room) | 🟢 V1 |
 | `/signup` | Sign up with email | 🟢 V1 |
 | `/verify-email/:key` | Confirm email from Brevo link | 🟢 V1 |
 | `/forgot-password` | Ask for a reset link | 🟢 V1 |

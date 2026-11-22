@@ -60,6 +60,7 @@ describe("ProfilePage", () => {
     }
     expect(within(pickLine).getByText("Pick")).toBeInTheDocument();
     expect(within(pickLine).getByText(/Will it rain today\?/)).toBeInTheDocument();
+    expect(within(pickLine).getByRole("link", { name: "Weather club" })).toHaveAttribute("href", "/rooms/4");
     expect(within(pickLine).getByText("-30")).toBeInTheDocument();
     expect(within(giftLine).getByText("Daily gift")).toBeInTheDocument();
     expect(within(giftLine).getByText("+50")).toBeInTheDocument();

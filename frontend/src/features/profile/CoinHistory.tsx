@@ -5,6 +5,7 @@ import { Card } from "../../components/Card";
 import { COIN_CHANGE_REASON_LABELS, formatCoinChange } from "../../components/coinChange";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
+import { TextLink } from "../../components/TextLink";
 import { useCoinHistory } from "./useCoinHistory";
 
 /** Every coin that went in or out of the piggy bank, newest first (FRONTEND.md section 3, `/profile`). */
@@ -59,7 +60,10 @@ function CoinHistoryLine({ entry }: { entry: CoinHistoryEntry }) {
         {entry.prediction && (
           <p className="text-sm break-words text-ink-soft">
             {entry.prediction.question}{" "}
-            <span className="text-ink-faint">in {entry.prediction.room_name}</span>
+            <span className="text-ink-faint">
+              {/* A deleted room, or a private one the player left, opens the room page's "not found". */}
+              in <TextLink to={`/rooms/${entry.prediction.room_id}`}>{entry.prediction.room_name}</TextLink>
+            </span>
           </p>
         )}
         <p className="mono-label text-ink-faint">{formatDateTime(entry.created_at)}</p>
