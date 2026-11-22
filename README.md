@@ -7,6 +7,13 @@ exchanged, and they have no real-world value.
 - Docs: `md-files/` (start with `oinkcast-v1.md`)
 - Coding rules: `md-files/CODING-RULES.md`
 
+## Quick start (Windows)
+
+After the one-time setup in [Backend](#backend) and [Frontend](#frontend), run `dev` from
+the project folder (or double-click `dev.cmd`). It opens two windows: the backend (runs
+`migrate`, then uvicorn on http://localhost:8000) and the frontend (http://localhost:5173).
+Close a window to stop that server.
+
 ## Status
 
 - **Backend (Django):** V1 is built and tested.
