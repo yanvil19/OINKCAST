@@ -148,15 +148,16 @@ describe("RoomPage", () => {
   });
 
   it("searches the predictions by their question", async () => {
-    const snackPrediction = samplePrediction({ id: 15, question: "Which snack runs out first?" });
+    // The movie prediction is newer, so it's the deck's top card before searching.
     const moviePrediction = samplePrediction({ id: 16, question: "Will the movie start on time?" });
+    const snackPrediction = samplePrediction({ id: 15, question: "Which snack runs out first?" });
     const sentRequests = fakeApi(
       roomAnswers({
         extraAnswers: {
           // Like the server: only questions containing the search, in any letter case.
           "GET /api/rooms/7/predictions": (request) => {
             const search = (request.query.get("search") ?? "").toLowerCase();
-            const matches = [snackPrediction, moviePrediction].filter((prediction) =>
+            const matches = [moviePrediction, snackPrediction].filter((prediction) =>
               prediction.question.toLowerCase().includes(search),
             );
             return { status: 200, body: samplePage(matches) };

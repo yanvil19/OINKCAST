@@ -342,11 +342,13 @@ describe("Ongoing dots", () => {
       }),
     );
 
-    renderApp("/rooms/7");
+    const { user } = renderApp("/rooms/7");
 
     const openCard = await findPredictionCard();
-    const lockedCard = screen.getByRole("article", { name: "Who brings snacks?" });
     expect(within(openCard).getByTestId("ongoing-dots")).toBeInTheDocument();
+    // Active predictions are a deck: the locked one is the next card.
+    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    const lockedCard = await screen.findByRole("article", { name: "Who brings snacks?" });
     expect(within(lockedCard).getByTestId("ongoing-dots")).toBeInTheDocument();
   });
 

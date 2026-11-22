@@ -32,11 +32,14 @@ const MAX_ANSWERS = 10;
 
 type Props = {
   room: RoomDetail;
+  /** After the prediction is posted (the form is done). */
+  onPosted: () => void;
+  /** "Cancel": close the form without posting. */
   onClose: () => void;
 };
 
 /** "New prediction" for the room's owner and mods (FRONTEND.md section 9). */
-export function CreatePredictionForm({ room, onClose }: Props) {
+export function CreatePredictionForm({ room, onPosted, onClose }: Props) {
   const siteConfig = useSiteConfig();
   if (!siteConfig.data) {
     return null;
@@ -46,6 +49,7 @@ export function CreatePredictionForm({ room, onClose }: Props) {
       room={room}
       limits={siteConfig.data.limits}
       isAiHelperOn={siteConfig.data.ai_features_enabled}
+      onPosted={onPosted}
       onClose={onClose}
     />
   );
@@ -62,7 +66,7 @@ type DraftAnswer = {
   text: string;
 };
 
-function PredictionFields({ room, limits, isAiHelperOn, onClose }: FieldsProps) {
+function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: FieldsProps) {
   const headingId = useId();
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState("");
@@ -92,7 +96,7 @@ function PredictionFields({ room, limits, isAiHelperOn, onClose }: FieldsProps) 
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: predictionListQueryKey(room.id, "active") });
-      onClose();
+      onPosted();
     },
   });
 

@@ -10,6 +10,8 @@ import { FakeWebSocket } from "./fakeWebSocket";
 // jsdom can't scroll, and React Router's <ScrollRestoration> scrolls on every page change.
 // Without this, each test prints "Not implemented: Window's scrollTo() method".
 window.scrollTo = () => {};
+// jsdom has pointer events but not pointer capture, which the prediction deck's swipe uses.
+Element.prototype.setPointerCapture = () => {};
 
 beforeEach(() => {
   // Every test starts on a device that prefers the light theme...

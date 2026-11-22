@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { describeApiError } from "../../api/client";
 import { QUESTION_MAX_LENGTH, type PredictionListState } from "../../api/predictions";
@@ -12,6 +12,7 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useServerNow } from "../../hooks/useServerNow";
 import { CreatePredictionForm } from "./CreatePredictionForm";
 import { PredictionCard } from "./PredictionCard";
+import { PredictionDeck } from "./PredictionDeck";
 import { useRoomPredictions } from "./predictionQueries";
 
 // Wait until the player stops typing before searching.
@@ -35,12 +36,19 @@ export function RoomPredictions({ room }: Props) {
   const [isCreating, setIsCreating] = useState(false);
   const [typedSearch, setTypedSearch] = useState("");
   const search = useDebouncedValue(typedSearch.trim(), SEARCH_DELAY_MS);
+  // Counts posted predictions, so the deck starts over at the newest one after each.
+  const [postedCount, setPostedCount] = useState(0);
   const canManage = room.my_role === "owner" || room.my_role === "mod";
 
   function startCreating() {
     setIsCreating(true);
     // A new prediction lands in the active list, so show that one.
     setListState("active");
+  }
+
+  function finishCreating() {
+    setIsCreating(false);
+    setPostedCount((count) => count + 1);
   }
 
   return (
@@ -64,7 +72,9 @@ export function RoomPredictions({ room }: Props) {
           />
         </div>
       </div>
-      {isCreating && <CreatePredictionForm room={room} onClose={() => setIsCreating(false)} />}
+      {isCreating && (
+        <CreatePredictionForm room={room} onPosted={finishCreating} onClose={() => setIsCreating(false)} />
+      )}
       <TextInput
         label="Search predictions"
         icon={<SearchIcon />}
@@ -80,6 +90,7 @@ export function RoomPredictions({ room }: Props) {
         room={room}
         listState={listState}
         search={search}
+        deckStartKey={`${search}-${postedCount}`}
         canManage={canManage}
       />
     </section>
@@ -91,14 +102,19 @@ type ListProps = {
   listState: PredictionListState;
   /** Only questions containing this, or "" for all. */
   search: string;
+  /** Changes when the deck should start over at its first card (a new search or prediction). */
+  deckStartKey: string;
   canManage: boolean;
 };
 
-function PredictionList({ room, listState, search, canManage }: ListProps) {
+/** Active predictions as a swipeable deck; past ones as a list with "Show more". */
+function PredictionList({ room, listState, search, deckStartKey, canManage }: ListProps) {
   const predictions = useRoomPredictions(room.id, listState, search);
   const firstPage = predictions.data?.pages[0];
   // Before the first answer, the room's own server time keeps the clock correct.
   const serverNow = useServerNow(firstPage?.server_time ?? room.server_time, predictions.dataUpdatedAt);
+  const { fetchNextPage } = predictions;
+  const loadMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
 
   if (predictions.error) {
     return <Notice tone="error">{describeApiError(predictions.error)}</Notice>;
@@ -110,6 +126,22 @@ function PredictionList({ room, listState, search, canManage }: ListProps) {
   const allPredictions = predictions.data.pages.flatMap((page) => page.items);
   if (allPredictions.length === 0) {
     return <NoPredictions listState={listState} search={search} />;
+  }
+
+  if (listState === "active") {
+    return (
+      <PredictionDeck
+        key={deckStartKey}
+        predictions={allPredictions}
+        totalCount={firstPage?.count ?? allPredictions.length}
+        hasMore={predictions.hasNextPage}
+        isLoadingMore={predictions.isFetchingNextPage}
+        onLoadMore={loadMore}
+        room={room}
+        serverNow={serverNow}
+        canManage={canManage}
+      />
+    );
   }
 
   return (
@@ -130,7 +162,7 @@ function PredictionList({ room, listState, search, canManage }: ListProps) {
           variant="secondary"
           className="w-full"
           disabled={predictions.isFetchingNextPage}
-          onClick={() => void predictions.fetchNextPage()}
+          onClick={loadMore}
         >
           {predictions.isFetchingNextPage ? "Loading..." : "Show more"}
         </Button>

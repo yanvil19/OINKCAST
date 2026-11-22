@@ -68,6 +68,8 @@
      (step-end holds each position until the next one). With reduced motion they only fade. */
   --animate-dot-hop: dot-hop 1200ms step-end infinite;
   --animate-dot-fade: dot-fade 1200ms ease-in-out infinite;
+  /* The prediction deck's new top card rises into place after a swipe. */
+  --animate-deck-enter: deck-enter 200ms ease-out;
 
   @keyframes dot-hop {
     0%,
@@ -83,6 +85,13 @@
     }
     30% {
       transform: translateY(-2px);
+    }
+  }
+
+  @keyframes deck-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
     }
   }
 

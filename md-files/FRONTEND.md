@@ -212,9 +212,15 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 ## 9. Predictions 🟢 V1
 
 - **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
-  - "New prediction" above the list opens the form: "Question", "Answer 1", "Answer 2" ("Add answer", and a remove button once there are more than 2), "Picks close in", and "Result rules (optional)". "Post prediction" adds it to the active list.
+  - "New prediction" above the list opens the form: "Question", "Answer 1", "Answer 2" ("Add answer", and a remove button once there are more than 2), "Picks close in", and "Result rules (optional)". "Post prediction" adds it to the active list, and the deck starts over at it (the newest card).
   - "Picks close in" is a row of round chips: **1m, 2m, 10m, 30m, 60m** and **Custom** (10m is chosen at first). Custom shows a number with Minutes, Hours or Days, and *"From 30 seconds to 7 days."* Chips outside the timer limits in the system settings aren't shown.
   - A custom timer outside the limits isn't sent: *"Picks can stay open from 30 seconds to 7 days."*
+- **Active deck:** active predictions are a deck of cards (`PredictionDeck`), one at a time, newest on top. Up to two cards peek out under the top one while more are left.
+  - Swipe the card left for the next prediction and right for the one before, like a dating app, with a finger, a pen or a mouse. The card follows the drag and tilts (up to 12 degrees). Let go after 80px and it flies off the screen; less, and it springs back. At the first or last card the drag only follows a little (a rubber band) and springs back.
+  - A drag starts only after 10px sideways (more sideways than up or down), so taps on answers and page scrolling still work, and a press on the "Coins" field selects text instead. The click at the end of a drag doesn't count.
+  - Under the deck: Previous and Next arrow buttons (disabled at the ends), the place in the deck ("2 of 5", read out when it changes) and *"Swipe the card to see more."* With one prediction there are no controls.
+  - The next page loads by itself while 2 or fewer cards are left. The deck remembers which prediction is on top through live updates; if that one leaves the list (it got its result), the card that takes its place is on top. A new search starts over at the first card.
+  - Past predictions stay a list with "Show more".
 - **Search:** a "Search predictions" box above the list finds predictions by their question (any letter case) in the list that's showing, Active or Past (`search` on `GET /rooms/{id}/predictions`). It searches 0.3s after typing stops and keeps the last results on screen while the new ones load. No match: *"No active predictions match "dragons"."*
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
   - Members choose by tapping an answer on the card: each answer row of an open prediction is a radio choice, with a pixel radio (`PixelRadio`) next to its totals. The chosen row gets a clear highlight: an Ink border and ring on Surface. Arrow keys move between answers.
