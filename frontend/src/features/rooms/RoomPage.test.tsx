@@ -56,6 +56,9 @@ describe("RoomPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Movie night" })).toBeInTheDocument();
     const prediction = await screen.findByRole("article", { name: "Will the movie start on time?" });
     expect(within(prediction).getByText(/Locks in/)).toBeInTheDocument();
+    // Posted at 11:00, locks at 13:00, and the server says it's 12:00: half the time is left.
+    const timeBar = within(prediction).getByTestId("pick-time-bar");
+    expect(parseFloat(timeBar.style.width)).toBeCloseTo(50, 0);
     // A member sees each answer as a choice to tap, with its totals in the same row.
     const answers = within(prediction)
       .getAllByRole("radio")
@@ -82,6 +85,7 @@ describe("RoomPage", () => {
 
     const prediction = await screen.findByRole("article", { name: "Will the movie start on time?" });
     expect(within(prediction).getByText("Locked")).toBeInTheDocument();
+    expect(within(prediction).queryByTestId("pick-time-bar")).not.toBeInTheDocument();
     expect(
       within(prediction).getByText(/Refunded automatically if there's no result by Nov 27, 2026/),
     ).toBeInTheDocument();

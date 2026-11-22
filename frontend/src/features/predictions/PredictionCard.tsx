@@ -6,6 +6,7 @@ import { CoinIcon } from "../../components/CoinIcon";
 import { useMe } from "../../hooks/useMe";
 import { OngoingDots } from "./OngoingDots";
 import { PickForm } from "./PickForm";
+import { PickTimeBar } from "./PickTimeBar";
 import { mostCoinsToAdd } from "./pickLimits";
 import { PredictionAnswers, type AnswerChoosing } from "./PredictionAnswers";
 import { PredictionOutcome } from "./PredictionOutcome";
@@ -59,6 +60,9 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
           {/* "Open" covers both picks still open and locked while waiting for the result. */}
           {prediction.status === "open" && <OngoingDots />}
         </div>
+        {prediction.status === "open" && !isLocked && (
+          <PickTimeBar prediction={prediction} serverNow={serverNow} />
+        )}
         <h3 id={questionId} className="text-xl break-words">
           {prediction.question}
         </h3>

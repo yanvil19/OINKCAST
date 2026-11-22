@@ -342,6 +342,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
   - Gift wiggle when ready
   - Coins bouncing into the piggy on collect. After the welcome step, three default coins drop one after another (250ms apart, 900ms each) behind the piggy's head and fade into it, and the piggy bounces as each one lands. With reduced motion only the piggy shows, standing still
   - Prediction bars sliding smoothly as picks come in
+  - **Time bar:** a full-width Ink bar (`h-2`, square corners like the pixel art, Line-bordered Surface track) under "Locks in" that shrinks as the time for picks runs out. It slides linearly between the one-second ticks (`duration-1000 ease-linear`) and jumps once a second with reduced motion. It stays Ink even in the last 5 minutes: the Peach countdown already warns
   - **Still going:** an open or locked prediction's three square pixel dots (4px, Ink Faint) hop up one after another in a wave: `animate-dot-hop` (1200ms, forever) jumps each dot 2px, 4px, 2px and back in whole pixels (`step-end`), starting 150ms after the dot before it. With reduced motion they stay put and fade the same way (`animate-dot-fade`)
   - **Win:** pixel confetti and coins raining in the room's coin design
   - **Lose:** piggy sad face, gentle shake
