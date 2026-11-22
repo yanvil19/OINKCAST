@@ -11,8 +11,11 @@ import { useCardSwipe, type CardMotion } from "./useCardSwipe";
 
 // Load the next page while there are still this many cards left to swipe through.
 const LOAD_MORE_WHEN_CARDS_LEFT = 2;
-// At most two cards peek out under the top one.
-const MOST_CARDS_BEHIND = 2;
+// The card before peeks out on the left of the top card and the next one on the right: a
+// Surface card behind it, a little shorter, sticking out 12px (the deck's side padding).
+const PEEK_CLASSES = "absolute inset-y-4 rounded-xl border border-line bg-surface";
+const PREVIOUS_PEEK_CLASSES = "left-0 right-6";
+const NEXT_PEEK_CLASSES = "right-0 left-6";
 const TOP_CARD_CLASSES = "relative touch-pan-y";
 // While it moves, the card gets its own layer: the browser slides it without redrawing the
 // prediction on every frame. At rest it doesn't need one.
@@ -34,16 +37,23 @@ type Props = {
   canManage: boolean;
 };
 
-/** Which card is on top: its prediction, and where it was in case it leaves the list. */
+/** The side a card peeks out from, and slides in from when it comes on top. */
+type CardSide = "left" | "right";
+
+/**
+ * Which card is on top: its prediction, where it was in case it leaves the list, and the side
+ * it came in from (null for the first card shown, which doesn't slide in).
+ */
 type TopCard = {
   predictionId: number | null;
   index: number;
+  cameFrom: CardSide | null;
 };
 
 /**
  * The active predictions as a deck of cards (FRONTEND.md section 9): one at a time, with the
- * next ones peeking out underneath. Swipe left for the next prediction and right for the one
- * before, or use the buttons under the deck.
+ * one before peeking out on the left and the next one on the right. Swipe left for the next
+ * prediction and right for the one before, or use the buttons under the deck.
  */
 export function PredictionDeck({
   predictions,
@@ -55,7 +65,11 @@ export function PredictionDeck({
   serverNow,
   canManage,
 }: Props) {
-  const [topCard, setTopCard] = useState<TopCard>({ predictionId: predictions[0]?.id ?? null, index: 0 });
+  const [topCard, setTopCard] = useState<TopCard>({
+    predictionId: predictions[0]?.id ?? null,
+    index: 0,
+    cameFrom: null,
+  });
   const topIndex = findTopIndex(predictions, topCard);
   const lastIndex = predictions.length - 1;
 
@@ -66,16 +80,26 @@ export function PredictionDeck({
     return topIndex > 0;
   }
 
-  function showCard(index: number) {
+  function showCard(index: number, cameFrom: CardSide) {
     const prediction = predictions[index];
     if (prediction !== undefined) {
-      setTopCard({ predictionId: prediction.id, index });
+      setTopCard({ predictionId: prediction.id, index, cameFrom });
     }
+  }
+
+  // A swipe to the left sends the card away on the left: the next card, peeking out on the
+  // right, slides in from there. A swipe to the right brings back the card from the left.
+  function showCardAfterSwipe(direction: SwipeDirection) {
+    if (direction === "left") {
+      showCard(topIndex + 1, "right");
+      return;
+    }
+    showCard(topIndex - 1, "left");
   }
 
   const { motion, cardRef, cardHandlers, swipe } = useCardSwipe({
     canGo,
-    onSwiped: (direction) => showCard(direction === "left" ? topIndex + 1 : topIndex - 1),
+    onSwiped: showCardAfterSwipe,
   });
 
   // Get the next page before the player runs out of cards.
@@ -91,23 +115,27 @@ export function PredictionDeck({
   if (topPrediction === undefined) {
     return null;
   }
-  const cardsBehind = Math.min(MOST_CARDS_BEHIND, cardsLeft);
+  const hasCardBefore = canGo("right");
+  const hasCardAfter = canGo("left");
   const position = `${topIndex + 1} of ${totalCount}`;
 
   return (
     <section aria-roledescription="carousel" aria-label="Active predictions" className="space-y-4">
-      {/* Room under the top card for the cards peeking out below it. */}
-      <div className="relative pb-4">
-        {cardsBehind >= 2 && (
+      {/* Room on both sides of the top card for the cards peeking out. Always both sides, so
+          the top card doesn't shift at the first or last card. */}
+      <div className="relative px-3">
+        {hasCardBefore && (
           <div
             aria-hidden="true"
-            className="absolute inset-x-6 top-4 bottom-0 rounded-xl border border-line bg-surface"
+            data-testid="previous-card-peek"
+            className={joinClassNames(PEEK_CLASSES, PREVIOUS_PEEK_CLASSES)}
           />
         )}
-        {cardsBehind >= 1 && (
+        {hasCardAfter && (
           <div
             aria-hidden="true"
-            className="absolute inset-x-3 top-2 bottom-2 rounded-xl border border-line bg-page shadow-card"
+            data-testid="next-card-peek"
+            className={joinClassNames(PEEK_CLASSES, NEXT_PEEK_CLASSES)}
           />
         )}
 
@@ -120,7 +148,7 @@ export function PredictionDeck({
           className={joinClassNames(TOP_CARD_CLASSES, classesWhile(motion))}
           {...cardHandlers}
         >
-          <div className="motion-safe:animate-deck-enter">
+          <div className={slideInClasses(topCard.cameFrom)}>
             <PredictionCard
               prediction={topPrediction}
               coin={room.coin}
@@ -160,6 +188,17 @@ export function PredictionDeck({
       )}
     </section>
   );
+}
+
+/** The new top card slides in from the side it was peeking out from. */
+function slideInClasses(cameFrom: CardSide | null): string | undefined {
+  if (cameFrom === "right") {
+    return "motion-safe:animate-deck-enter-from-right";
+  }
+  if (cameFrom === "left") {
+    return "motion-safe:animate-deck-enter-from-left";
+  }
+  return undefined;
 }
 
 function classesWhile(motion: CardMotion): string | undefined {

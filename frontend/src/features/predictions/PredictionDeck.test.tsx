@@ -81,6 +81,24 @@ describe("PredictionDeck", () => {
     expect(await screen.findByRole("article", { name: SECOND.question })).toBeInTheDocument();
   });
 
+  it("shows the card before peeking out on the left and the next one on the right", async () => {
+    fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+    expect(screen.queryByTestId("previous-card-peek")).not.toBeInTheDocument();
+    expect(screen.getByTestId("next-card-peek")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    await screen.findByRole("article", { name: SECOND.question });
+    expect(screen.getByTestId("previous-card-peek")).toBeInTheDocument();
+    expect(screen.getByTestId("next-card-peek")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    await screen.findByRole("article", { name: THIRD.question });
+    expect(screen.getByTestId("previous-card-peek")).toBeInTheDocument();
+    expect(screen.queryByTestId("next-card-peek")).not.toBeInTheDocument();
+  });
+
   it("swipes left for the next prediction and right for the one before", async () => {
     fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
     renderApp("/rooms/7");
