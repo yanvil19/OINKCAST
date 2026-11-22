@@ -84,7 +84,8 @@ describe("Live room updates", () => {
     });
 
     expect(await within(card).findByText("50 coins")).toBeInTheDocument();
-    expect(within(card).getByText("3 people")).toBeInTheDocument();
+    expect(within(card).getByText("3 votes [60%]")).toBeInTheDocument();
+    expect(within(card).getByText("2 votes [40%]")).toBeInTheDocument();
     expect(within(card).getByText(/Coin pool/)).toHaveTextContent("80");
   });
 

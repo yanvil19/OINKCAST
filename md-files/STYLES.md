@@ -140,7 +140,7 @@ Checked against WCAG contrast (4.5:1 for normal text, 3:1 for input borders and 
 | Labels | `text-xs` (through `mono-label`) |
 
 - Don't use the pixel font for paragraphs or for text smaller than `text-sm`.
-- Coin amounts: the number in Geist Pixel next to a `CoinIcon`, e.g. `1,250`. Reward ratios too: `2.4x`.
+- Coin amounts: the number in Geist Pixel next to a `CoinIcon`, e.g. `1,250`. Answer votes too: `3 votes [75%]`.
 
 ## 5. Shape Rules 🟢 V1
 
@@ -267,7 +267,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `Modal` | A Card centered on a Scrim overlay. Tab stays inside it, Escape or a click on the Scrim closes it, and the focus goes back where it was |
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, Mint for success ("saved"), Peach for warnings, On Pastel text, `rounded-lg` |
 | `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
-| `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel; shows label, %, coins, people, reward ratio. The text sits above and below the track, never on the fill, so it reads well in both themes |
+| `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel to the answer's share of the players who picked; above it the label and the votes ("3 votes [75%]", pixel font), below it the answer's coins (`mono-label`). The text sits above and below the track, never on the fill, so it reads well in both themes |
 | `SegmentedControl` | A row of buttons in a `rounded-full` Line-bordered pill where one is chosen (Ink with Page text), e.g. "Active / Past" predictions |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
 | `RoomCardLink` | A room in a list: a Card-like row with the room's coin on Surface, the name, `mono-label` details (private or public, members) and the role badge. Lifts on hover |

@@ -63,12 +63,12 @@ describe("RoomPage", () => {
     const answers = within(prediction)
       .getAllByRole("radio")
       .map((radio) => radio.closest("label") as HTMLElement);
-    // 30 of 40 coins on Yes: 75%, and 40 / 30 back for each coin.
-    expect(within(answers[0] as HTMLElement).getByText("75%")).toBeInTheDocument();
-    expect(within(answers[0] as HTMLElement).getByText("Ratio 1:1.3")).toBeInTheDocument();
-    expect(within(answers[0] as HTMLElement).getByText("2 people")).toBeInTheDocument();
-    expect(within(answers[1] as HTMLElement).getByText("25%")).toBeInTheDocument();
-    expect(within(answers[1] as HTMLElement).getByText("Ratio 1:4.0")).toBeInTheDocument();
+    // 2 of the 3 players picked Yes, with 30 coins; 1 picked No, with 10.
+    expect(within(answers[0] as HTMLElement).getByText("2 votes [67%]")).toBeInTheDocument();
+    expect(within(answers[0] as HTMLElement).getByText("30 coins")).toBeInTheDocument();
+    expect(within(answers[1] as HTMLElement).getByText("1 vote [33%]")).toBeInTheDocument();
+    expect(within(answers[1] as HTMLElement).getByText("10 coins")).toBeInTheDocument();
+    expect(within(prediction).queryByText(/Ratio/)).not.toBeInTheDocument();
     const members = screen.getByRole("list", { name: "Members" });
     expect(within(members).getByText("sunny_lemon")).toBeInTheDocument();
     expect(within(members).getByText("Owner")).toBeInTheDocument();
@@ -140,7 +140,6 @@ describe("RoomPage", () => {
       within(nobodyCalled).getByText("Nobody picked this one. Everyone got their coins back."),
     ).toBeInTheDocument();
     expect(within(nobodyCalled).getByText("Your 15 coins came back.")).toBeInTheDocument();
-    expect(within(called).queryByText(/Ratio/)).not.toBeInTheDocument();
     const cancelled = screen.getByRole("article", { name: "Sequel this year?" });
     expect(
       within(cancelled).getByText("Cancelled by the room. Everyone got their coins back."),

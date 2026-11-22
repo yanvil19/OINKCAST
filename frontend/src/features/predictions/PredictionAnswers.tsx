@@ -4,7 +4,7 @@ import { Badge } from "../../components/Badge";
 import type { CoinPixels } from "../../components/coinArt";
 import { CheckIcon } from "../../components/Icons";
 import { AnswerOption } from "./AnswerOption";
-import { answerTotals, formatRewardRatio } from "./answerTotals";
+import { countEveryonePicked, pickerPercent } from "./answerTotals";
 
 /** Choosing an answer for a pick: which one is chosen, and how to choose another. */
 export type AnswerChoosing = {
@@ -69,21 +69,15 @@ type TotalsProps = {
 };
 
 function AnswerTotals({ prediction, answer, answerIndex, coin }: TotalsProps) {
-  const totals = answerTotals(answer, prediction.total_coin_pool);
-  // The ratio only helps while picks can still change. After that, the result says it all.
-  let rewardRatioText = null;
-  if (prediction.status === "open" && totals.rewardRatio !== null) {
-    rewardRatioText = formatRewardRatio(totals.rewardRatio);
-  }
+  const everyonePickedCount = countEveryonePicked(prediction.answers);
 
   return (
     <AnswerBar
       text={answer.text}
       colorIndex={answerIndex}
-      percent={totals.percent}
-      totalCoins={answer.total_coins}
       pickerCount={answer.picker_count}
-      rewardRatioText={rewardRatioText}
+      percent={pickerPercent(answer, everyonePickedCount)}
+      totalCoins={answer.total_coins}
       coin={coin}
       marker={
         <AnswerMarkers

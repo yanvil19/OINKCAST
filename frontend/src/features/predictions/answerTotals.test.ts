@@ -1,33 +1,30 @@
 import { describe, expect, it } from "vitest";
 
 import type { Answer } from "../../api/predictions";
-import { answerTotals, formatRewardRatio } from "./answerTotals";
+import { countEveryonePicked, pickerPercent } from "./answerTotals";
 
-function answerWith(totalCoins: number): Answer {
-  return { id: 1, text: "Yes", order: 0, total_coins: totalCoins, picker_count: 1 };
+function answerPickedBy(pickerCount: number): Answer {
+  return { id: 1, text: "Yes", order: 0, total_coins: pickerCount * 10, picker_count: pickerCount };
 }
 
-describe("answerTotals", () => {
-  it("gives the answer's share of the coin pool and the reward ratio", () => {
-    const totals = answerTotals(answerWith(40), 100);
-
-    expect(totals).toEqual({ percent: 40, rewardRatio: 2.5 });
-  });
-
-  it("has no ratio for an answer nobody picked yet", () => {
-    expect(answerTotals(answerWith(0), 100)).toEqual({ percent: 0, rewardRatio: null });
-  });
-
-  it("is empty before the first pick", () => {
-    expect(answerTotals(answerWith(0), 0)).toEqual({ percent: 0, rewardRatio: null });
+describe("countEveryonePicked", () => {
+  it("adds up the players on every answer", () => {
+    expect(countEveryonePicked([answerPickedBy(3), answerPickedBy(1), answerPickedBy(0)])).toBe(4);
   });
 });
 
-describe("formatRewardRatio", () => {
-  it("shows one decimal, rounded down", () => {
-    expect(formatRewardRatio(2.5)).toBe("1:2.5");
-    expect(formatRewardRatio(3.33333)).toBe("1:3.3");
-    expect(formatRewardRatio(1.99)).toBe("1:1.9");
-    expect(formatRewardRatio(1)).toBe("1:1.0");
+describe("pickerPercent", () => {
+  it("gives the answer's share of the players who picked", () => {
+    expect(pickerPercent(answerPickedBy(3), 4)).toBe(75);
+    expect(pickerPercent(answerPickedBy(1), 4)).toBe(25);
+  });
+
+  it("rounds to a whole percent", () => {
+    expect(pickerPercent(answerPickedBy(2), 3)).toBe(67);
+    expect(pickerPercent(answerPickedBy(1), 3)).toBe(33);
+  });
+
+  it("is 0 before the first pick", () => {
+    expect(pickerPercent(answerPickedBy(0), 0)).toBe(0);
   });
 });

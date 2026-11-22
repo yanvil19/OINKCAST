@@ -230,7 +230,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - With nothing left to put in (below), the answers are a plain list again.
   - Nothing left to put in: *"Your piggy is empty. Come back tomorrow for your gift."* or *"You put in the most coins one prediction allows."*
   - The answer to a pick updates the card, the balance in the top bar and the coin history right away.
-- **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio ("Ratio 1:2.5", rounded down, only while the prediction is open).
+- **Live totals:** `AnswerBar` per answer. Next to the answer: its votes, how many players picked it and their share of everyone who picked on the prediction, as a whole percent (*"3 votes [75%]"*, *"1 vote [25%]"*). The bar fills to that share. Under the bar: only the coins on that answer (*"70 coins"*). Each player picks one answer, so the answers' picker counts add up to everyone who picked.
 - **Countdown:** "Locks in 5m 12s", in a Peach pill for the last 5 minutes.
 - **Time bar:** under the countdown, a long monochrome bar (`PickTimeBar`) shows how much of the time for picks is left: full when the prediction is posted, empty when it locks (`created_at` to `locks_at`, on the server's clock). Gone once the prediction is locked.
 - **Still going:** three pixel dots ("...") next to "Locks in..." or "Locked" while a prediction has no result yet. They hop up one after another in a wave (STYLES.md section 10). Resolved and cancelled predictions have none.

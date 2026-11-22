@@ -9,11 +9,11 @@ type Props = {
   text: string;
   /** The answer's place in the prediction (0 for the first), which picks its color. */
   colorIndex: number;
+  /** How many players picked this answer. */
+  pickerCount: number;
+  /** Their share of everyone who picked on this prediction, as a whole percent. */
   percent: number;
   totalCoins: number;
-  pickerCount: number;
-  /** "1:2.5", or null while nobody picked this answer. */
-  rewardRatioText: string | null;
   /** The room's coin, or null for the default coin. */
   coin: CoinPixels | null;
   /** Something after the answer text, like "Your pick" or "Correct answer". */
@@ -21,21 +21,13 @@ type Props = {
 };
 
 /**
- * One answer's live totals (STYLES.md section 7, `AnswerBar`): the text and percent, a
- * Line-bordered Surface track filled with the answer's pastel, then coins, people and the
- * reward ratio. The text sits outside the bar, so it reads well over any fill in both themes,
- * and the color is never the only way to tell answers apart.
+ * One answer's live totals (STYLES.md section 7, `AnswerBar`): the text with its votes ("3 votes
+ * [75%]": how many players picked it and their share of everyone who picked), a Line-bordered
+ * Surface track filled with the answer's pastel to that share, then the coins on it. The text
+ * sits outside the bar, so it reads well over any fill in both themes, and the color is never
+ * the only way to tell answers apart.
  */
-export function AnswerBar({
-  text,
-  colorIndex,
-  percent,
-  totalCoins,
-  pickerCount,
-  rewardRatioText,
-  coin,
-  marker,
-}: Props) {
+export function AnswerBar({ text, colorIndex, pickerCount, percent, totalCoins, coin, marker }: Props) {
   const colorClass = answerColorClass(colorIndex);
 
   return (
@@ -45,7 +37,9 @@ export function AnswerBar({
           <span className="break-words">{text}</span>
           {marker}
         </p>
-        <p className="shrink-0 font-pixel text-lg text-ink">{percent}%</p>
+        <p className="shrink-0 font-pixel text-lg text-ink">
+          {describeVotes(pickerCount)} [{percent}%]
+        </p>
       </div>
 
       <div className="h-3 overflow-hidden rounded-full border border-line bg-surface" aria-hidden="true">
@@ -59,21 +53,18 @@ export function AnswerBar({
         />
       </div>
 
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 mono-label text-ink-faint">
-        <span className="inline-flex items-center gap-1">
-          <CoinIcon coin={coin} size="small" />
-          {totalCoins.toLocaleString("en")} coins
-        </span>
-        <span>{describePeople(pickerCount)}</span>
-        {rewardRatioText !== null && <span>Ratio {rewardRatioText}</span>}
+      <p className="inline-flex items-center gap-1 mono-label text-ink-faint">
+        <CoinIcon coin={coin} size="small" />
+        {totalCoins.toLocaleString("en")} coins
       </p>
     </div>
   );
 }
 
-function describePeople(pickerCount: number): string {
+/** Players call each pick a vote here: "1 vote", "3 votes". */
+function describeVotes(pickerCount: number): string {
   if (pickerCount === 1) {
-    return "1 person";
+    return "1 vote";
   }
-  return `${pickerCount} people`;
+  return `${pickerCount} votes`;
 }
