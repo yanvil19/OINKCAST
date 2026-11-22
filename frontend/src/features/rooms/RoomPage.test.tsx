@@ -56,7 +56,10 @@ describe("RoomPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Movie night" })).toBeInTheDocument();
     const prediction = await screen.findByRole("article", { name: "Will the movie start on time?" });
     expect(within(prediction).getByText(/Locks in/)).toBeInTheDocument();
-    const answers = within(prediction).getAllByRole("listitem");
+    // A member sees each answer as a choice to tap, with its totals in the same row.
+    const answers = within(prediction)
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label") as HTMLElement);
     // 30 of 40 coins on Yes: 75%, and 40 / 30 back for each coin.
     expect(within(answers[0] as HTMLElement).getByText("75%")).toBeInTheDocument();
     expect(within(answers[0] as HTMLElement).getByText("Ratio 1:1.3")).toBeInTheDocument();

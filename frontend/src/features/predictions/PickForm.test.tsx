@@ -103,6 +103,44 @@ describe("PickForm", () => {
     expect(pick?.body).toEqual({ answer_id: 21, amount: 30 });
   });
 
+  it("chooses an answer by tapping it on the card", async () => {
+    fakeApi(pickAnswers());
+    const { user } = renderApp("/rooms/7");
+    const card = await findPredictionCard();
+
+    expect(within(card).getByText("Tap an answer above to pick it.")).toBeInTheDocument();
+    await user.click(within(card).getByText("Yes"));
+
+    expect(within(card).getByRole("radio", { name: "Yes" })).toBeChecked();
+    expect(within(card).getByRole("radio", { name: "No" })).not.toBeChecked();
+    expect(within(card).getByText(/Your answer:/)).toHaveTextContent("Your answer: Yes");
+  });
+
+  it("asks for an answer when Pick is pressed without one", async () => {
+    const sentRequests = fakeApi(pickAnswers());
+    const { user } = renderApp("/rooms/7");
+    const card = await findPredictionCard();
+
+    await user.type(within(card).getByLabelText("Coins"), "10");
+    await user.click(within(card).getByRole("button", { name: "Pick" }));
+
+    expect(within(card).getByText("Tap an answer above first.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(sentRequests.some((request) => request.method === "POST")).toBe(false);
+  });
+
+  it("keeps the other answers out of reach after the first pick", async () => {
+    fakeApi(
+      pickAnswers({ prediction: samplePrediction({ my_pick: { answer_id: 21, amount: 20, reward: null } }) }),
+    );
+
+    renderApp("/rooms/7");
+
+    const card = await findPredictionCard();
+    expect(within(card).getByRole("radio", { name: "Yes" })).toBeChecked();
+    expect(within(card).getByRole("radio", { name: "No" })).toBeDisabled();
+  });
+
   it("says when the piggy bank is empty", async () => {
     fakeApi(pickAnswers({ me: sampleMe({ balance: 0 }) }));
 
@@ -113,6 +151,7 @@ describe("PickForm", () => {
       within(card).getByText("Your piggy is empty. Come back tomorrow for your gift."),
     ).toBeInTheDocument();
     expect(within(card).queryByLabelText("Coins")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("shows the server's message when the pick is too late", async () => {
@@ -144,5 +183,6 @@ describe("PickForm", () => {
 
     const card = await findPredictionCard();
     expect(within(card).queryByLabelText("Coins")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("radio")).not.toBeInTheDocument();
   });
 });

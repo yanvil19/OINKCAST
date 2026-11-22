@@ -216,8 +216,10 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - "Picks close in" is a row of round chips: **1m, 2m, 10m, 30m, 60m** and **Custom** (10m is chosen at first). Custom shows a number with Minutes, Hours or Days, and *"From 30 seconds to 7 days."* Chips outside the timer limits in the system settings aren't shown.
   - A custom timer outside the limits isn't sent: *"Picks can stay open from 30 seconds to 7 days."*
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
-  - Members see the pick form under the answers of open predictions: answer chips, a "Coins" field with "Up to N coins." and "Use the most", then "Pick". A dialog confirms ("Put 20 coins on Mochi?").
-  - After the first pick the answer stays the same: the form says "You picked Yes with 20 coins." and offers "Add coins".
+  - Members choose by tapping an answer on the card: each answer row of an open prediction is a radio choice, with a pixel radio (`PixelRadio`) next to its totals. The chosen row gets a clear highlight: an Ink border and ring on Surface. Arrow keys move between answers.
+  - Under the answers, the pick form says *"Tap an answer above to pick it."* (then *"Your answer: Mochi"*), a "Coins" field with "Up to N coins." and "Use the most", then "Pick". Pick without an answer says *"Tap an answer above first."* A dialog confirms ("Put 20 coins on Mochi?").
+  - After the first pick the answer stays the same: that row stays chosen, the other answers can't be chosen, and the form says "You picked Yes with 20 coins." and offers "Add coins".
+  - With nothing left to put in (below), the answers are a plain list again.
   - Nothing left to put in: *"Your piggy is empty. Come back tomorrow for your gift."* or *"You put in the most coins one prediction allows."*
   - The answer to a pick updates the card, the balance in the top bar and the coin history right away.
 - **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio ("Ratio 1:2.5", rounded down, only while the prediction is open).
