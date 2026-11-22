@@ -3,7 +3,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 
 import { describeApiError } from "../../api/client";
 import type { PredictionSuggestion } from "../../api/ai";
-import { createPrediction } from "../../api/predictions";
+import { createPrediction, QUESTION_MAX_LENGTH } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import type { SiteLimits } from "../../api/siteConfig";
 import { Button } from "../../components/Button";
@@ -25,7 +25,6 @@ import {
 import { TimerField } from "./TimerField";
 
 // The same limits as the server (DATABASE.md section 6). The server checks them again.
-const QUESTION_MAX_LENGTH = 200;
 const ANSWER_MAX_LENGTH = 60;
 const RULES_MAX_LENGTH = 500;
 const MIN_ANSWERS = 2;

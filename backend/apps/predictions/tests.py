@@ -426,6 +426,34 @@ def test_pick_endpoint_returns_a_clear_error_code(make_user, make_room, make_pre
     assert response.json()["code"] == "not_enough_coins"
 
 
+def test_room_predictions_endpoint_searches_questions(
+    make_user, make_room, make_prediction, api_client
+) -> None:
+    member = make_user()
+    room = make_room(members=(member,))
+    make_prediction(room=room, question="Which snack runs out first?")
+    make_prediction(room=room, question="Will the movie start on time?")
+    make_prediction(room=room, question="Who brings the SNACKS next week?")
+
+    response = api_client(member).get(f"/api/rooms/{room.pk}/predictions?search=%20snack%20")
+
+    assert response.status_code == 200
+    questions = [prediction["question"] for prediction in response.json()["items"]]
+    assert questions == ["Who brings the SNACKS next week?", "Which snack runs out first?"]
+
+
+def test_room_predictions_search_rejects_text_longer_than_a_question(
+    make_user, make_room, api_client
+) -> None:
+    member = make_user()
+    room = make_room(members=(member,))
+    too_long_search = "a" * 201
+
+    response = api_client(member).get(f"/api/rooms/{room.pk}/predictions?search={too_long_search}")
+
+    assert response.status_code == 422
+
+
 def test_private_room_predictions_are_not_found_for_outsiders(make_user, make_room, api_client) -> None:
     outsider = make_user()
     room = make_room()

@@ -125,13 +125,21 @@ def lock_open_predictions_in_room(room_id: int) -> list[Prediction]:
     )
 
 
-def room_predictions(room: Room, state: str) -> QuerySet[Prediction]:
-    """Active (open, including locked) or past (resolved or cancelled) predictions, newest first."""
+def room_predictions(room: Room, state: str, search: str = "") -> QuerySet[Prediction]:
+    """
+    Active (open, including locked) or past (resolved or cancelled) predictions, newest first.
+    A search keeps only the predictions whose question contains the text (any letter case).
+    """
     predictions = Prediction.objects.filter(room=room, removed_at__isnull=True)
     if state == ACTIVE_STATE:
         predictions = predictions.filter(status=Prediction.Status.OPEN)
     else:
         predictions = predictions.exclude(status=Prediction.Status.OPEN)
+
+    search_text = search.strip()
+    if search_text:
+        predictions = predictions.filter(question__icontains=search_text)
+
     return (
         predictions.select_related("created_by")
         .prefetch_related(Prefetch("answers", queryset=Answer.objects.order_by("order")))

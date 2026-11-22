@@ -16,6 +16,9 @@ export type CancelReason = "mod" | "admin" | "overdue" | "room_deleted";
 /** The room page's two lists. */
 export type PredictionListState = "active" | "past";
 
+/** The server's longest question (DATABASE.md section 6). Longer searches can't match anything. */
+export const QUESTION_MAX_LENGTH = 200;
+
 export type Answer = {
   id: number;
   text: string;
@@ -61,9 +64,14 @@ export type Prediction = {
 export function fetchRoomPredictions(
   roomId: number,
   state: PredictionListState,
+  search: string,
   page: number,
 ): Promise<Page<Prediction>> {
-  return apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${pageQuery(page, { state })}`);
+  const filters: Record<string, string> = { state };
+  if (search !== "") {
+    filters.search = search;
+  }
+  return apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${pageQuery(page, filters)}`);
 }
 
 /** The prediction after my pick, and my new balance. */

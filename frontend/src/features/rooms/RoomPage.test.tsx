@@ -147,6 +147,60 @@ describe("RoomPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("searches the predictions by their question", async () => {
+    const snackPrediction = samplePrediction({ id: 15, question: "Which snack runs out first?" });
+    const moviePrediction = samplePrediction({ id: 16, question: "Will the movie start on time?" });
+    const sentRequests = fakeApi(
+      roomAnswers({
+        extraAnswers: {
+          // Like the server: only questions containing the search, in any letter case.
+          "GET /api/rooms/7/predictions": (request) => {
+            const search = (request.query.get("search") ?? "").toLowerCase();
+            const matches = [snackPrediction, moviePrediction].filter((prediction) =>
+              prediction.question.toLowerCase().includes(search),
+            );
+            return { status: 200, body: samplePage(matches) };
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+    expect(await screen.findByRole("article", { name: "Will the movie start on time?" })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Search predictions"), "  SNACK ");
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("article", { name: "Will the movie start on time?" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("article", { name: "Which snack runs out first?" })).toBeInTheDocument();
+    const searches = sentRequests.filter((request) => request.query.get("search") !== null);
+    expect(searches.at(-1)?.query.get("search")).toBe("SNACK");
+    expect(searches.at(-1)?.query.get("state")).toBe("active");
+  });
+
+  it("says when no prediction matches the search", async () => {
+    fakeApi(
+      roomAnswers({
+        extraAnswers: {
+          "GET /api/rooms/7/predictions": (request) => {
+            if (request.query.get("search") !== null) {
+              return { status: 200, body: samplePage([]) };
+            }
+            return { status: 200, body: samplePage([samplePrediction()]) };
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: "Will the movie start on time?" });
+
+    await user.type(screen.getByLabelText("Search predictions"), "dragons");
+
+    expect(await screen.findByText('No active predictions match "dragons".')).toBeInTheDocument();
+  });
+
   it("gives the owner and mods the invite code and a link to copy", async () => {
     fakeApi(roomAnswers({ room: sampleRoomDetail({ my_role: "mod", invite_code: "BUNNY-7KQ2MX" }) }));
     const { user } = renderApp("/rooms/7");

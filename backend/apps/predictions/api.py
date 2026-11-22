@@ -9,6 +9,7 @@ from apps.adminpanel.permissions import is_admin_session
 from apps.common import clock, rate_limits
 from apps.common.pagination import Page, PageParams, paginate
 from apps.predictions import services as prediction_services
+from apps.predictions.models import QUESTION_MAX_LENGTH
 from apps.predictions.schemas import (
     CreatePredictionRequest,
     MakePickRequest,
@@ -43,8 +44,12 @@ def list_room_predictions(
     room_id: int,
     page_params: Query[PageParams],
     state: Literal["active", "past"] = "active",
+    search: str = Query("", max_length=QUESTION_MAX_LENGTH),
 ) -> dict[str, Any]:
-    """Active or past predictions of a room, with my pick and the server time."""
+    """
+    Active or past predictions of a room, with my pick and the server time. `search` keeps the
+    predictions whose question contains it.
+    """
     room = room_services.get_room(room_id)
     if not can_view_room(request.user, room, viewer_is_admin=is_admin_session(request)):
         raise RoomNotFoundError()
@@ -52,7 +57,7 @@ def list_room_predictions(
     # Forgotten predictions are refunded when anyone loads the room (BACKEND.md section 5).
     prediction_services.refund_overdue_predictions(room_id=room.pk)
 
-    predictions = prediction_services.room_predictions(room, state)
+    predictions = prediction_services.room_predictions(room, state, search)
     page = paginate(predictions, page_params)
     prediction_ids = [prediction.pk for prediction in page.items]
     my_picks = prediction_services.my_picks_by_prediction_id(request.user, prediction_ids)

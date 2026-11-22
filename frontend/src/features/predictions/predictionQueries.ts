@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 
 import { nextPageNumber } from "../../api/pagination";
 import { fetchRoomPredictions, type PredictionListState } from "../../api/predictions";
@@ -15,12 +15,18 @@ export function predictionListQueryKey(roomId: number, state: PredictionListStat
   return [...roomPredictionsQueryKey(roomId), state];
 }
 
-/** A room's active or past predictions, one page at a time ("Show more"). */
-export function useRoomPredictions(roomId: number, state: PredictionListState) {
+/**
+ * A room's active or past predictions, one page at a time ("Show more"). With a search, only
+ * the ones whose question contains it. The search is last in the key, so refreshing a list
+ * refreshes every search of it too.
+ */
+export function useRoomPredictions(roomId: number, state: PredictionListState, search = "") {
   return useInfiniteQuery({
-    queryKey: predictionListQueryKey(roomId, state),
-    queryFn: ({ pageParam }) => fetchRoomPredictions(roomId, state, pageParam),
+    queryKey: [...predictionListQueryKey(roomId, state), search],
+    queryFn: ({ pageParam }) => fetchRoomPredictions(roomId, state, search, pageParam),
     initialPageParam: 1,
     getNextPageParam: nextPageNumber,
+    // While a new search loads, keep showing the last results instead of an empty list.
+    placeholderData: keepPreviousData,
   });
 }

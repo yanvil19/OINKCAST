@@ -1,16 +1,21 @@
 import { useState } from "react";
 
 import { describeApiError } from "../../api/client";
-import type { PredictionListState } from "../../api/predictions";
+import { QUESTION_MAX_LENGTH, type PredictionListState } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
-import { PlusIcon } from "../../components/Icons";
+import { PlusIcon, SearchIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
+import { TextInput } from "../../components/TextInput";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useServerNow } from "../../hooks/useServerNow";
 import { CreatePredictionForm } from "./CreatePredictionForm";
 import { PredictionCard } from "./PredictionCard";
 import { useRoomPredictions } from "./predictionQueries";
+
+// Wait until the player stops typing before searching.
+const SEARCH_DELAY_MS = 300;
 
 const LIST_OPTIONS: SegmentOption<PredictionListState>[] = [
   { value: "active", label: "Active" },
@@ -21,10 +26,15 @@ type Props = {
   room: RoomDetail;
 };
 
-/** The room's predictions (FRONTEND.md section 9): the active ones, or the past ones with their results. */
+/**
+ * The room's predictions (FRONTEND.md section 9): the active ones, or the past ones with their
+ * results. A search box finds predictions by their question, in the list that's showing.
+ */
 export function RoomPredictions({ room }: Props) {
   const [listState, setListState] = useState<PredictionListState>("active");
   const [isCreating, setIsCreating] = useState(false);
+  const [typedSearch, setTypedSearch] = useState("");
+  const search = useDebouncedValue(typedSearch.trim(), SEARCH_DELAY_MS);
   const canManage = room.my_role === "owner" || room.my_role === "mod";
 
   function startCreating() {
@@ -55,8 +65,23 @@ export function RoomPredictions({ room }: Props) {
         </div>
       </div>
       {isCreating && <CreatePredictionForm room={room} onClose={() => setIsCreating(false)} />}
+      <TextInput
+        label="Search predictions"
+        icon={<SearchIcon />}
+        type="search"
+        name="prediction-search"
+        maxLength={QUESTION_MAX_LENGTH}
+        value={typedSearch}
+        onChange={(event) => setTypedSearch(event.target.value)}
+      />
       {/* A new list for each choice, so each keeps its own pages and clock. */}
-      <PredictionList key={listState} room={room} listState={listState} canManage={canManage} />
+      <PredictionList
+        key={listState}
+        room={room}
+        listState={listState}
+        search={search}
+        canManage={canManage}
+      />
     </section>
   );
 }
@@ -64,11 +89,13 @@ export function RoomPredictions({ room }: Props) {
 type ListProps = {
   room: RoomDetail;
   listState: PredictionListState;
+  /** Only questions containing this, or "" for all. */
+  search: string;
   canManage: boolean;
 };
 
-function PredictionList({ room, listState, canManage }: ListProps) {
-  const predictions = useRoomPredictions(room.id, listState);
+function PredictionList({ room, listState, search, canManage }: ListProps) {
+  const predictions = useRoomPredictions(room.id, listState, search);
   const firstPage = predictions.data?.pages[0];
   // Before the first answer, the room's own server time keeps the clock correct.
   const serverNow = useServerNow(firstPage?.server_time ?? room.server_time, predictions.dataUpdatedAt);
@@ -82,7 +109,7 @@ function PredictionList({ room, listState, canManage }: ListProps) {
 
   const allPredictions = predictions.data.pages.flatMap((page) => page.items);
   if (allPredictions.length === 0) {
-    return <NoPredictions listState={listState} />;
+    return <NoPredictions listState={listState} search={search} />;
   }
 
   return (
@@ -112,10 +139,17 @@ function PredictionList({ room, listState, canManage }: ListProps) {
   );
 }
 
-function NoPredictions({ listState }: { listState: PredictionListState }) {
+type NoPredictionsProps = {
+  listState: PredictionListState;
+  search: string;
+};
+
+function NoPredictions({ listState, search }: NoPredictionsProps) {
   let message = "No predictions right now. Check back soon!";
-  if (listState === "past") {
+  if (search !== "") {
+    message = `No ${listState} predictions match "${search}".`;
+  } else if (listState === "past") {
     message = "No finished predictions yet.";
   }
-  return <p className="rounded-xl bg-surface p-6 text-center text-ink-soft">{message}</p>;
+  return <p className="rounded-xl bg-surface p-6 text-center break-words text-ink-soft">{message}</p>;
 }

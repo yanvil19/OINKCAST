@@ -142,7 +142,7 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 ### Predictions 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/rooms/{id}/predictions?state=active\|past` | Active or past predictions (paginated), with my pick and server time |
+| GET | `/rooms/{id}/predictions?state=active\|past&search=` | Active or past predictions (paginated), with my pick and server time. `search` (up to 200 characters) keeps the questions that contain it, in any letter case |
 | POST | `/rooms/{id}/predictions` | Create (owner or mod) |
 | POST | `/predictions/{id}/picks` | Make a pick, or add coins to my pick |
 | POST | `/predictions/{id}/lock` | Lock now, before the timer ends (owner or mod) |
