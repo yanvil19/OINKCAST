@@ -189,7 +189,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 ## 7. Piggy Bank and Daily Gift 🟢 V1
 
-- Piggy bank shows the coin balance, always the same look. The piggy looks sad when it's empty: *"Your piggy is empty. Come back tomorrow for your gift."*
+- Piggy bank shows the coin balance, always the same look. While it waits, the piggy blinks every 4 seconds (the idle state, STYLES.md section 8). It looks sad (and stops blinking) when it's empty: *"Your piggy is empty. Come back tomorrow for your gift."*
 - Gift box:
   - **Ready:** wiggles, click to open → pops, coins (50 by default, set in system settings) bounce into the piggy.
   - **Not ready:** shows countdown "Next gift in 5h 12m", using the server's clock (`hooks/useServerNow.ts`).
@@ -257,7 +257,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - **Nobody called it:** *"Nobody picked this one. Everyone got their coins back."*.
 - **Forgotten predictions:** locked predictions show *"Refunded automatically if there's no result by {date}"*. Cancelled ones show why (cancelled by a mod, by an admin, no result in time, room closed).
 - **Win moment:** pixel confetti and coins raining in the room's coin design.
-  - Plays when a live `prediction_resolved` event says my pick was correct: a Mint "You called it!" message with the question, over 30 confetti pieces and 10 of the room's coins falling for about a second. A wrong pick shows "Not this time." with the sad piggy shaking its head. Refunds and predictions I didn't pick on show nothing.
+  - Plays when a live `prediction_resolved` event says my pick was correct: a Mint "You called it!" message with the cheering piggy (eyes squeezed shut with joy, hopping) and the question, over 30 confetti pieces and 10 of the room's coins falling for about a second. A wrong pick shows "Not this time." with the sad piggy shaking its head. Refunds and predictions I didn't pick on show nothing.
   - The message goes away after 4 seconds and never blocks clicks. With reduced motion only the message shows (fading in).
 - Past predictions list with results: "Correct answer" (Mint, check icon) and "Your pick" on the answers, then "You called it! N coins went to your piggy bank.", "Not this time.", or why everyone got their coins back.
 - After `prediction_resolved` or `prediction_cancelled`, refetch `/api/me` so the balance updates (events never carry balances).

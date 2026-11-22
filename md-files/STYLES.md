@@ -280,7 +280,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `ThemeToggle` | Monitor, sun and moon icon buttons (System, Light, Dark) in a small `rounded-full` pill, on the same line as the copyright in the footer (section 1). Each button has an `aria-label` and a `title` with its name. A pick that changes the colors plays the theme paint (section 10) |
 | `PixelArt` | Draws a sprite from rows of characters, one per pixel, as an SVG with crisp edges. Each character maps to a color token (e.g. Ink or Page), and the size is a whole-number scale (section 5) |
 | `QrCode` | A QR code drawn with `PixelArt`, with a 4-square quiet border. Always dark squares on a light background, in both themes (the dark theme swaps Ink and Page back), because cameras read codes best that way. Screen readers skip it, so the same information shows as text next to it |
-| `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Moods change the eyes: happy (default), sleepy (closed, a flat line) and sad (droopy). Used next to the logo, on the pig cursor (section 8) and in the mascot moments |
+| `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Moods change the eyes: happy (default), sleepy (closed, a flat line), sad (droopy) and cheering (squeezed shut with joy, "> <", reaching up into the forehead). Used next to the logo, on the pig cursor (section 8) and in the mascot moments |
 | `MetricCard` | Admin number card (see section 17) |
 | `DataTable` | Admin tables (see section 17) |
 
@@ -302,9 +302,9 @@ The same file also sets the page background and text color, headings in Geist Pi
 - **World map pixels:** outline squares in Line Strong, solid squares in Ink, both with 1px strokes at any size (FRONTEND.md section 3, "Landing page").
 - **Logo:** the piggy's face (`PiggyFace` at 2x, in Ink) sits on the left of the "Oinkcast" wordmark in the top bar.
 - Piggy states:
-  - **Idle:** gentle blink or breathing
+  - **Idle:** the piggy bank on the player home blinks every 4 seconds while it has coins (section 10)
   - **Bounce:** when coins are collected
-  - **Cheer:** when you win
+  - **Cheer:** when you win: the cheering face hops for joy in the win message (section 10)
   - **Sad:** when you're broke or lose
   - **Sleepy:** loading / server waking up
 - **Pig cursor:** a pixel arrow pointer (Ink with a Page outline) with a small Ink badge next to it showing the piggy's face in Page, like a name tag. The badge has a Page ring, so the cursor shows over both themes. It only appears during the theme paint (section 10), where it drags a **selection box** like on a desktop or in a strategy game: a 1px border with a 10% fill, square corners. The cursor and the box move over the old colors, so they use the old theme's colors (the box is drawn with the new theme's Page, which is the old theme's Ink).
@@ -349,8 +349,9 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
   - **Prediction deck:** the top card follows a swipe with no delay and tilts 1 degree per 20px (up to 12). The drag sets the card's transform straight on the element, at most once a frame, and the card gets its own layer (`will-change-transform`, from its `data-motion`) only while it moves, so the prediction inside isn't drawn again on every move. Let go far enough and it swings out 60% of its width in 200ms (`ease-out`), then, now under the new top card, tucks in to the middle in 300ms (`ease-in-out`) while it shrinks to 95% (so none of its edges show around the new top card), and hides there (`data-tucking` keeps it in sight until then). Otherwise it springs back in 200ms (`ease-out`). The card a drag brings shows underneath from the first move (the deck's `data-revealing` turns it from `invisible` to `visible`, no animation), so the top card uncovers it as it moves away, and it stays there as the new top card. The page clips sideways, so a card swinging out past the screen's edge never makes the page wider. With reduced motion the buttons change the card at once
   - **Time bar:** a full-width Ink bar (`h-2`, square corners like the pixel art, Line-bordered Surface track) under "Locks in" that shrinks as the time for picks runs out. It slides linearly between the one-second ticks (`duration-1000 ease-linear`) and jumps once a second with reduced motion. It stays Ink even in the last 5 minutes: the Peach countdown already warns
   - **Still going:** an open or locked prediction's three square pixel dots (4px, Ink Faint) hop up one after another in a wave: `animate-dot-hop` (1200ms, forever) jumps each dot 2px, 4px, 2px and back in whole pixels (`step-end`), starting 150ms after the dot before it. With reduced motion they stay put and fade the same way (`animate-dot-fade`)
-  - **Win:** pixel confetti and coins raining in the room's coin design
+  - **Win:** pixel confetti and coins raining in the room's coin design, and the cheering piggy hopping in the message: `animate-piggy-cheer` (600ms, `steps(3)`, twice) jumps 6px and tilts 8 degrees left, then right
   - **Lose:** piggy sad face, gentle shake
+  - **Idle blink:** the happy piggy and a closed-eyes copy on top of it take turns (`animate-piggy-eyes-open` and `animate-piggy-eyes-shut`, 4s, `step-end`, forever): eyes open, then shut for the last 160ms of each round. With reduced motion the eyes stay open
   - The win and lose moments use `animate-confetti-fall` (1100ms, `steps(12)`), `animate-coin-rain` (1000ms) and `animate-piggy-shake` (500ms, `steps(4)`, twice). Pieces are spread across the screen and start up to 450ms apart.
 - **Respect `prefers-reduced-motion`:** turn off confetti, shaking, bouncing and lifting, and use simple fades instead (`motion-safe:` and `motion-reduce:` in Tailwind).
 

@@ -80,6 +80,24 @@ describe("Piggy bank and daily gift", () => {
     ).toBeInTheDocument();
   });
 
+  it("blinks now and then while the piggy bank has coins", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleMe({ balance: 150 }) } });
+
+    renderApp("/");
+
+    const panel = await screen.findByRole("region", { name: "Piggy bank and daily gift" });
+    expect(within(panel).getByTestId("blinking-piggy")).toBeInTheDocument();
+  });
+
+  it("stops blinking and looks sad when the piggy bank is empty", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleMe({ balance: 0 }) } });
+
+    renderApp("/");
+
+    const panel = await screen.findByRole("region", { name: "Piggy bank and daily gift" });
+    expect(within(panel).queryByTestId("blinking-piggy")).not.toBeInTheDocument();
+  });
+
   it("shows the balance in the top bar, and says when the gift is ready", async () => {
     fakeApi({ "GET /api/me": { status: 200, body: sampleMe({ balance: 75, gift_ready: true }) } });
 

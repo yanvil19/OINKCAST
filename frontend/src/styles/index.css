@@ -64,6 +64,12 @@
   --animate-coin-rain: coin-rain 1000ms ease-in both;
   /* The lose moment: the sad piggy shakes its head, gently. */
   --animate-piggy-shake: piggy-shake 500ms steps(4) 2;
+  /* The win moment: the cheering piggy hops for joy, tilting left, then right, in whole-pixel steps. */
+  --animate-piggy-cheer: piggy-cheer 600ms steps(3) 2;
+  /* The waiting piggy blinks every 4 seconds: two faces take turns, eyes open, then eyes shut
+     for 160ms (step-end holds each one until the next keyframe). */
+  --animate-piggy-eyes-open: piggy-eyes-open 4s step-end infinite;
+  --animate-piggy-eyes-shut: piggy-eyes-shut 4s step-end infinite;
   /* An ongoing prediction's three pixel dots hop up one after another, in whole-pixel jumps
      (step-end holds each position until the next one). With reduced motion they only fade. */
   --animate-dot-hop: dot-hop 1200ms step-end infinite;
@@ -189,6 +195,40 @@
     }
     50% {
       transform: translateY(-8px);
+    }
+  }
+
+  @keyframes piggy-cheer {
+    0%,
+    50%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    25% {
+      transform: translateY(-6px) rotate(-8deg);
+    }
+    75% {
+      transform: translateY(-6px) rotate(8deg);
+    }
+  }
+
+  @keyframes piggy-eyes-open {
+    0% {
+      opacity: 1;
+    }
+    96%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes piggy-eyes-shut {
+    0% {
+      opacity: 0;
+    }
+    96%,
+    100% {
+      opacity: 1;
     }
   }
 }

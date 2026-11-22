@@ -53,8 +53,8 @@ const RAINING_COINS = spreadPieces(RAINING_COIN_COUNT, 23, 97);
 
 /**
  * The win and lose moments (STYLES.md section 10). A win rains pixel confetti and the room's
- * coins over the page; a loss shows the sad piggy shaking its head. With reduced motion only
- * the message shows. It goes away by itself, and never blocks clicks.
+ * coins over the page while the piggy hops for joy; a loss shows the sad piggy shaking its head.
+ * With reduced motion only the message shows. It goes away by itself, and never blocks clicks.
  */
 export function ResultMoment({ result, coin, onDone }: Props) {
   const finish = useEffectEvent(onDone);
@@ -83,10 +83,13 @@ function ResultMessage({ result }: { result: MyResult }) {
     return (
       <div
         role="status"
-        className={`w-full max-w-sm rounded-xl bg-mint p-4 text-on-pastel shadow-card ${fadeInClasses}`}
+        className={`flex w-full max-w-sm items-center gap-4 rounded-xl bg-mint p-4 text-on-pastel shadow-card ${fadeInClasses}`}
       >
-        <p className="font-pixel text-xl">You called it!</p>
-        <p className="text-sm break-words">{result.question}</p>
+        <PiggyFace scale={3} mood="cheering" className="shrink-0 motion-safe:animate-piggy-cheer" />
+        <div>
+          <p className="font-pixel text-xl">You called it!</p>
+          <p className="text-sm break-words">{result.question}</p>
+        </div>
       </div>
     );
   }
