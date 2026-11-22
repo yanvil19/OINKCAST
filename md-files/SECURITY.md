@@ -259,11 +259,12 @@ Cloudflare's free protections also help in front of the frontend.
 ## 16. Privacy and Personal Data 🟢 V1
 
 - Collect only what's needed: username, email, login provider ID.
+- The **country** is optional and chosen by the player (welcome step or account settings), never guessed from the IP address. It's only used as a count per country on the landing page's world map, never shown next to a username, and it's emptied when the account is deleted.
 - Other users see only usernames and avatars, never emails.
 - Write a **Privacy Policy** and **Terms of Service**, following the Philippines' **Data Privacy Act of 2012**. Consider a lawyer's review before a public launch.
 - Let users **delete their account** (`POST /api/me/delete`, also available to admins):
   - needs a fresh login (5 minutes) and typing the username
-  - removes personal data: username replaced, email, avatar, password, social logins, 2FA and sessions removed
+  - removes personal data: username replaced, email, avatar, country, password, social logins, 2FA and sessions removed
   - keeps anonymized coin ledger, picks and audit rows, so coin history still adds up
   - deletes rooms they own (open predictions refunded)
   - full details in BACKEND.md section 5, "Accounts"

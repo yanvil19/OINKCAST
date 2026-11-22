@@ -16,6 +16,7 @@ from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.db import IntegrityError, transaction
 
+from apps.accounts.countries import COUNTRY_CODES
 from apps.accounts.errors import (
     AdminCannotDeleteAccountError,
     AgeNotConfirmedError,
@@ -24,6 +25,7 @@ from apps.accounts.errors import (
     ReservedUsernameError,
     SameUsernameError,
     TermsNotAcceptedError,
+    UnknownCountryError,
     UsernameChangeTooSoonError,
     UsernameConfirmationMismatchError,
     UsernameTakenError,
@@ -158,6 +160,20 @@ def change_username(*, user: User, new_username: str) -> User:
     return locked_user
 
 
+def ensure_country_allowed(country: str) -> None:
+    """A country from the list (countries.py), or "" for not sharing one."""
+    if country != "" and country not in COUNTRY_CODES:
+        raise UnknownCountryError()
+
+
+def change_country(*, user: User, country: str) -> User:
+    """Share my country for the landing page's world map, or stop sharing it with ""."""
+    ensure_country_allowed(country)
+    user.country = country
+    user.save(update_fields=["country"])
+    return user
+
+
 def save_username_or_raise_taken(user: User, update_fields: list[str]) -> None:
     """Save, turning the database's case-insensitive unique check into a friendly error."""
     try:
@@ -176,9 +192,11 @@ def complete_welcome_step(
     username: str | None,
     age_confirmed: bool,
     terms_accepted: bool,
+    country: str = "",
 ) -> int:
     """
-    Save the welcome step: username, age confirmation and Terms acceptance.
+    Save the welcome step: username, age confirmation, Terms acceptance and the optional
+    country ("" when the player doesn't share one).
 
     The first time, it also gives the welcome coins (once only). When only the
     Terms version changed, it just records the new acceptance: no new age check,
@@ -197,6 +215,7 @@ def complete_welcome_step(
         if not username:
             raise InvalidUsernameError()
         ensure_username_allowed(username, current_user=user)
+        ensure_country_allowed(country)
         moderation = moderation_services.check_public_text(author=user, texts=[username])
 
     welcome_coins_given = 0
@@ -214,7 +233,8 @@ def complete_welcome_step(
                 raise WelcomeStepAlreadyDoneError()
             locked_user.username = username
             locked_user.age_confirmed_at = current_time
-            update_fields += ["username", "age_confirmed_at"]
+            locked_user.country = country
+            update_fields += ["username", "age_confirmed_at", "country"]
             welcome_coins_given = piggybank_services.give_welcome_coins(locked_user)
 
         locked_user.terms_accepted_at = current_time
@@ -284,6 +304,7 @@ def delete_account(
         locked_user.first_name = ""
         locked_user.last_name = ""
         locked_user.avatar_url = None
+        locked_user.country = ""
         locked_user.set_unusable_password()
         locked_user.is_active = False
         locked_user.is_staff = False

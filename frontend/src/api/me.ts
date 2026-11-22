@@ -8,6 +8,8 @@ export type Me = {
   username: string;
   email: string;
   avatar_url: string | null;
+  /** An ISO code like "PH", or "" when the player doesn't share a country. */
+  country: string;
   onboarding: OnboardingStatus;
   balance: number;
   gift_ready: boolean;

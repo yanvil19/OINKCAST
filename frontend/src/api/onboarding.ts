@@ -12,11 +12,13 @@ export type UsernameCheck = {
   message: string;
 };
 
-/** What the welcome step sends. Username and age are only needed the first time. */
+/** What the welcome step sends. Username, age and country are only used the first time. */
 export type WelcomeStepAnswers = {
   username: string | null;
   age_confirmed: boolean;
   terms_accepted: boolean;
+  /** Optional: an ISO code like "PH", or "" to not share one. */
+  country: string;
 };
 
 export type WelcomeStepResult = {
@@ -31,7 +33,7 @@ export function checkUsername(username: string): Promise<UsernameCheck> {
   return apiRequest<UsernameCheck>(`/api/me/username-check?${query.toString()}`);
 }
 
-/** Finish the welcome step: username, age and Terms. Gives the welcome coins the first time. */
+/** Finish the welcome step: username, age, Terms and country. Gives the welcome coins the first time. */
 export function finishWelcomeStep(answers: WelcomeStepAnswers): Promise<WelcomeStepResult> {
   return apiRequest<WelcomeStepResult>("/api/me/onboarding", { method: "POST", body: answers });
 }

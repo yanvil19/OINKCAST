@@ -37,6 +37,10 @@ def post_json(client, url: str, body: dict) -> object:
     return client.post(url, body, content_type="application/json")
 
 
+def put_json(client, url: str, body: dict) -> object:
+    return client.put(url, body, content_type="application/json")
+
+
 # --- Who can use the API ----------------------------------------------------
 
 
@@ -99,6 +103,52 @@ def test_welcome_step_needs_age_and_terms(make_user, api_client) -> None:
 
     assert no_age_response.json()["code"] == "age_not_confirmed"
     assert no_terms_response.json()["code"] == "terms_not_accepted"
+
+
+def test_welcome_step_saves_the_country_the_player_chose(make_user, api_client) -> None:
+    new_user = make_user(finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user), country="PH")
+
+    assert response.status_code == 200
+    assert response.json()["me"]["country"] == "PH"
+    new_user.refresh_from_db()
+    assert new_user.country == "PH"
+
+
+def test_welcome_step_works_without_a_country(make_user, api_client) -> None:
+    new_user = make_user(finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user))
+
+    assert response.status_code == 200
+    assert response.json()["me"]["country"] == ""
+
+
+def test_welcome_step_refuses_a_country_that_is_not_on_the_list(make_user, api_client) -> None:
+    new_user = make_user(finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user), country="ZZ")
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "unknown_country"
+    new_user.refresh_from_db()
+    assert new_user.has_finished_welcome_step is False
+
+
+def test_player_can_change_their_country_and_stop_sharing_it(make_user, api_client) -> None:
+    player = make_user()
+    client = api_client(player)
+
+    shared_response = put_json(client, "/api/me/country", {"country": "JP"})
+    unknown_response = put_json(client, "/api/me/country", {"country": "ZZ"})
+    stopped_response = put_json(client, "/api/me/country", {"country": ""})
+
+    assert shared_response.json()["country"] == "JP"
+    assert unknown_response.json()["code"] == "unknown_country"
+    assert stopped_response.json()["country"] == ""
+    player.refresh_from_db()
+    assert player.country == ""
 
 
 def test_new_terms_version_asks_again_without_new_coins(make_user, api_client, settings) -> None:
@@ -191,6 +241,8 @@ def test_delete_account_removes_personal_data_and_keeps_coin_history(
     make_user, make_room, make_prediction, api_client
 ) -> None:
     leaving_user = make_user(username="LeavingPig")
+    leaving_user.country = "PH"
+    leaving_user.save(update_fields=["country"])
     friend = make_user()
     own_room = make_room(owner=leaving_user, members=(friend,))
     own_prediction = make_prediction(room=own_room)
@@ -206,6 +258,7 @@ def test_delete_account_removes_personal_data_and_keeps_coin_history(
     leaving_user.refresh_from_db()
     assert leaving_user.username == f"deleted_{leaving_user.pk}"
     assert leaving_user.email == ""
+    assert leaving_user.country == ""
     assert leaving_user.is_active is False
     assert leaving_user.has_usable_password() is False
     assert leaving_user.deleted_at is not None

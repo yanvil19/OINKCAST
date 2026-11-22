@@ -26,6 +26,7 @@ def describe_me(request: HttpRequest) -> dict[str, Any]:
         "username": user.username,
         "email": user.email,
         "avatar_url": user.avatar_url,
+        "country": user.country,
         "onboarding": account_services.onboarding_status(user),
         "balance": piggy_bank.balance,
         "gift_ready": gift_status.is_ready,

@@ -26,6 +26,7 @@ export function PrivacyPage() {
             "Your email address, and your Google or Discord account ID if you log in with them.",
             "Your username, and your profile picture if Google or Discord gives us one.",
             "When you confirmed your age and accepted the Terms. We never ask for your date of birth.",
+            "Your country, only if you choose to share it. We never work it out from your IP address or your Google or Discord account.",
             "What you do in the game: rooms, predictions, picks, coin history, coin designs and reports you send.",
             "When you were last active, to count active players.",
           ]}
@@ -39,6 +40,7 @@ export function PrivacyPage() {
             "To run the game: your piggy bank, rooms and predictions.",
             "To send account emails, like verifying your email or resetting your password.",
             "To keep rooms friendly, for example by checking usernames and public room text.",
+            "To light up one pixel of your country on the home page's world map while you're online, if you shared it. The map only counts players per country: it never shows who you are or where exactly you are.",
           ]}
         />
       </LegalSection>
@@ -54,15 +56,16 @@ export function PrivacyPage() {
       <LegalSection heading="How long we keep it">
         <p>
           We keep your data while you have an account. When you delete your account, your email, username,
-          profile picture, password and logins are removed. Your picks and coin history stay, without your
-          name, so other players' coin totals still add up.
+          profile picture, country, password and logins are removed. Your picks and coin history stay, without
+          your name, so other players' coin totals still add up.
         </p>
       </LegalSection>
 
       <LegalSection heading="Your choices">
         <p>
-          You can change your username and email, or delete your account, in your account settings. To ask
-          what we keep about you, or to fix it, write to {siteConfig.data.support_email}.
+          You can change your username, email and country, stop sharing your country, or delete your account,
+          in your account settings. To ask what we keep about you, or to fix it, write to{" "}
+          {siteConfig.data.support_email}.
         </p>
       </LegalSection>
     </LegalPage>

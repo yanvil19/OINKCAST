@@ -24,6 +24,10 @@ class User(AbstractUser):
     banned_reason = models.TextField(null=True, blank=True)
     # Updated at most once per hour, for active-user metrics.
     last_active_at = models.DateTimeField(null=True, blank=True)
+    # Optional, chosen by the player (FRONTEND.md section 5): only lights up a pixel of this
+    # country on the landing page's world map while they're online. An ISO code like "PH"
+    # from countries.py, or "" when they don't share one. Never guessed from the IP address.
+    country = models.CharField(max_length=2, blank=True, default="")
     # Welcome step: only timestamps are stored, never a date of birth.
     age_confirmed_at = models.DateTimeField(null=True, blank=True)
     terms_accepted_at = models.DateTimeField(null=True, blank=True)

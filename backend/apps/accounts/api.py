@@ -16,6 +16,7 @@ from apps.accounts.allauth_bridge import has_recent_login
 from apps.accounts.me import describe_me
 from apps.accounts.schemas import (
     USERNAME_INPUT_MAX_LENGTH,
+    ChangeCountryRequest,
     ChangeUsernameRequest,
     DeleteAccountRequest,
     MeResponse,
@@ -48,6 +49,7 @@ def finish_welcome_step(request: HttpRequest, payload: OnboardingRequest) -> dic
         username=payload.username.strip() if payload.username else None,
         age_confirmed=payload.age_confirmed,
         terms_accepted=payload.terms_accepted,
+        country=payload.country,
     )
     return {"welcome_coins_given": welcome_coins_given, "me": describe_me(request)}
 
@@ -68,6 +70,13 @@ def change_username(request: HttpRequest, payload: ChangeUsernameRequest) -> dic
     rate_limits.check_rate_limit("change_username", request.user.pk, rate_limits.CHANGE_USERNAME_TRIES)
     account_services.change_username(user=request.user, new_username=payload.username.strip())
     request.user.refresh_from_db()
+    return describe_me(request)
+
+
+@router.put("/me/country", response=MeResponse)
+def change_country(request: HttpRequest, payload: ChangeCountryRequest) -> dict[str, Any]:
+    """Share my country for the landing page's world map, or stop sharing it ("")."""
+    account_services.change_country(user=request.user, country=payload.country)
     return describe_me(request)
 
 

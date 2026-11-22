@@ -24,6 +24,14 @@ export function changeUsername(username: string): Promise<Me> {
 }
 
 /**
+ * Share my country for the landing page's world map, or stop sharing it with "". Throws an
+ * `ApiError` (`unknown_country`) for a code not on the list. Answers with the updated player.
+ */
+export function changeCountry(country: string): Promise<Me> {
+  return apiRequest<Me>("/api/me/country", { method: "PUT", body: { country } });
+}
+
+/**
  * Change my password (email accounts). A wrong current password or a weak new one throws an
  * `ApiError`. allauth emails "Your password was changed".
  */

@@ -85,7 +85,7 @@ frontend/
 | `/verify-email/:key` | Confirm email from Brevo link | 🟢 V1 |
 | `/forgot-password` | Ask for a reset link | 🟢 V1 |
 | `/reset-password/:key` | Set a new password from Brevo link | 🟢 V1 |
-| `/settings/account` | Change password, email and username; delete account | 🟢 V1 |
+| `/settings/account` | Change password, email, username and the optional country; delete account | 🟢 V1 |
 | `/settings/security` | Set up 2FA (shown to admins) | 🟢 V1 |
 | `/terms`, `/privacy`, `/rules`, `/help` | Legal and help pages (no login needed) | 🟢 V1 |
 | `/admin` | Oinkcast Admin: overview metrics | 🟢 V1 (admins only) |
@@ -138,6 +138,7 @@ The details are in STYLES.md.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
 
 ### Welcome Step 🟢 V1
+- Optional "Country (optional)" drop-down (`CountryField`) under the username: "Don't share my country" (chosen at first), then every country on the landing page's world map by name. Under it: *"Only used for the world map on the home page: while you're online, one pixel of your country lights up. It never shows your exact location, and nobody can see who lives in which country."* The country is never guessed from the IP address or a Google/Discord account.
 - Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint (the server's message, e.g. *"That name is free!"*) once the user stops typing for 400ms. The server checks the name again when the form is sent.
 - Checkbox: *"I'm at least {minimum_age} years old"* (minimum age comes from `/api/config`).
 - Checkbox: *"I agree to the Terms of Service and Community Rules"* (links open in a new tab).
@@ -165,6 +166,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - **Change password:** current password + new password. The user gets a "password changed" email.
   - **Change email:** enter new email → *"Check your new inbox to confirm."* The email only changes after the link is clicked. allauth asks to confirm it's you first when the last login was over 5 minutes ago.
   - **Change username:** same rules as the welcome step; shows when the next change is allowed (once every 30 days).
+  - **Country:** the same optional drop-down and note as the welcome step, with "Save country" (disabled until the choice changes), then *"Your country choice is saved."* "Don't share my country" stops sharing it.
   - Google and Discord users see their login provider instead of password options.
   - Admins also see a link to `/settings/security` for their two-factor login.
   - **Delete account** (danger zone, Rose):

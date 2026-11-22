@@ -109,9 +109,10 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 ### Accounts 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, server time |
-| POST | `/me/onboarding` | Welcome step: username, age confirmation, Terms acceptance (gives welcome coins the first time) |
+| GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, country, server time |
+| POST | `/me/onboarding` | Welcome step: username, age confirmation, Terms acceptance, optional country (gives welcome coins the first time) |
 | PATCH | `/me/username` | Change username (once every 30 days) |
+| PUT | `/me/country` | Share my country for the landing page's world map (an ISO code from the list), or stop sharing it (`""`). A code not on the list gets `400 unknown_country` |
 | POST | `/me/delete` | Delete my account (type your username, recent re-login required) |
 | `/_allauth/...` | (allauth headless) | Login, logout, social login, sign-up, verify email, forgot and reset password, change password, change email, re-login, 2FA (emails sent through Brevo) |
 
@@ -233,6 +234,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 ### Accounts 🟢 V1
 - **Welcome step** (`POST /me/onboarding`), for every new account including Google and Discord:
   - Username, "I'm at least {minimum_age}" and "I agree to the Terms and Community Rules" are all required.
+  - The country is optional (`""` means not shared) and must be on the list in `apps/accounts/countries.py` (the countries on the landing page's world map, made by `scripts/make_world_map.py`). Only saved the first time, like the username. Players change it later with `PUT /me/country`. It's never guessed from the IP address.
   - Saves `age_confirmed_at`, `terms_accepted_at` and `terms_version`. No date of birth is stored.
   - Gives the welcome coins (system setting) the first time only, as a `welcome` ledger entry.
   - When the Terms change (`TERMS_VERSION` goes up), users accept again on their next visit. No new age check, no new coins.

@@ -42,6 +42,7 @@ export function sampleMe(overrides: Partial<Me> = {}): Me {
     username: "oinker",
     email: "oinker@example.com",
     avatar_url: null,
+    country: "",
     onboarding: {
       needs_onboarding: false,
       needs_username: false,

@@ -115,11 +115,28 @@ describe("WelcomePage", () => {
       username: "piglet_pro",
       age_confirmed: true,
       terms_accepted: true,
+      country: "",
     });
 
     await user.click(screen.getByRole("link", { name: "Continue" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  });
+
+  it("sends the country the player chose, and says what it's for", async () => {
+    const sentRequests = fakeNewPlayerServer();
+    const { user } = renderApp("/welcome");
+    await fillInWelcomeStep(user, "piglet_pro");
+
+    const countryField = screen.getByLabelText("Country (optional)");
+    expect(countryField).toHaveValue("");
+    expect(countryField).toHaveAccessibleDescription(/never shows your exact location/);
+    await user.selectOptions(countryField, "Philippines");
+    await user.click(screen.getByRole("button", { name: "Let's go!" }));
+
+    await screen.findByRole("heading", { name: "You got 100 welcome coins!" });
+    const onboardingRequest = sentRequests.find((request) => request.path === "/api/me/onboarding");
+    expect(onboardingRequest?.body).toMatchObject({ country: "PH" });
   });
 
   it("shows the server's message when the username is taken", async () => {
@@ -156,7 +173,12 @@ describe("WelcomePage", () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     const onboardingRequest = sentRequests.find((request) => request.path === "/api/me/onboarding");
-    expect(onboardingRequest?.body).toEqual({ username: null, age_confirmed: false, terms_accepted: true });
+    expect(onboardingRequest?.body).toEqual({
+      username: null,
+      age_confirmed: false,
+      terms_accepted: true,
+      country: "",
+    });
   });
 
   it("opens the Terms and Community Rules in a new tab", async () => {

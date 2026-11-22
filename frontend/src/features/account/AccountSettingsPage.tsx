@@ -1,14 +1,15 @@
 import { Card } from "../../components/Card";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
+import { CountrySettings } from "./CountrySettings";
 import { DeleteAccount } from "./DeleteAccount";
 import { EmailSettings } from "./EmailSettings";
 import { PasswordSettings } from "./PasswordSettings";
 import { UsernameSettings } from "./UsernameSettings";
 
 /**
- * /settings/account (FRONTEND.md section 6): change the username, password and email, and
- * delete the account. RequireLogin has already sent visitors to /login.
+ * /settings/account (FRONTEND.md section 6): change the username, the optional country, the
+ * password and email, and delete the account. RequireLogin has already sent visitors to /login.
  */
 export function AccountSettingsPage() {
   const me = useMe();
@@ -26,6 +27,9 @@ export function AccountSettingsPage() {
 
       <Card>
         <UsernameSettings me={me.data} />
+      </Card>
+      <Card>
+        <CountrySettings me={me.data} />
       </Card>
       <Card>
         <PasswordSettings me={me.data} />

@@ -8,6 +8,8 @@ from ninja import Field, Schema
 # the user gets a friendly message. These lengths only stop silly input.
 USERNAME_INPUT_MAX_LENGTH = 40
 CONFIRM_USERNAME_MAX_LENGTH = 150
+# An ISO country code like "PH", or "" for not shared. services.py checks it's on the list.
+COUNTRY_CODE_MAX_LENGTH = 2
 
 
 class OnboardingStatusView(Schema):
@@ -24,6 +26,8 @@ class MeResponse(Schema):
     username: str
     email: str
     avatar_url: str | None
+    # "" when the player doesn't share a country.
+    country: str
     onboarding: OnboardingStatusView
     balance: int
     gift_ready: bool
@@ -44,11 +48,12 @@ class MeResponse(Schema):
 
 
 class OnboardingRequest(Schema):
-    """The welcome step. Username and age are only needed the first time."""
+    """The welcome step. Username, age and the optional country are only used the first time."""
 
     username: str | None = Field(None, max_length=USERNAME_INPUT_MAX_LENGTH)
     age_confirmed: bool = False
     terms_accepted: bool = False
+    country: str = Field("", max_length=COUNTRY_CODE_MAX_LENGTH)
 
 
 class OnboardingResponse(Schema):
@@ -64,6 +69,12 @@ class UsernameCheckResponse(Schema):
 
 class ChangeUsernameRequest(Schema):
     username: str = Field(..., min_length=1, max_length=USERNAME_INPUT_MAX_LENGTH)
+
+
+class ChangeCountryRequest(Schema):
+    """A country code from the list, or "" to stop sharing it."""
+
+    country: str = Field(..., max_length=COUNTRY_CODE_MAX_LENGTH)
 
 
 class DeleteAccountRequest(Schema):

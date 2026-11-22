@@ -52,6 +52,29 @@ describe("AccountSettingsPage", () => {
     expect(usernameChange?.body).toEqual({ username: "piggy_star" });
   });
 
+  it("shares a country, then stops sharing it", async () => {
+    const sentRequests = fakeApi(
+      accountAnswers(sampleMe({ country: "JP" }), {
+        "PUT /api/me/country": (request) => {
+          const body = request.body as { country: string };
+          return { status: 200, body: sampleMe({ country: body.country }) };
+        },
+      }),
+    );
+    const { user } = renderApp("/settings/account");
+    const countryField = await screen.findByLabelText("Country (optional)");
+    expect(countryField).toHaveValue("JP");
+    expect(screen.getByRole("button", { name: "Save country" })).toBeDisabled();
+
+    await user.selectOptions(countryField, "Don't share my country");
+    await user.click(screen.getByRole("button", { name: "Save country" }));
+
+    expect(await screen.findByText("Your country choice is saved.")).toBeInTheDocument();
+    const countryRequest = sentRequests.find((request) => request.path === "/api/me/country");
+    expect(countryRequest?.body).toEqual({ country: "" });
+    expect(screen.getByLabelText("Country (optional)")).toHaveValue("");
+  });
+
   it("says when the username can change again", async () => {
     fakeApi(
       accountAnswers(

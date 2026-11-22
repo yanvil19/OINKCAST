@@ -8,6 +8,7 @@ import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
+import { CountryField } from "../account/CountryField";
 import { UsernameField } from "./UsernameField";
 
 type Props = {
@@ -16,11 +17,13 @@ type Props = {
 };
 
 /**
- * The welcome step's form (FRONTEND.md section 5): a username, "I'm at least {minimum_age}
- * years old", and the Terms. When only the Terms changed, it shows just the Terms checkbox.
+ * The welcome step's form (FRONTEND.md section 5): a username, the optional country, "I'm at
+ * least {minimum_age} years old", and the Terms. When only the Terms changed, it shows just the
+ * Terms checkbox.
  */
 export function WelcomeForm({ onboarding, onFinished }: Props) {
   const [username, setUsername] = useState("");
+  const [country, setCountry] = useState("");
   const [isAgeConfirmed, setIsAgeConfirmed] = useState(false);
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
 
@@ -32,22 +35,26 @@ export function WelcomeForm({ onboarding, onFinished }: Props) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // The username and age are only asked the first time. The server ignores them after that.
+    // The username, age and country are only asked the first time. The server ignores them after that.
     let chosenUsername: string | null = null;
+    let chosenCountry = "";
     if (onboarding.needs_username) {
       chosenUsername = username.trim();
+      chosenCountry = country;
     }
 
     welcomeStep.mutate({
       username: chosenUsername,
       age_confirmed: isAgeConfirmed,
       terms_accepted: hasAcceptedTerms,
+      country: chosenCountry,
     });
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {onboarding.needs_username && <UsernameField value={username} onChange={setUsername} />}
+      {onboarding.needs_username && <CountryField value={country} onChange={setCountry} />}
 
       <div>
         {onboarding.needs_age_confirmation && (

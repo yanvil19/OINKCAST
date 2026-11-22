@@ -26,6 +26,11 @@ class UsernameChangeTooSoonError(OinkcastError):
     message = "You can change your username once every 30 days."
 
 
+class UnknownCountryError(OinkcastError):
+    code = "unknown_country"
+    message = "Choose a country from the list, or leave it empty."
+
+
 class WelcomeStepAlreadyDoneError(OinkcastError):
     status_code = 409
     code = "welcome_step_done"
