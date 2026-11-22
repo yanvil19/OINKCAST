@@ -68,9 +68,6 @@
      (step-end holds each position until the next one). With reduced motion they only fade. */
   --animate-dot-hop: dot-hop 1200ms step-end infinite;
   --animate-dot-fade: dot-fade 1200ms ease-in-out infinite;
-  /* The prediction deck's new top card slides in from the side it was peeking out from. */
-  --animate-deck-enter-from-right: deck-enter-from-right 250ms ease-out;
-  --animate-deck-enter-from-left: deck-enter-from-left 250ms ease-out;
 
   @keyframes dot-hop {
     0%,
@@ -86,20 +83,6 @@
     }
     30% {
       transform: translateY(-2px);
-    }
-  }
-
-  @keyframes deck-enter-from-right {
-    from {
-      opacity: 0;
-      transform: translateX(40px) scale(0.97);
-    }
-  }
-
-  @keyframes deck-enter-from-left {
-    from {
-      opacity: 0;
-      transform: translateX(-40px) scale(0.97);
     }
   }
 

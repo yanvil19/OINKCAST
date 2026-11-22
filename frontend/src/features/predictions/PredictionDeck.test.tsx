@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Prediction } from "../../api/predictions";
@@ -97,6 +97,28 @@ describe("PredictionDeck", () => {
     await screen.findByRole("article", { name: THIRD.question });
     expect(screen.getByTestId("previous-card-peek")).toBeInTheDocument();
     expect(screen.queryByTestId("next-card-peek")).not.toBeInTheDocument();
+  });
+
+  it("shows the card a drag brings underneath as soon as the drag starts", async () => {
+    fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
+    renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+    const deck = screen.getByRole("region", { name: "Active predictions" });
+    const card = screen.getByRole("group", { name: "1 of 3" });
+
+    fireEvent.pointerDown(card, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 185, clientY: 300 });
+    expect(deck).toHaveAttribute("data-revealing", "next");
+    expect(screen.getByTestId("next-card-underneath")).toHaveTextContent(SECOND.question);
+    // Back to the right: there's no card before the first one.
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 215, clientY: 300 });
+    expect(deck).not.toHaveAttribute("data-revealing");
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 185, clientY: 300 });
+    fireEvent.pointerUp(card, { pointerId: 1, clientX: 185, clientY: 300 });
+
+    // A short drag springs back, then the card underneath hides again.
+    await waitFor(() => expect(deck).not.toHaveAttribute("data-revealing"));
+    expect(screen.getByRole("group", { name: "1 of 3" })).toBeInTheDocument();
   });
 
   it("swipes left for the next prediction and right for the one before", async () => {
