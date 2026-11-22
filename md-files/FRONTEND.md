@@ -212,8 +212,9 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 ## 9. Predictions 🟢 V1
 
 - **Create (owner or mod):** question, 2–10 answers, timer (limits from `/api/config`), optional result rules.
-  - "New prediction" above the list opens the form: "Question", "Answer 1", "Answer 2" ("Add answer", and a remove button once there are more than 2), "Picks close in" as a number with Minutes, Hours or Days, and "Result rules (optional)". "Post prediction" adds it to the active list.
-  - A timer outside the limits isn't sent: *"Picks can stay open from 30 seconds to 7 days."*
+  - "New prediction" above the list opens the form: "Question", "Answer 1", "Answer 2" ("Add answer", and a remove button once there are more than 2), "Picks close in", and "Result rules (optional)". "Post prediction" adds it to the active list.
+  - "Picks close in" is a row of round chips: **1m, 2m, 10m, 30m, 60m** and **Custom** (10m is chosen at first). Custom shows a number with Minutes, Hours or Days, and *"From 30 seconds to 7 days."* Chips outside the timer limits in the system settings aren't shown.
+  - A custom timer outside the limits isn't sent: *"Picks can stay open from 30 seconds to 7 days."*
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
   - Members see the pick form under the answers of open predictions: answer chips, a "Coins" field with "Up to N coins." and "Use the most", then "Pick". A dialog confirms ("Put 20 coins on Mochi?").
   - After the first pick the answer stays the same: the form says "You picked Yes with 20 coins." and offers "Add coins".

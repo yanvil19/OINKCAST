@@ -11,13 +11,18 @@ import { Card } from "../../components/Card";
 import { describeDuration } from "../../components/describeCount";
 import { CloseIcon, PlusIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
-import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { TextArea } from "../../components/TextArea";
 import { TextInput } from "../../components/TextInput";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
 import { PredictionHelper } from "./PredictionHelper";
 import { predictionListQueryKey } from "./predictionQueries";
-import { timerToSeconds, type TimerUnit } from "./predictionTimer";
+import {
+  chosenTimerSeconds,
+  presetsWithinLimits,
+  startingTimerDraft,
+  type TimerDraft,
+} from "./predictionTimer";
+import { TimerField } from "./TimerField";
 
 // The same limits as the server (DATABASE.md section 6). The server checks them again.
 const QUESTION_MAX_LENGTH = 200;
@@ -25,15 +30,6 @@ const ANSWER_MAX_LENGTH = 60;
 const RULES_MAX_LENGTH = 500;
 const MIN_ANSWERS = 2;
 const MAX_ANSWERS = 10;
-
-const DEFAULT_TIMER_AMOUNT = "10";
-const DEFAULT_TIMER_UNIT: TimerUnit = "minutes";
-
-const TIMER_UNIT_OPTIONS: SegmentOption<TimerUnit>[] = [
-  { value: "minutes", label: "Minutes" },
-  { value: "hours", label: "Hours" },
-  { value: "days", label: "Days" },
-];
 
 type Props = {
   room: RoomDetail;
@@ -76,8 +72,11 @@ function PredictionFields({ room, limits, isAiHelperOn, onClose }: FieldsProps) 
     { key: 2, text: "" },
   ]);
   const nextAnswerKey = useRef(3);
-  const [timerAmount, setTimerAmount] = useState(DEFAULT_TIMER_AMOUNT);
-  const [timerUnit, setTimerUnit] = useState<TimerUnit>(DEFAULT_TIMER_UNIT);
+  const timerPresets = presetsWithinLimits(
+    limits.prediction_timer_min_seconds,
+    limits.prediction_timer_max_seconds,
+  );
+  const [timer, setTimer] = useState<TimerDraft>(() => startingTimerDraft(timerPresets));
   const [rules, setRules] = useState("");
   const [timerError, setTimerError] = useState<string | null>(null);
 
@@ -137,8 +136,8 @@ function PredictionFields({ room, limits, isAiHelperOn, onClose }: FieldsProps) 
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // The timer is typed in minutes, hours or days, so check it here for a clear message.
-    const timerSeconds = timerToSeconds(timerAmount, timerUnit);
+    // A custom timer is typed in minutes, hours or days, so check it here for a clear message.
+    const timerSeconds = chosenTimerSeconds(timer);
     const isTimerAllowed =
       timerSeconds !== null &&
       timerSeconds >= limits.prediction_timer_min_seconds &&
@@ -208,33 +207,14 @@ function PredictionFields({ room, limits, isAiHelperOn, onClose }: FieldsProps) 
             )}
           </fieldset>
 
-          <fieldset className="space-y-3">
-            <legend className="mb-4 mono-label text-ink-faint">Picks close in</legend>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="w-28">
-                <TextInput
-                  label="How long"
-                  type="number"
-                  inputMode="numeric"
-                  name="timer"
-                  min={1}
-                  required
-                  value={timerAmount}
-                  onChange={(event) => setTimerAmount(event.target.value)}
-                />
-              </div>
-              <SegmentedControl
-                label="Time unit"
-                options={TIMER_UNIT_OPTIONS}
-                value={timerUnit}
-                onChange={setTimerUnit}
-              />
-            </div>
-            <p className="text-sm text-ink-faint">
-              From {shortestTimer} to {longestTimer}.
-            </p>
-            {timerError !== null && <Notice tone="error">{timerError}</Notice>}
-          </fieldset>
+          <TimerField
+            draft={timer}
+            presets={timerPresets}
+            shortestTimer={shortestTimer}
+            longestTimer={longestTimer}
+            error={timerError}
+            onChange={setTimer}
+          />
 
           <div className="space-y-2">
             <TextArea

@@ -1,11 +1,17 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Prediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { fakeApi, type FakeAnswers } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe, samplePage, samplePrediction, sampleRoomDetail } from "../../test/sampleData";
+import {
+  sampleMe,
+  samplePage,
+  samplePrediction,
+  sampleRoomDetail,
+  sampleSiteConfig,
+} from "../../test/sampleData";
 
 type Setup = {
   room?: RoomDetail;
@@ -40,7 +46,7 @@ async function findPredictionCard() {
 }
 
 describe("Creating predictions", () => {
-  it("posts a question with its answers, timer and result rules", async () => {
+  it("posts a question with its answers, a custom timer and result rules", async () => {
     let isPosted = false;
     const newPrediction = samplePrediction({ id: 12, question: "Who wins the quiz?" });
     const sentRequests = fakeApi(
@@ -67,10 +73,13 @@ describe("Creating predictions", () => {
     await user.type(screen.getByLabelText("Answer 2"), "Team Moo");
     await user.click(screen.getByRole("button", { name: "Add answer" }));
     await user.type(screen.getByLabelText("Answer 3"), "A tie");
+    await user.click(screen.getByRole("radio", { name: "Custom" }));
     await user.clear(screen.getByLabelText("How long"));
     await user.type(screen.getByLabelText("How long"), "2");
     await user.click(screen.getByRole("button", { name: "Hours" }));
-    await user.type(screen.getByLabelText("Result rules (optional)"), "The quiz host's score sheet decides.");
+    // Pasted, not typed key by key: a long sentence typed one key at a time makes this test slow.
+    await user.click(screen.getByLabelText("Result rules (optional)"));
+    await user.paste("The quiz host's score sheet decides.");
     await user.click(screen.getByRole("button", { name: "Post prediction" }));
 
     expect(await screen.findByRole("article", { name: "Who wins the quiz?" })).toBeInTheDocument();
@@ -101,6 +110,71 @@ describe("Creating predictions", () => {
     expect(screen.queryByRole("button", { name: /Remove answer/ })).not.toBeInTheDocument();
   });
 
+  it("starts at 10 minutes and shows the custom fields only after Custom", async () => {
+    fakeApi(roomAnswers());
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "New prediction" }));
+
+    expect(screen.getByRole("radio", { name: "10 minutes" })).toBeChecked();
+    expect(screen.queryByLabelText("How long")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Custom" }));
+    expect(screen.getByLabelText("How long")).toHaveValue(10);
+    expect(screen.getByText("From 30 seconds to 7 days.")).toBeInTheDocument();
+  });
+
+  it("posts with a quick timer", async () => {
+    const sentRequests = fakeApi(
+      roomAnswers({
+        extraAnswers: {
+          "POST /api/rooms/7/predictions": { status: 200, body: samplePrediction({ id: 12 }) },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "New prediction" }));
+    await user.type(screen.getByLabelText("Question"), "Popcorn gone by the trailer?");
+    await user.type(screen.getByLabelText("Answer 1"), "Yes");
+    await user.type(screen.getByLabelText("Answer 2"), "No");
+    await user.click(screen.getByRole("radio", { name: "30 minutes" }));
+    await user.click(screen.getByRole("button", { name: "Post prediction" }));
+
+    await waitFor(() => {
+      const create = sentRequests.find((request) => request.method === "POST");
+      expect(create?.body).toMatchObject({ timer_seconds: 1_800 });
+    });
+  });
+
+  it("only offers quick timers inside the timer limits", async () => {
+    fakeApi(
+      roomAnswers({
+        extraAnswers: {
+          "GET /api/config": {
+            status: 200,
+            body: sampleSiteConfig({
+              limits: {
+                ...sampleSiteConfig().limits,
+                prediction_timer_min_seconds: 300,
+                prediction_timer_max_seconds: 1_800,
+              },
+            }),
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "New prediction" }));
+
+    expect(screen.getByRole("radio", { name: "10 minutes" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "30 minutes" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Custom" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "1 minute" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "2 minutes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "60 minutes" })).not.toBeInTheDocument();
+  });
+
   it("explains the timer limits instead of sending a timer that's too long", async () => {
     const sentRequests = fakeApi(roomAnswers());
     const { user } = renderApp("/rooms/7");
@@ -109,6 +183,7 @@ describe("Creating predictions", () => {
     await user.type(screen.getByLabelText("Question"), "Snow this winter?");
     await user.type(screen.getByLabelText("Answer 1"), "Yes");
     await user.type(screen.getByLabelText("Answer 2"), "No");
+    await user.click(screen.getByRole("radio", { name: "Custom" }));
     await user.clear(screen.getByLabelText("How long"));
     await user.type(screen.getByLabelText("How long"), "30");
     await user.click(screen.getByRole("button", { name: "Days" }));

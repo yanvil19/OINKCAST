@@ -1,5 +1,6 @@
 import type { Answer } from "../../api/predictions";
 import { answerColorClass } from "../../components/answerColors";
+import { CHOICE_CHIP_CLASSES } from "../../components/choiceChip";
 
 type Props = {
   /** The radio group's name, the same for every answer of one prediction. */
@@ -17,10 +18,7 @@ type Props = {
  */
 export function AnswerChoice({ groupName, answer, answerIndex, isChosen, onChoose }: Props) {
   return (
-    <label
-      // The radio button itself is hidden, so the chip shows the keyboard focus.
-      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-page px-4 transition-colors has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-    >
+    <label className={CHOICE_CHIP_CLASSES}>
       <input
         type="radio"
         name={groupName}
