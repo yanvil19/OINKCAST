@@ -72,6 +72,8 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
 
 React routes work automatically (Pages serves `index.html` for unknown paths when there's no `404.html`).
 
+Security headers (the CSP and friends, SECURITY.md section 9) come from `frontend/public/_headers`, which the build copies into `dist`. It names `api.oinkcast.com` directly, so update it if the API moves. After the first deploy, check that "Log in with Google" and "Log in with Discord" still reach the provider: the CSP's `form-action` must allow every address on the way.
+
 Stays the same in 🔵 V2.
 
 ## 4. Backend: Render Free Web Service 🟢 V1

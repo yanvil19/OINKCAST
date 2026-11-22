@@ -187,11 +187,16 @@ Cloudflare's free protections also help in front of the frontend.
 - React escapes text automatically. **Never use `dangerouslySetInnerHTML`** for user text.
 - Room names, questions and usernames are shown as plain text only.
 - Coin designs are drawn from validated color data, never from uploaded image files.
-- **Security headers** on the frontend (Cloudflare Pages `_headers` file):
+- **Security headers** on the frontend (Cloudflare Pages `_headers` file, `frontend/public/_headers`):
   - `Content-Security-Policy` allowing only your own domain, the API and needed fonts
+    - Scripts, styles, fonts and images: this site only (`'self'`). There are no inline scripts (the theme picker is the separate `/theme-init.js`) and the fonts are bundled, so nothing else is needed.
+    - `connect-src`: the API (`https://api.oinkcast.com`) and its live updates socket (`wss://api.oinkcast.com`).
+    - `form-action`: this site, the API, `https://accounts.google.com` and `https://discord.com`. "Log in with Google/Discord" posts a form to the API, which redirects to the provider, and browsers check each redirect after a form post.
+    - `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`.
+    - The domains are written in the file (it can't read `VITE_` variables). Change them there if the domain changes.
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: strict-origin-when-cross-origin`
-  - `X-Frame-Options: DENY` (or CSP `frame-ancestors 'none'`)
+  - `X-Frame-Options: DENY` (and CSP `frame-ancestors 'none'`)
 - Backend: Django's security middleware and `SECURE_*` settings.
 
 ## 10. HTTPS 🟢 V1

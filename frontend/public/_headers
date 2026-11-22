@@ -1,0 +1,13 @@
+# Security headers for every page on Cloudflare Pages (SECURITY.md section 9).
+#
+# The Content-Security-Policy only allows this site, plus:
+# - connect-src: the API and its live updates socket (api.oinkcast.com, HOSTING.md section 7).
+# - form-action: "Log in with Google/Discord" posts a form to the API, which redirects to the
+#   provider. Browsers check every redirect after a form post, so the providers are listed too.
+# Scripts, styles and fonts are all served from this site: no inline scripts (the theme picker
+# is the separate /theme-init.js file) and no outside fonts.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.oinkcast.com wss://api.oinkcast.com; form-action 'self' https://api.oinkcast.com https://accounts.google.com https://discord.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

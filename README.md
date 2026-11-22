@@ -45,6 +45,8 @@ exchanged, and they have no real-world value.
     delete rooms or cancel and remove predictions.
   - Admin audit log: every admin action, filtered by admin, action, user and dates.
   - Admins page (Super Admin only): the admin list with their 2FA, adding and removing admins.
+  - Security headers for Cloudflare Pages (`frontend/public/_headers`): the Content-Security-Policy
+    and friends (SECURITY.md section 9).
 
 ## Backend
 
