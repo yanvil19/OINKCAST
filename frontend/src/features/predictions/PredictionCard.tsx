@@ -7,6 +7,7 @@ import type { CoinPixels } from "../../components/coinArt";
 import { CoinIcon } from "../../components/CoinIcon";
 import { CheckIcon } from "../../components/Icons";
 import { answerTotals, formatRewardRatio } from "./answerTotals";
+import { OngoingDots } from "./OngoingDots";
 import { PickForm } from "./PickForm";
 import { PredictionOutcome } from "./PredictionOutcome";
 import { isPredictionLocked } from "./predictionLock";
@@ -39,7 +40,11 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
       className="space-y-5 rounded-xl border border-line bg-page p-4 shadow-card sm:p-6"
     >
       <div className="space-y-2">
-        <PredictionTimeLabel prediction={prediction} serverNow={serverNow} isLocked={isLocked} />
+        <div className="flex items-center gap-3">
+          <PredictionTimeLabel prediction={prediction} serverNow={serverNow} isLocked={isLocked} />
+          {/* "Open" covers both picks still open and locked while waiting for the result. */}
+          {prediction.status === "open" && <OngoingDots />}
+        </div>
         <h3 id={questionId} className="text-xl break-words">
           {prediction.question}
         </h3>

@@ -325,3 +325,42 @@ describe("Mod tools", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Ongoing dots", () => {
+  it("shows the dots while picks are open and while the result is still to come", async () => {
+    fakeApi(
+      roomAnswers({
+        activePredictions: () => [
+          samplePrediction(),
+          samplePrediction({ id: 12, question: "Who brings snacks?", is_locked: true }),
+        ],
+      }),
+    );
+
+    renderApp("/rooms/7");
+
+    const openCard = await findPredictionCard();
+    const lockedCard = screen.getByRole("article", { name: "Who brings snacks?" });
+    expect(within(openCard).getByTestId("ongoing-dots")).toBeInTheDocument();
+    expect(within(lockedCard).getByTestId("ongoing-dots")).toBeInTheDocument();
+  });
+
+  it("has no dots once the prediction has a result", async () => {
+    fakeApi(
+      roomAnswers({
+        activePredictions: () => [
+          samplePrediction({
+            status: "resolved",
+            correct_answer_id: 21,
+            resolved_at: "2026-11-20T14:00:00Z",
+          }),
+        ],
+      }),
+    );
+
+    renderApp("/rooms/7");
+
+    const card = await findPredictionCard();
+    expect(within(card).queryByTestId("ongoing-dots")).not.toBeInTheDocument();
+  });
+});

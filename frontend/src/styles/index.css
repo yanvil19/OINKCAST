@@ -64,6 +64,38 @@
   --animate-coin-rain: coin-rain 1000ms ease-in both;
   /* The lose moment: the sad piggy shakes its head, gently. */
   --animate-piggy-shake: piggy-shake 500ms steps(4) 2;
+  /* An ongoing prediction's three pixel dots hop up one after another, in whole-pixel jumps
+     (step-end holds each position until the next one). With reduced motion they only fade. */
+  --animate-dot-hop: dot-hop 1200ms step-end infinite;
+  --animate-dot-fade: dot-fade 1200ms ease-in-out infinite;
+
+  @keyframes dot-hop {
+    0%,
+    40%,
+    100% {
+      transform: translateY(0);
+    }
+    10% {
+      transform: translateY(-2px);
+    }
+    20% {
+      transform: translateY(-4px);
+    }
+    30% {
+      transform: translateY(-2px);
+    }
+  }
+
+  @keyframes dot-fade {
+    0%,
+    40%,
+    100% {
+      opacity: 1;
+    }
+    20% {
+      opacity: 0.3;
+    }
+  }
 
   @keyframes coin-drop {
     0% {

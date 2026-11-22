@@ -222,6 +222,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - The answer to a pick updates the card, the balance in the top bar and the coin history right away.
 - **Live totals:** `AnswerBar` per answer with total coins, percentage, number of people, and reward ratio ("Ratio 1:2.5", rounded down, only while the prediction is open).
 - **Countdown:** "Locks in 5m 12s", in a Peach pill for the last 5 minutes.
+- **Still going:** three pixel dots ("...") next to "Locks in..." or "Locked" while a prediction has no result yet. They hop up one after another in a wave (STYLES.md section 10). Resolved and cancelled predictions have none.
 - **Locked:** picks close when the timer ends. Show "Locked" with a lock icon.
   - The countdown uses the server's clock: the browser compares `server_time` from the API with its own clock and corrects the difference.
 - **Lock now (owner or mod):** closes picks before the timer ends.

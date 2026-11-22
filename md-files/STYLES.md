@@ -342,6 +342,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
   - Gift wiggle when ready
   - Coins bouncing into the piggy on collect. After the welcome step, three default coins drop one after another (250ms apart, 900ms each) behind the piggy's head and fade into it, and the piggy bounces as each one lands. With reduced motion only the piggy shows, standing still
   - Prediction bars sliding smoothly as picks come in
+  - **Still going:** an open or locked prediction's three square pixel dots (4px, Ink Faint) hop up one after another in a wave: `animate-dot-hop` (1200ms, forever) jumps each dot 2px, 4px, 2px and back in whole pixels (`step-end`), starting 150ms after the dot before it. With reduced motion they stay put and fade the same way (`animate-dot-fade`)
   - **Win:** pixel confetti and coins raining in the room's coin design
   - **Lose:** piggy sad face, gentle shake
   - The win and lose moments use `animate-confetti-fall` (1100ms, `steps(12)`), `animate-coin-rain` (1000ms) and `animate-piggy-shake` (500ms, `steps(4)`, twice). Pieces are spread across the screen and start up to 450ms apart.
