@@ -52,3 +52,13 @@ export async function fetchMe(): Promise<Me | null> {
     throw error;
   }
 }
+
+/**
+ * Tell the server this player has Oinkcast open, so the landing page counts them as online
+ * (POST /api/me/presence). Sent every 45 seconds by PresenceHeartbeat.
+ */
+export async function sayIAmOnline(): Promise<true> {
+  await apiRequest<{ ok: boolean }>("/api/me/presence", { method: "POST" });
+  // A query must give something back, and the answer itself doesn't matter.
+  return true;
+}

@@ -164,7 +164,9 @@ describe("Creating predictions", () => {
     await user.click(screen.getByRole("button", { name: "Post prediction" }));
 
     await waitFor(() => {
-      const create = sentRequests.find((request) => request.method === "POST");
+      const create = sentRequests.find(
+        (request) => request.path === "/api/rooms/7/predictions" && request.method === "POST",
+      );
       expect(create?.body).toMatchObject({ timer_seconds: 1_800 });
     });
   });
@@ -213,7 +215,10 @@ describe("Creating predictions", () => {
     await user.click(screen.getByRole("button", { name: "Post prediction" }));
 
     expect(screen.getByText("Picks can stay open from 30 seconds to 7 days.")).toBeInTheDocument();
-    expect(sentRequests.some((request) => request.method === "POST")).toBe(false);
+    const createRequests = sentRequests.filter(
+      (request) => request.path === "/api/rooms/7/predictions" && request.method === "POST",
+    );
+    expect(createRequests).toHaveLength(0);
   });
 
   it("is only offered to the owner and mods", async () => {

@@ -128,7 +128,7 @@ describe("PickForm", () => {
 
     expect(within(card).getByText("Tap an answer above first.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(sentRequests.some((request) => request.method === "POST")).toBe(false);
+    expect(sentRequests.some((request) => request.path === "/api/predictions/11/picks")).toBe(false);
   });
 
   it("picks a quick amount, offering only amounts within my limit", async () => {

@@ -1,4 +1,5 @@
 import type { MetricsOverview } from "../api/adminMetrics";
+import type { LandingStats } from "../api/landing";
 import type { Me } from "../api/me";
 import type { Page } from "../api/pagination";
 import type { Prediction } from "../api/predictions";
@@ -212,6 +213,16 @@ export function sampleMetricsOverview(overrides: Partial<MetricsOverview> = {}):
     emails: { sent_last_24_hours: 120, failed_last_24_hours: 1, skipped_last_24_hours: 0, daily_limit: 300 },
     needs_attention: { open_reports: 2, pending_coin_designs: 4, open_flagged_content: 1 },
     calculated_at: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+/** GET /api/landing: coins in every piggy bank, and 3 players online (2 in the Philippines, 1 without a country). */
+export function sampleLandingStats(overrides: Partial<LandingStats> = {}): LandingStats {
+  return {
+    total_coins: 12_345,
+    players_online: 3,
+    countries: [{ country: "PH", players_online: 2 }],
     ...overrides,
   };
 }

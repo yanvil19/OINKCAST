@@ -7,6 +7,7 @@ import re
 import secrets
 import string
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -15,6 +16,7 @@ from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 
 from apps.accounts.countries import COUNTRY_CODES
 from apps.accounts.errors import (
@@ -158,6 +160,53 @@ def change_username(*, user: User, new_username: str) -> User:
                 kind=FlaggedContent.Kind.USERNAME, author=locked_user, text=new_username
             )
     return locked_user
+
+
+# last_active_at is saved at most this often, so an active player costs one write a minute.
+LAST_ACTIVE_UPDATE_INTERVAL = timedelta(minutes=1)
+# Online means seen this recently. Open pages say "I'm here" every 45 seconds
+# (PresenceHeartbeat), so a player stays online while a page is open and showing.
+ONLINE_WINDOW = timedelta(minutes=2)
+
+
+@dataclass
+class OnlinePlayers:
+    """Everyone online now, and how many of them shared each country (only countries with someone)."""
+
+    total: int
+    by_country: dict[str, int]
+
+
+def update_last_active_at(user: User) -> None:
+    """Save that the user is active now, at most once a minute (LastActiveMiddleware, POST /me/presence)."""
+    current_time = clock.now()
+    last_active_at = user.last_active_at
+    if last_active_at is not None and current_time - last_active_at < LAST_ACTIVE_UPDATE_INTERVAL:
+        return
+    User.objects.filter(pk=user.pk).update(last_active_at=current_time)
+    user.last_active_at = current_time
+
+
+def count_online_players() -> OnlinePlayers:
+    """
+    Players with Oinkcast open right now, for the landing page (BACKEND.md section 4, "Landing").
+    Only counts per country leave this function, never who the players are.
+    """
+    online_since = clock.now() - ONLINE_WINDOW
+    online_accounts = User.objects.filter(
+        last_active_at__gte=online_since, is_active=True, deleted_at__isnull=True
+    )
+
+    by_country: dict[str, int] = {}
+    country_counts = (
+        online_accounts.exclude(country="")
+        .values("country")
+        .annotate(player_count=Count("id"))
+        .order_by("country")
+    )
+    for row in country_counts:
+        by_country[row["country"]] = row["player_count"]
+    return OnlinePlayers(total=online_accounts.count(), by_country=by_country)
 
 
 def ensure_country_allowed(country: str) -> None:

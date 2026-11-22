@@ -51,7 +51,7 @@ A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set 
 | is_active | bool | Turned off for banned and deleted accounts (ends their sessions) |
 | is_banned | bool | default false |
 | banned_reason | text, nullable | Set by an admin |
-| last_active_at | timestamp, nullable | Updated at most once per hour, for active-user metrics |
+| last_active_at | timestamp, nullable | Updated at most once a minute, for active-user metrics and the players online on the landing page (online = the last 2 minutes). **Indexed** |
 | country | text(2) | Optional, chosen by the player in the welcome step or account settings: an ISO code like `PH` from `apps/accounts/countries.py`, or empty. Only lights up a pixel of that country on the landing page's world map while they're online. Never guessed from the IP address or a Google/Discord account. Emptied when the account is deleted |
 | age_confirmed_at | timestamp, nullable | When they confirmed the minimum age in the welcome step |
 | terms_accepted_at | timestamp, nullable | When they accepted the Terms and Community Rules |

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Sum
 
 from apps.accounts.models import User
 from apps.common import clock
@@ -49,6 +49,12 @@ def get_piggy_bank(user: User) -> PiggyBank:
     """The user's piggy bank, without locking it (for showing the balance)."""
     piggy_bank, _created = PiggyBank.objects.get_or_create(user=user)
     return piggy_bank
+
+
+def total_coins_in_piggy_banks() -> int:
+    """All the coins saved in players' piggy banks, for the landing page. Deleted accounts are left out."""
+    totals = PiggyBank.objects.filter(user__deleted_at__isnull=True).aggregate(total_coins=Sum("balance"))
+    return totals["total_coins"] or 0
 
 
 def get_gift_status(piggy_bank: PiggyBank) -> GiftStatus:

@@ -35,7 +35,7 @@ How Oinkcast protects accounts, coins, rooms and data.
   - `SESSION_COOKIE_SAMESITE = "Lax"`
   - Log out ends the session on the server.
 - Banned users (`is_banned`) can't log in, pick or join rooms. Banning also turns off `is_active`, which ends their open sessions and WebSockets right away.
-- **Welcome step first:** the API refuses everything except `/me`, `/me/onboarding`, `/me/delete`, `/config` and logout until the user has picked a username, confirmed the minimum age and accepted the Terms.
+- **Welcome step first:** the API refuses everything except `/me`, `/me/onboarding`, `/me/delete`, `/config`, `/landing` and logout until the user has picked a username, confirmed the minimum age and accepted the Terms.
 - **Google/Discord with an email that's already registered:** connect only if the provider verified the email **and** the existing account's email is verified. Otherwise refuse. This blocks "pre-registration" takeovers, where an attacker signs up with a victim's email (unverified) and waits for the victim to log in with Google.
 - New accounts get a random placeholder username (`piggy_xxxxxx`), never one made from their email address.
 

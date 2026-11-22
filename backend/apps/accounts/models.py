@@ -22,8 +22,9 @@ class User(AbstractUser):
     avatar_url = models.URLField(max_length=500, null=True, blank=True)
     is_banned = models.BooleanField(default=False)
     banned_reason = models.TextField(null=True, blank=True)
-    # Updated at most once per hour, for active-user metrics.
-    last_active_at = models.DateTimeField(null=True, blank=True)
+    # Updated at most once a minute: for active-user metrics, and who is online right now on the
+    # landing page (services.count_online_players). Indexed, because both filter by it.
+    last_active_at = models.DateTimeField(null=True, blank=True, db_index=True)
     # Optional, chosen by the player (FRONTEND.md section 5): only lights up a pixel of this
     # country on the landing page's world map while they're online. An ISO code like "PH"
     # from countries.py, or "" when they don't share one. Never guessed from the IP address.

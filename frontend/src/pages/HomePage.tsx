@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import { isRecord } from "../api/client";
 import type { Me } from "../api/me";
 import { Notice } from "../components/Notice";
+import { LandingPage } from "../features/landing/LandingPage";
 import { PiggyBankPanel } from "../features/piggybank/PiggyBankPanel";
 import { JoinWithCode } from "../features/rooms/JoinWithCode";
 import { MyRooms } from "../features/rooms/MyRooms";
@@ -10,8 +11,8 @@ import { isRoomClosedState } from "../features/rooms/roomClosedState";
 import { useMe } from "../hooks/useMe";
 
 /**
- * Home page (FRONTEND.md section 3): a welcome for visitors, and the player's own home once
- * logged in, with their piggy bank, daily gift box and rooms.
+ * Home page (FRONTEND.md section 3): the landing page for visitors, and the player's own home
+ * once logged in, with their piggy bank, daily gift box and rooms.
  */
 export function HomePage() {
   const me = useMe();
@@ -24,22 +25,18 @@ export function HomePage() {
   if (me.data) {
     return <PlayerHome me={me.data} meReceivedAt={me.dataUpdatedAt} />;
   }
-  return <VisitorWelcome />;
+  return <VisitorHome />;
 }
 
-function VisitorWelcome() {
+function VisitorHome() {
   const location = useLocation();
   const isAccountJustClosed = isAccountClosedState(location.state);
 
   return (
-    <section className="space-y-4">
+    <div className="space-y-10">
       {isAccountJustClosed && <Notice tone="info">Your piggy bank is closed. Bye for now.</Notice>}
-      <p className="mono-label text-ink-faint">Free-to-play predictions</p>
-      <h1>Welcome to Oinkcast</h1>
-      <p className="max-w-prose text-ink-soft">
-        Make rooms with friends, ask fun questions and guess with free pixel coins.
-      </p>
-    </section>
+      <LandingPage />
+    </div>
   );
 }
 

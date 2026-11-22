@@ -133,6 +133,7 @@ Checked against WCAG contrast (4.5:1 for normal text, 3:1 for input borders and 
 | Use | Size |
 |---|---|
 | Page title (`h1`) | `text-3xl`, `text-4xl` from `sm` (set for every `h1` in `index.css`) |
+| Landing page coin total | `text-5xl`, `text-6xl` from `sm` |
 | Section title | `text-2xl` |
 | Card title | `text-xl` |
 | Body | `text-base` |
@@ -297,6 +298,8 @@ The same file also sets the page background and text color, headings in Geist Pi
 ## 8. Mascot and Sprites 🟢 V1
 
 - **Pixel piggy:** monochrome pixel art (SVG with crisp edges, drawn with the `PixelArt` component in color tokens like Ink and Page), so it follows the light and dark themes like the text.
+- **Isometric piggy bank:** the landing page's big piggy, 67x61 pixels in Ink (outlines, eye, nostrils, coin slot), Page (lit), Line (half shade and its ground shadow) and Line Strong (shade), drawn at 4x on phones and 6x from `sm`. Made by `scripts/make_landing_piggy.py` from simple 3D shapes at the 2:1 pixel isometric angle. In the dark theme the shades turn lighter than the body, like a rim light.
+- **World map pixels:** outline squares in Line Strong, solid squares in Ink, both with 1px strokes at any size (FRONTEND.md section 3, "Landing page").
 - **Logo:** the piggy's face (`PiggyFace` at 2x, in Ink) sits on the left of the "Oinkcast" wordmark in the top bar.
 - Piggy states:
   - **Idle:** gentle blink or breathing
@@ -330,6 +333,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
 - Short and smooth: 150 to 300ms for buttons and cards, up to about 1s for wins.
 - Text field icons and labels slide up onto the border in 200ms when the field is focused or filled, and move instantly with reduced motion.
 - Clickable cards lift a little on hover (`-translate-y-0.5` with `shadow-card-hover`).
+- The landing page's coin total glides to a new number in 1.2 seconds, fast at first and slowing down. With reduced motion it jumps straight there.
 - **Theme paint:** when a pick on the theme toggle changes the colors, the pig cursor (section 8) changes the page in three steps instead of all at once:
   - The header, then the main section, then the footer. For each part the cursor drags a selection box from the part's top-left corner to its bottom-right corner in 800ms, then moves to the next part in 250ms. With the fade out at the end, the whole effect takes 3 seconds.
   - The selection box stretches from the part's top-left corner to the cursor's tip. The cursor goes all the way to the corner, even past the window's edge, so the box covers the whole part.

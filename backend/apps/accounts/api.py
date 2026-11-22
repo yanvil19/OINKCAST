@@ -73,6 +73,13 @@ def change_username(request: HttpRequest, payload: ChangeUsernameRequest) -> dic
     return describe_me(request)
 
 
+@router.post("/me/presence", response=OkResponse)
+def say_i_am_online(request: HttpRequest) -> dict[str, Any]:
+    """An open page says the player is here, every 45 seconds: "players online" on the landing page."""
+    account_services.update_last_active_at(request.user)
+    return {"ok": True}
+
+
 @router.put("/me/country", response=MeResponse)
 def change_country(request: HttpRequest, payload: ChangeCountryRequest) -> dict[str, Any]:
     """Share my country for the landing page's world map, or stop sharing it ("")."""

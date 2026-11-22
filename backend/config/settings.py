@@ -100,6 +100,7 @@ INSTALLED_APPS = [
     "apps.ai",
     "apps.realtime",
     "apps.adminpanel",
+    "apps.landing",
 ]
 
 MIDDLEWARE = [

@@ -98,7 +98,7 @@ reward = coins_put_in + share
 
 Our endpoints are under `/api/`. Auth uses session cookies from allauth, whose own endpoints are under `/_allauth/` (not `/api/`).
 
-Every `/api/` endpoint needs a logged-in user who finished the welcome step, except `/health`, `/config`, `/me`, `/me/onboarding` and `/me/delete`. Others get `403` with code `onboarding_required`.
+Every `/api/` endpoint needs a logged-in user who finished the welcome step, except `/health`, `/config`, `/landing`, `/me`, `/me/onboarding` and `/me/delete`. Others get `403` with code `onboarding_required`.
 
 ### Site 🟢 V1
 | Method | Path | What it does |
@@ -106,12 +106,23 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 | GET | `/health` | "ok" (wake-up ping, no login needed) |
 | GET | `/config` | Public settings: registration open, maintenance banner, minimum age, Terms version, and the limits forms need (timer min/max, max owned rooms, member limit, AI on/off). Also sets the CSRF cookie. No login needed. |
 
+### Landing 🟢 V1
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/landing` | The landing page's live numbers, no login needed: `total_coins` (every piggy bank, deleted accounts left out), `players_online`, and `countries` (online players per country, only countries with someone online) |
+
+- **Online** means `last_active_at` in the last 2 minutes (`ONLINE_WINDOW`), for active accounts that aren't deleted. `last_active_at` is saved at most once a minute: by `LastActiveMiddleware` on any request, and by `POST /me/presence` while a page is open.
+- Players without a country count in `players_online` but not on the map. Only counts per country leave the server, never who is online.
+- The numbers are counted at most once every **10 seconds** and kept in the cache (`landing:stats`), however many visitors are watching. The landing page asks every 10 seconds while it's showing.
+- `apps/landing` only puts the numbers together: the counting lives in `accounts.services.count_online_players()` and `piggybank.services.total_coins_in_piggy_banks()`.
+
 ### Accounts 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, country, server time |
 | POST | `/me/onboarding` | Welcome step: username, age confirmation, Terms acceptance, optional country (gives welcome coins the first time) |
 | PATCH | `/me/username` | Change username (once every 30 days) |
+| POST | `/me/presence` | "I'm here": the open app sends it every 45 seconds, so the landing page counts the player online (saves `last_active_at`, at most once a minute) |
 | PUT | `/me/country` | Share my country for the landing page's world map (an ISO code from the list), or stop sharing it (`""`). A code not on the list gets `400 unknown_country` |
 | POST | `/me/delete` | Delete my account (type your username, recent re-login required) |
 | `/_allauth/...` | (allauth headless) | Login, logout, social login, sign-up, verify email, forgot and reset password, change password, change email, re-login, 2FA (emails sent through Brevo) |
@@ -386,7 +397,7 @@ The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` e
 
 ### Metrics 🟢 V1
 - Calculated with database queries and cached (shared Redis cache) for 5 minutes, so the dashboard stays fast.
-- Active users use `User.last_active_at` (updated at most once per hour per user to save writes).
+- Active users use `User.last_active_at` (updated at most once a minute per user to save writes, indexed). The landing page uses it too, for players online now.
 - "Coins in circulation" leaves out deleted accounts.
 - Emails sent come from the `EmailLog` table (last 24 hours, matching the email guard).
 
@@ -504,6 +515,7 @@ DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
 - Used for:
   - `get_system_settings()` (60 seconds, cleared on save)
   - admin metrics (5 minutes)
+  - the landing page's numbers (10 seconds)
   - rate limits (`apps/common/rate_limits.py`, a simple counter per time window)
 - Local development without Redis uses Django's in-memory cache and channel layer. That only works with one server process, which is fine on a laptop.
 - The free Key Value is wiped on restart. That's fine: everything in the cache can be rebuilt, and coins and picks are never stored in Redis.

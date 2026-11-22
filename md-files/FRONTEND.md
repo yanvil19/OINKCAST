@@ -71,7 +71,7 @@ frontend/
 
 | Route | Page | Version |
 |---|---|---|
-| `/` | Home: a welcome for visitors; my rooms, piggy bank, gift box for players | 🟢 V1 |
+| `/` | Home: the landing page for visitors (below); my rooms, piggy bank, gift box for players | 🟢 V1 |
 | `/login` | Login (Google, Discord, email) | 🟢 V1 |
 | `/login/2fa` | Enter the authenticator code (accounts with 2FA, i.e. admins) | 🟢 V1 |
 | `/welcome` | Welcome step: username, age, Terms | 🟢 V1 |
@@ -99,6 +99,17 @@ frontend/
 | `/admin/store` | Manage store items | 🔵 V2 (admins only) |
 | `/store` | Store: grid sizes, palettes | 🔵 V2 |
 | `/room/:roomId/upgrade` | Choose paid room tier, pay | 🔵 V2 |
+
+### Landing page 🟢 V1
+
+What visitors see at `/` (`features/landing/LandingPage`), from top to bottom:
+
+- **Coins in every piggy bank:** the total from `GET /api/landing` in Geist Pixel with the default coin, and *"Coins in every piggy bank"* under it. It asks again every 10 seconds while the tab is showing (the server counts once every 10 seconds anyway, which suits the free hosting). A new total glides to its number in 1.2 seconds (`useEasedNumber`), and jumps straight there with reduced motion. Screen readers get the total, not the numbers on the way.
+- **The big isometric piggy bank** (`IsometricPiggy`, STYLES.md section 8).
+- **Players online on a pixel world map** (`WorldMap`): *"{n} players online"*, then the map. Each country is made of square pixels (3 degrees each, from `scripts/make_world_map.py`) with two looks: an outline (nobody online) or solid (a player online there). For each player online in a country, one random pixel of that country is solid (`updateLitPixels`): pixels already lit stay lit when new numbers come in, a country with more players than pixels is fully lit, and players without a country only count in the number. A legend (*"Nobody online"*, *"A player online now"*) and a note: *"Each player online lights up a random pixel of the country they chose to share. The map never shows who they are or where exactly they are."*
+- **About Oinkcast** (a short explanation, the free coins note, and *"Make an account"* / *"I already have an account"* buttons) and **About the developer** (a placeholder for now: *"I am still a student, please bear with me. Thank you so much! :>"*), side by side from `md`.
+- The page title (*"Welcome to Oinkcast"*) is for screen readers only.
+- **Online** comes from the server (BACKEND.md section 4, "Landing"). Every page of a logged-in player who finished the welcome step says "I'm here" (`POST /api/me/presence`) every 45 seconds while the tab is showing (`PresenceHeartbeat` in `AppLayout`).
 
 ## 4. Theme 🟢 V1
 

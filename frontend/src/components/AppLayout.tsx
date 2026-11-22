@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration } from "react-router";
 
+import { PresenceHeartbeat } from "../features/landing/PresenceHeartbeat";
 import { WelcomeStepGate } from "../features/onboarding/WelcomeStepGate";
 import { ThemePaintCursor } from "../features/theme/ThemePaintCursor";
 import { ServerWakeUpLoader } from "./ServerWakeUpLoader";
@@ -23,6 +24,8 @@ export function AppLayout() {
       </main>
       <SiteFooter />
       <ServerWakeUpLoader />
+      {/* Logged-in players count as online on the landing page's world map while a page is open. */}
+      <PresenceHeartbeat />
       <ThemePaintCursor />
       {/* Start each new page at the top, and go back to the old scroll spot on "Back". */}
       <ScrollRestoration />

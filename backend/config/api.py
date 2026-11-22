@@ -26,6 +26,7 @@ from apps.coins.api import router as coins_router
 from apps.common import clock
 from apps.common.auth import onboarded_user_auth
 from apps.common.errors import OinkcastError
+from apps.landing.api import router as landing_router
 from apps.moderation.api import router as moderation_router
 from apps.piggybank.api import router as piggybank_router
 from apps.predictions.api import router as predictions_router
@@ -53,6 +54,7 @@ for app_router in (
     moderation_router,
     ai_router,
     admin_router,
+    landing_router,
 ):
     api.add_router("", app_router)
 

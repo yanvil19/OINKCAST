@@ -1,13 +1,11 @@
 """Account middleware: the daily email limit guard and the "last active" time."""
 
 from collections.abc import Callable
-from datetime import timedelta
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
 
 from apps.accounts.emails import daily_email_limit_reached
-from apps.accounts.models import User
-from apps.common import clock
+from apps.accounts.services import update_last_active_at
 
 # allauth requests that send an email (BACKEND.md section 11).
 EMAIL_SENDING_ALLAUTH_REQUESTS = {
@@ -24,8 +22,6 @@ EMAIL_SENDING_ALLAUTH_REQUESTS = {
 }
 
 EMAIL_LIMIT_MESSAGE = "Piggy's mailbag is full for today. Try again tomorrow."
-
-LAST_ACTIVE_UPDATE_INTERVAL = timedelta(hours=1)
 
 
 class EmailLimitMiddleware:
@@ -54,7 +50,7 @@ class EmailLimitMiddleware:
 
 
 class LastActiveMiddleware:
-    """Save when a logged-in user was last active, at most once per hour (saves writes)."""
+    """Save when a logged-in user was last active, at most once a minute (saves writes)."""
 
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]):
         self.get_response = get_response
@@ -66,12 +62,3 @@ class LastActiveMiddleware:
         if user is not None and user.is_authenticated:
             update_last_active_at(user)
         return response
-
-
-def update_last_active_at(user: User) -> None:
-    current_time = clock.now()
-    last_active_at = user.last_active_at
-    if last_active_at is not None and current_time - last_active_at < LAST_ACTIVE_UPDATE_INTERVAL:
-        return
-    User.objects.filter(pk=user.pk).update(last_active_at=current_time)
-    user.last_active_at = current_time

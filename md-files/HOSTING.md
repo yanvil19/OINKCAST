@@ -126,6 +126,8 @@ CHANNEL_LAYERS = {
 
 **Neon free plan:** 1 GB storage per project, 100 compute hours per project per month, sleeps after 5 minutes idle, writes blocked over 1 GB (no surprise bill).
 
+**Landing page and compute hours:** the landing page asks for its numbers every 10 seconds while it's showing, and the server counts them once per 10 seconds from the cache (one small query, however many visitors). Logged-in pages say "I'm here" every 45 seconds, which writes at most once a minute per player. So an open, visible page keeps Render and Neon awake like any other use, and hidden tabs stop asking. If compute hours run low, raise the cache time (`LANDING_STATS_CACHE_SECONDS`) and the page's refresh time together.
+
 **Setup**
 1. Create a Neon project in a region near Singapore (e.g. AWS Asia Pacific Singapore, if listed).
 2. Copy the **pooled** connection string (host contains `-pooler`) into `DATABASE_URL`.
