@@ -115,6 +115,24 @@ describe("Creating predictions", () => {
     expect(screen.queryByRole("button", { name: /Remove answer/ })).not.toBeInTheDocument();
   });
 
+  it("opens in a dialog that a click outside doesn't close, but Close does", async () => {
+    fakeApi(roomAnswers());
+    const { user } = renderApp("/rooms/7");
+    const newPredictionButton = await screen.findByRole("button", { name: "New prediction" });
+
+    await user.click(newPredictionButton);
+    const dialog = screen.getByRole("dialog", { name: "New prediction" });
+    await user.type(within(dialog).getByLabelText("Question"), "Who wins?");
+    // The dimmed background around the dialog.
+    await user.click(dialog.parentElement as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "New prediction" })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Question")).toHaveValue("Who wins?");
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    expect(screen.queryByRole("dialog", { name: "New prediction" })).not.toBeInTheDocument();
+    expect(newPredictionButton).toHaveFocus();
+  });
+
   it("starts at 10 minutes and shows the custom fields only after Custom", async () => {
     fakeApi(roomAnswers());
     const { user } = renderApp("/rooms/7");

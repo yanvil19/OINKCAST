@@ -58,7 +58,7 @@ export function RoomPredictions({ room }: Props) {
           Predictions
         </h2>
         <div className="flex flex-wrap items-center gap-3">
-          {canManage && !isCreating && (
+          {canManage && (
             <Button onClick={startCreating}>
               <PlusIcon />
               New prediction
@@ -72,6 +72,7 @@ export function RoomPredictions({ room }: Props) {
           />
         </div>
       </div>
+      {/* A dialog over the room, so it can sit anywhere in the page. */}
       {isCreating && (
         <CreatePredictionForm room={room} onPosted={finishCreating} onClose={() => setIsCreating(false)} />
       )}

@@ -9,6 +9,11 @@ type Props = {
   title: string;
   /** Called on Escape, a click on the dimmed background, or a Cancel button inside. */
   onClose: () => void;
+  /**
+   * False for a long form: then a stray click on the dimmed background doesn't throw away what
+   * was typed, and only Escape or a button inside closes it.
+   */
+  shouldCloseOnScrimClick?: boolean;
   children: ReactNode;
 };
 
@@ -17,7 +22,7 @@ type Props = {
  * screen. The keyboard stays inside it (Tab goes round), Escape closes it, and the focus goes
  * back where it was when it closes.
  */
-export function Modal({ title, onClose, children }: Props) {
+export function Modal({ title, onClose, shouldCloseOnScrimClick = true, children }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -66,7 +71,7 @@ export function Modal({ title, onClose, children }: Props) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
       onMouseDown={(event) => {
         // Only a click on the background itself, not one that started inside the card.
-        if (event.target === event.currentTarget) {
+        if (shouldCloseOnScrimClick && event.target === event.currentTarget) {
           onClose();
         }
       }}

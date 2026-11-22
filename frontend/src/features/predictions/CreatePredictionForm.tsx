@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { describeApiError } from "../../api/client";
 import type { PredictionSuggestion } from "../../api/ai";
@@ -7,9 +7,9 @@ import { createPrediction, QUESTION_MAX_LENGTH } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import type { SiteLimits } from "../../api/siteConfig";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { describeDuration } from "../../components/describeCount";
 import { CloseIcon, PlusIcon } from "../../components/Icons";
+import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
 import { TextArea } from "../../components/TextArea";
 import { TextInput } from "../../components/TextInput";
@@ -34,11 +34,14 @@ type Props = {
   room: RoomDetail;
   /** After the prediction is posted (the form is done). */
   onPosted: () => void;
-  /** "Cancel": close the form without posting. */
+  /** "Close" or Escape: close the form without posting. */
   onClose: () => void;
 };
 
-/** "New prediction" for the room's owner and mods (FRONTEND.md section 9). */
+/**
+ * "New prediction" for the room's owner and mods (FRONTEND.md section 9), in a dialog over the
+ * room. A click outside it doesn't close it, so nothing typed gets lost by accident.
+ */
 export function CreatePredictionForm({ room, onPosted, onClose }: Props) {
   const siteConfig = useSiteConfig();
   if (!siteConfig.data) {
@@ -67,7 +70,6 @@ type DraftAnswer = {
 };
 
 function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: FieldsProps) {
-  const headingId = useId();
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<DraftAnswer[]>([
@@ -154,96 +156,90 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
   }
 
   return (
-    <Card>
-      <section aria-labelledby={headingId} className="space-y-5">
-        <h3 id={headingId} className="text-xl">
-          New prediction
-        </h3>
+    <Modal title="New prediction" onClose={onClose} shouldCloseOnScrimClick={false}>
+      {isAiHelperOn && <PredictionHelper roomId={room.id} onSuggestion={fillFromSuggestion} />}
 
-        {isAiHelperOn && <PredictionHelper roomId={room.id} onSuggestion={fillFromSuggestion} />}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <TextInput
+          label="Question"
+          name="question"
+          maxLength={QUESTION_MAX_LENGTH}
+          required
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+        />
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <TextInput
-            label="Question"
-            name="question"
-            maxLength={QUESTION_MAX_LENGTH}
-            required
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-          />
-
-          <fieldset className="space-y-4">
-            <legend className="mb-4 mono-label text-ink-faint">Answers</legend>
-            {answers.map((answer, answerIndex) => {
-              const answerNumber = answerIndex + 1;
-              return (
-                <div key={answer.key} className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <TextInput
-                      label={`Answer ${answerNumber}`}
-                      maxLength={ANSWER_MAX_LENGTH}
-                      required
-                      value={answer.text}
-                      onChange={(event) => changeAnswer(answer.key, event.target.value)}
-                    />
-                  </div>
-                  {answers.length > MIN_ANSWERS && (
-                    <button
-                      type="button"
-                      aria-label={`Remove answer ${answerNumber}`}
-                      onClick={() => removeAnswer(answer.key)}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-ink-faint text-ink transition hover:bg-surface"
-                    >
-                      <CloseIcon />
-                    </button>
-                  )}
+        <fieldset className="space-y-4">
+          <legend className="mb-4 mono-label text-ink-faint">Answers</legend>
+          {answers.map((answer, answerIndex) => {
+            const answerNumber = answerIndex + 1;
+            return (
+              <div key={answer.key} className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <TextInput
+                    label={`Answer ${answerNumber}`}
+                    maxLength={ANSWER_MAX_LENGTH}
+                    required
+                    value={answer.text}
+                    onChange={(event) => changeAnswer(answer.key, event.target.value)}
+                  />
                 </div>
-              );
-            })}
-            {answers.length < MAX_ANSWERS ? (
-              <Button variant="secondary" onClick={addAnswer}>
-                <PlusIcon />
-                Add answer
-              </Button>
-            ) : (
-              <p className="text-sm text-ink-faint">{MAX_ANSWERS} answers is the most.</p>
-            )}
-          </fieldset>
+                {answers.length > MIN_ANSWERS && (
+                  <button
+                    type="button"
+                    aria-label={`Remove answer ${answerNumber}`}
+                    onClick={() => removeAnswer(answer.key)}
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-ink-faint text-ink transition hover:bg-surface"
+                  >
+                    <CloseIcon />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {answers.length < MAX_ANSWERS ? (
+            <Button variant="secondary" onClick={addAnswer}>
+              <PlusIcon />
+              Add answer
+            </Button>
+          ) : (
+            <p className="text-sm text-ink-faint">{MAX_ANSWERS} answers is the most.</p>
+          )}
+        </fieldset>
 
-          <TimerField
-            draft={timer}
-            presets={timerPresets}
-            shortestTimer={shortestTimer}
-            longestTimer={longestTimer}
-            error={timerError}
-            onChange={setTimer}
+        <TimerField
+          draft={timer}
+          presets={timerPresets}
+          shortestTimer={shortestTimer}
+          longestTimer={longestTimer}
+          error={timerError}
+          onChange={setTimer}
+        />
+
+        <div className="space-y-2">
+          <TextArea
+            label="Result rules (optional)"
+            name="rules"
+            maxLength={RULES_MAX_LENGTH}
+            value={rules}
+            onChange={(event) => setRules(event.target.value)}
           />
+          <p className="text-sm text-ink-faint">
+            How you'll decide the correct answer, so nobody argues later.
+          </p>
+        </div>
 
-          <div className="space-y-2">
-            <TextArea
-              label="Result rules (optional)"
-              name="rules"
-              maxLength={RULES_MAX_LENGTH}
-              value={rules}
-              onChange={(event) => setRules(event.target.value)}
-            />
-            <p className="text-sm text-ink-faint">
-              How you'll decide the correct answer, so nobody argues later.
-            </p>
-          </div>
+        {create.error && <Notice tone="error">{describeApiError(create.error)}</Notice>}
 
-          {create.error && <Notice tone="error">{describeApiError(create.error)}</Notice>}
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Posting..." : "Post prediction"}
-            </Button>
-            <Button variant="secondary" onClick={onClose}>
-              Close
-            </Button>
-          </div>
-        </form>
-      </section>
-    </Card>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button type="submit" disabled={create.isPending}>
+            {create.isPending ? "Posting..." : "Post prediction"}
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
