@@ -315,6 +315,12 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - It shows in a small card at the bottom of the screen once page data has been loading for 3 seconds (`hooks/useIsServerSlow.ts`), and goes away when the server answers.
   - Only page data (queries) counts: actions like logging in are slow on purpose (password hashing).
 
+### Maintenance Banner 🟢 V1
+
+- While the Super Admin has maintenance mode on (BACKEND.md section 5), every page shows a Peach strip under the top bar (`MaintenanceBanner` in `AppLayout`), for visitors too: a clock icon, *"**Piggy is tidying up.** Picks, gifts, new rooms and new predictions are paused for a little while."*, then the Super Admin's `maintenance_message` if they wrote one.
+- It comes from `/api/config` (`maintenance_mode`, `maintenance_message`). While maintenance is on, the page asks again every minute, so the banner goes away soon after it ends.
+- An action the server pauses (`maintenance_mode` error) shows the server's message where the action was, and makes the page ask for `/api/config` again right away (`queryClient.ts`), so the banner shows without a reload.
+
 ## 15. Store 🔵 V2
 
 - List of grid sizes and palettes with coin prices.

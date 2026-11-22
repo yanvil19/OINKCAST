@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration } from "react-router";
 import { PresenceHeartbeat } from "../features/landing/PresenceHeartbeat";
 import { WelcomeStepGate } from "../features/onboarding/WelcomeStepGate";
 import { ThemePaintCursor } from "../features/theme/ThemePaintCursor";
+import { MaintenanceBanner } from "./MaintenanceBanner";
 import { ServerWakeUpLoader } from "./ServerWakeUpLoader";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -16,6 +17,7 @@ export function AppLayout() {
           of the page, not only the centered column (themePaint.ts). Clipped sideways, so a
           prediction card swinging out past the screen's edge can't make the page wider (PredictionDeck). */}
       <main data-theme-paint-part="main" className="flex-1 overflow-x-clip bg-page">
+        <MaintenanceBanner />
         <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-16">
           <WelcomeStepGate>
             <Outlet />
