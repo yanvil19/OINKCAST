@@ -53,6 +53,16 @@ function dragTopCard(distanceX: number) {
   fireEvent.pointerUp(card, { pointerId: 1, clientX: startX + distanceX, clientY: 304 });
 }
 
+/** The hidden card under the top one that shows this question. */
+function cardUnderneathWith(question: string): HTMLElement {
+  const cardsUnderneath = screen.getAllByTestId("card-underneath");
+  const match = cardsUnderneath.find((card) => within(card).queryByText(question) !== null);
+  if (match === undefined) {
+    throw new Error(`No card underneath shows the question "${question}"`);
+  }
+  return match;
+}
+
 describe("PredictionDeck", () => {
   it("shows one active prediction at a time, newest first", async () => {
     fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
@@ -62,10 +72,9 @@ describe("PredictionDeck", () => {
     expect(await screen.findByRole("article", { name: FIRST.question })).toBeInTheDocument();
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.getByRole("group", { name: "1 of 3" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous prediction" })).toBeDisabled();
   });
 
-  it("goes through the deck with the buttons, and stops at the last card", async () => {
+  it("loops around with the buttons: after the last card comes the first", async () => {
     fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
     const { user } = renderApp("/rooms/7");
     await screen.findByRole("article", { name: FIRST.question });
@@ -73,30 +82,13 @@ describe("PredictionDeck", () => {
     await user.click(screen.getByRole("button", { name: "Next prediction" }));
     expect(await screen.findByRole("article", { name: SECOND.question })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Next prediction" }));
-    expect(await screen.findByRole("article", { name: THIRD.question })).toBeInTheDocument();
-
-    expect(screen.getByRole("group", { name: "3 of 3" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next prediction" })).toBeDisabled();
+    expect(await screen.findByRole("group", { name: "3 of 3" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    expect(await screen.findByRole("group", { name: "1 of 3" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Previous prediction" }));
-    expect(await screen.findByRole("article", { name: SECOND.question })).toBeInTheDocument();
-  });
 
-  it("shows the card before peeking out on the left and the next one on the right", async () => {
-    fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
-    const { user } = renderApp("/rooms/7");
-    await screen.findByRole("article", { name: FIRST.question });
-    expect(screen.queryByTestId("previous-card-peek")).not.toBeInTheDocument();
-    expect(screen.getByTestId("next-card-peek")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Next prediction" }));
-    await screen.findByRole("article", { name: SECOND.question });
-    expect(screen.getByTestId("previous-card-peek")).toBeInTheDocument();
-    expect(screen.getByTestId("next-card-peek")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Next prediction" }));
-    await screen.findByRole("article", { name: THIRD.question });
-    expect(screen.getByTestId("previous-card-peek")).toBeInTheDocument();
-    expect(screen.queryByTestId("next-card-peek")).not.toBeInTheDocument();
+    expect(await screen.findByRole("article", { name: THIRD.question })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "3 of 3" })).toBeInTheDocument();
   });
 
   it("shows the card a drag brings underneath as soon as the drag starts", async () => {
@@ -109,19 +101,19 @@ describe("PredictionDeck", () => {
     fireEvent.pointerDown(card, { pointerId: 1, button: 0, clientX: 200, clientY: 300 });
     fireEvent.pointerMove(card, { pointerId: 1, clientX: 185, clientY: 300 });
     expect(deck).toHaveAttribute("data-revealing", "next");
-    expect(screen.getByTestId("next-card-underneath")).toHaveTextContent(SECOND.question);
-    // Back to the right: there's no card before the first one.
+    expect(cardUnderneathWith(SECOND.question)).toBeInTheDocument();
+    // Back to the right: the deck loops, so the card before the first is the last one.
     fireEvent.pointerMove(card, { pointerId: 1, clientX: 215, clientY: 300 });
-    expect(deck).not.toHaveAttribute("data-revealing");
-    fireEvent.pointerMove(card, { pointerId: 1, clientX: 185, clientY: 300 });
-    fireEvent.pointerUp(card, { pointerId: 1, clientX: 185, clientY: 300 });
+    expect(deck).toHaveAttribute("data-revealing", "previous");
+    expect(cardUnderneathWith(THIRD.question)).toBeInTheDocument();
+    fireEvent.pointerUp(card, { pointerId: 1, clientX: 215, clientY: 300 });
 
     // A short drag springs back, then the card underneath hides again.
     await waitFor(() => expect(deck).not.toHaveAttribute("data-revealing"));
     expect(screen.getByRole("group", { name: "1 of 3" })).toBeInTheDocument();
   });
 
-  it("swipes left for the next prediction and right for the one before", async () => {
+  it("swipes left for the next prediction and right for the one before, looping around", async () => {
     fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
     renderApp("/rooms/7");
     await screen.findByRole("article", { name: FIRST.question });
@@ -129,22 +121,64 @@ describe("PredictionDeck", () => {
     dragTopCard(-150);
     expect(await screen.findByRole("article", { name: SECOND.question })).toBeInTheDocument();
     dragTopCard(150);
-
     expect(await screen.findByRole("article", { name: FIRST.question })).toBeInTheDocument();
+    dragTopCard(150);
+
+    expect(await screen.findByRole("article", { name: THIRD.question })).toBeInTheDocument();
   });
 
-  it("springs back after a short drag, or a drag past the first card", async () => {
+  it("tucks the swiped card in under the new top card", async () => {
+    fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
+    renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+
+    dragTopCard(-150);
+    await screen.findByRole("article", { name: SECOND.question });
+
+    const swipedCard = cardUnderneathWith(FIRST.question);
+    expect(swipedCard).toHaveAttribute("data-tucking");
+    await waitFor(() => expect(swipedCard).not.toHaveAttribute("data-tucking"));
+    expect(swipedCard.style.transform).toBe("");
+  });
+
+  it("with two predictions, the other one is underneath either way", async () => {
+    fakeApi(deckAnswers([FIRST, SECOND]));
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+
+    expect(screen.getAllByTestId("card-underneath")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Previous prediction" }));
+    expect(await screen.findByRole("group", { name: "2 of 2" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Previous prediction" }));
+
+    expect(await screen.findByRole("group", { name: "1 of 2" })).toBeInTheDocument();
+  });
+
+  it("springs back after a short drag", async () => {
     fakeApi(deckAnswers([FIRST, SECOND]));
     renderApp("/rooms/7");
     await screen.findByRole("article", { name: FIRST.question });
 
     dragTopCard(-40);
-    dragTopCard(150);
 
     expect(screen.getByRole("article", { name: FIRST.question })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "1 of 2" })).toHaveStyle({
       transform: "translateX(0px) rotate(0deg)",
     });
+  });
+
+  it("keeps a single prediction in place, with no buttons", async () => {
+    fakeApi(deckAnswers([FIRST]));
+    renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+
+    dragTopCard(-150);
+
+    expect(screen.getByRole("group", { name: "1 of 1" })).toHaveStyle({
+      transform: "translateX(0px) rotate(0deg)",
+    });
+    expect(screen.queryByTestId("card-underneath")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next prediction" })).not.toBeInTheDocument();
   });
 
   it("still picks an answer with a tap on the top card", async () => {
@@ -158,7 +192,7 @@ describe("PredictionDeck", () => {
     expect(screen.getByRole("group", { name: "1 of 2" })).toBeInTheDocument();
   });
 
-  it("loads the next page before the deck runs out", async () => {
+  it("loads every page, so going back from the first card reaches the very last", async () => {
     const sentRequests = fakeApi({
       ...deckAnswers([]),
       "GET /api/rooms/7/predictions": (request) => {
@@ -170,14 +204,14 @@ describe("PredictionDeck", () => {
     });
     const { user } = renderApp("/rooms/7");
     await screen.findByRole("article", { name: FIRST.question });
-    expect(screen.getByRole("group", { name: "1 of 3" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(sentRequests.some((request) => request.query.get("page") === "2")).toBe(true);
+    });
 
-    await user.click(screen.getByRole("button", { name: "Next prediction" }));
-    await screen.findByRole("article", { name: SECOND.question });
-    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    await user.click(screen.getByRole("button", { name: "Previous prediction" }));
 
     expect(await screen.findByRole("article", { name: THIRD.question })).toBeInTheDocument();
-    expect(sentRequests.some((request) => request.query.get("page") === "2")).toBe(true);
+    expect(screen.getByRole("group", { name: "3 of 3" })).toBeInTheDocument();
   });
 
   it("keeps past predictions as a list", async () => {

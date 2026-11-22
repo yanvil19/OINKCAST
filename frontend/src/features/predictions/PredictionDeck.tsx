@@ -9,21 +9,16 @@ import { PredictionCard } from "./PredictionCard";
 import type { SwipeDirection } from "./swipeMath";
 import { useCardSwipe, type CardUnderneath } from "./useCardSwipe";
 
-// Load the next page while there are still this many cards left to swipe through.
-const LOAD_MORE_WHEN_CARDS_LEFT = 2;
-// The card before peeks out on the left of the top card and the next one on the right: a
-// Surface card behind it, a little shorter, sticking out 12px (the deck's side padding).
-const PEEK_CLASSES = "absolute inset-y-4 rounded-xl border border-line bg-surface";
-const PREVIOUS_PEEK_CLASSES = "left-0 right-6";
-const NEXT_PEEK_CLASSES = "right-0 left-6";
 // The top card sits above the cards underneath. useCardSwipe marks it with `data-motion` while
 // it moves: then it gets its own layer, so the browser slides it without drawing it again.
 const TOP_CARD_CLASSES =
   "relative z-10 touch-pan-y data-motion:will-change-transform data-[motion=dragging]:cursor-grabbing data-[motion=dragging]:select-none";
 // The cards before and after wait under the top card, in the same place, out of sight and cut
 // to the top card's height. While the top card moves toward a side, the card it brings shows
-// (useCardSwipe sets `data-revealing` on the deck).
-const UNDER_CARD_CLASSES = "invisible absolute inset-x-3 inset-y-0 overflow-hidden rounded-xl";
+// (useCardSwipe sets `data-revealing` on the deck). A swiped card stays in sight while it
+// tucks in under the new top card (`data-tucking`).
+const UNDER_CARD_CLASSES =
+  "invisible absolute inset-0 overflow-hidden rounded-xl data-tucking:visible data-tucking:will-change-transform";
 const UNDER_CARD_SHOWN_CLASSES: Record<CardUnderneath, string> = {
   previous: "group-data-[revealing=previous]/deck:visible",
   next: "group-data-[revealing=next]/deck:visible",
@@ -49,17 +44,20 @@ type TopCard = {
   index: number;
 };
 
-/** A card in the deck: the top one, or one waiting under it. */
+/** A card in the deck: the top one, or one waiting under it for a swipe that brings it. */
 type DeckCard = {
   prediction: Prediction;
-  place: "top" | CardUnderneath;
+  index: number;
+  isTop: boolean;
+  /** Which swipes show it underneath. With two predictions, the other one is both. */
+  broughtBy: CardUnderneath[];
 };
 
 /**
- * The active predictions as a deck of cards (FRONTEND.md section 9): one at a time, with the
- * one before peeking out on the left and the next one on the right. Swipe left for the next
- * prediction and right for the one before, or use the buttons under the deck. As soon as the
- * top card is dragged, the card it brings shows underneath.
+ * The active predictions as a deck of cards (FRONTEND.md section 9), one at a time. Swipe left
+ * for the next prediction and right for the one before, or use the buttons under the deck. As
+ * soon as the top card is dragged, the card it brings shows underneath; a swiped card tucks in
+ * under the deck. The deck loops: after the last prediction comes the first again.
  */
 export function PredictionDeck({
   predictions,
@@ -74,15 +72,36 @@ export function PredictionDeck({
   const [topCard, setTopCard] = useState<TopCard>({ predictionId: predictions[0]?.id ?? null, index: 0 });
   const topIndex = findTopIndex(predictions, topCard);
   const lastIndex = predictions.length - 1;
+  // Going around from the last card to the first (or back) waits until every page is loaded,
+  // so the loop never skips predictions.
+  const canLoopAround = !hasMore;
 
-  function canGo(direction: SwipeDirection): boolean {
-    if (direction === "left") {
-      return topIndex < lastIndex;
+  /** The card a swipe brings, or null when there's no other card to go to. */
+  function indexBroughtBy(direction: SwipeDirection): number | null {
+    if (predictions.length < 2) {
+      return null;
     }
-    return topIndex > 0;
+    if (direction === "left") {
+      if (topIndex < lastIndex) {
+        return topIndex + 1;
+      }
+      return canLoopAround ? 0 : null;
+    }
+    if (topIndex > 0) {
+      return topIndex - 1;
+    }
+    return canLoopAround ? lastIndex : null;
   }
 
-  function showCard(index: number) {
+  function canGo(direction: SwipeDirection): boolean {
+    return indexBroughtBy(direction) !== null;
+  }
+
+  function showCardBroughtBy(direction: SwipeDirection) {
+    const index = indexBroughtBy(direction);
+    if (index === null) {
+      return;
+    }
     const prediction = predictions[index];
     if (prediction !== undefined) {
       setTopCard({ predictionId: prediction.id, index });
@@ -91,12 +110,11 @@ export function PredictionDeck({
 
   const { deckRef, cardRef, cardHandlers, swipe } = useCardSwipe({
     canGo,
-    onSwiped: (direction) => showCard(direction === "left" ? topIndex + 1 : topIndex - 1),
+    onSwiped: showCardBroughtBy,
   });
 
-  // Get the next page before the player runs out of cards.
-  const cardsLeft = lastIndex - topIndex;
-  const shouldLoadMore = hasMore && !isLoadingMore && cardsLeft < LOAD_MORE_WHEN_CARDS_LEFT;
+  // The deck loops, so it needs every card: the one before the first is the very last.
+  const shouldLoadMore = hasMore && !isLoadingMore;
   useEffect(() => {
     if (shouldLoadMore) {
       onLoadMore();
@@ -106,10 +124,11 @@ export function PredictionDeck({
   if (predictions[topIndex] === undefined) {
     return null;
   }
-  const hasCardBefore = canGo("right");
-  const hasCardAfter = canGo("left");
   const position = `${topIndex + 1} of ${totalCount}`;
-  const deckCards = cardsAround(predictions, topIndex);
+  const deckCards = cardsAround(predictions, topIndex, {
+    previous: indexBroughtBy("right"),
+    next: indexBroughtBy("left"),
+  });
 
   return (
     <section
@@ -118,27 +137,10 @@ export function PredictionDeck({
       aria-label="Active predictions"
       className="group/deck space-y-4"
     >
-      {/* Room on both sides of the top card for the cards peeking out. Always both sides, so
-          the top card doesn't shift at the first or last card. */}
-      <div className="relative px-3">
-        {hasCardBefore && (
-          <div
-            aria-hidden="true"
-            data-testid="previous-card-peek"
-            className={joinClassNames(PEEK_CLASSES, PREVIOUS_PEEK_CLASSES)}
-          />
-        )}
-        {hasCardAfter && (
-          <div
-            aria-hidden="true"
-            data-testid="next-card-peek"
-            className={joinClassNames(PEEK_CLASSES, NEXT_PEEK_CLASSES)}
-          />
-        )}
-
+      <div className="relative">
         {/* Keyed by prediction and kept in list order, so after a swipe the card that was
             underneath becomes the top card as it is, without being drawn from scratch. */}
-        {deckCards.map(({ prediction, place }) => {
+        {deckCards.map(({ prediction, isTop, broughtBy }) => {
           const card = (
             <PredictionCard
               prediction={prediction}
@@ -149,7 +151,7 @@ export function PredictionDeck({
             />
           );
 
-          if (place === "top") {
+          if (isTop) {
             return (
               <div
                 key={prediction.id}
@@ -169,8 +171,11 @@ export function PredictionDeck({
               key={prediction.id}
               aria-hidden="true"
               inert
-              data-testid={`${place}-card-underneath`}
-              className={joinClassNames(UNDER_CARD_CLASSES, UNDER_CARD_SHOWN_CLASSES[place])}
+              data-testid="card-underneath"
+              className={joinClassNames(
+                UNDER_CARD_CLASSES,
+                ...broughtBy.map((cardUnderneath) => UNDER_CARD_SHOWN_CLASSES[cardUnderneath]),
+              )}
             >
               {card}
             </div>
@@ -183,7 +188,7 @@ export function PredictionDeck({
           <Button
             variant="secondary"
             aria-label="Previous prediction"
-            disabled={!hasCardBefore}
+            disabled={!canGo("right")}
             onClick={() => swipe("right")}
           >
             <ArrowLeftIcon />
@@ -197,7 +202,7 @@ export function PredictionDeck({
           <Button
             variant="secondary"
             aria-label="Next prediction"
-            disabled={!hasCardAfter}
+            disabled={!canGo("left")}
             onClick={() => swipe("left")}
           >
             <ArrowRightIcon />
@@ -208,23 +213,48 @@ export function PredictionDeck({
   );
 }
 
-/** The top card with the cards right before and after it, in list order. */
-function cardsAround(predictions: Prediction[], topIndex: number): DeckCard[] {
-  const deckCards: DeckCard[] = [];
-  const previousPrediction = predictions[topIndex - 1];
-  const topPrediction = predictions[topIndex];
-  const nextPrediction = predictions[topIndex + 1];
+type IndexesUnderneath = Record<CardUnderneath, number | null>;
 
-  if (previousPrediction !== undefined) {
-    deckCards.push({ prediction: previousPrediction, place: "previous" });
-  }
+/**
+ * The top card with the cards a swipe would bring, in list order (so swiping never moves the
+ * cards around in the page). With two predictions, the one before and the one after are the
+ * same card, so it's listed once.
+ */
+function cardsAround(
+  predictions: Prediction[],
+  topIndex: number,
+  indexesUnderneath: IndexesUnderneath,
+): DeckCard[] {
+  const deckCardsByIndex = new Map<number, DeckCard>();
+
+  const topPrediction = predictions[topIndex];
   if (topPrediction !== undefined) {
-    deckCards.push({ prediction: topPrediction, place: "top" });
+    deckCardsByIndex.set(topIndex, {
+      prediction: topPrediction,
+      index: topIndex,
+      isTop: true,
+      broughtBy: [],
+    });
   }
-  if (nextPrediction !== undefined) {
-    deckCards.push({ prediction: nextPrediction, place: "next" });
+
+  const cardsUnderneath: CardUnderneath[] = ["previous", "next"];
+  for (const cardUnderneath of cardsUnderneath) {
+    const index = indexesUnderneath[cardUnderneath];
+    if (index === null || index === topIndex) {
+      continue;
+    }
+    const alreadyListed = deckCardsByIndex.get(index);
+    if (alreadyListed !== undefined) {
+      alreadyListed.broughtBy.push(cardUnderneath);
+      continue;
+    }
+    const prediction = predictions[index];
+    if (prediction !== undefined) {
+      deckCardsByIndex.set(index, { prediction, index, isTop: false, broughtBy: [cardUnderneath] });
+    }
   }
-  return deckCards;
+
+  return [...deckCardsByIndex.values()].sort((first, second) => first.index - second.index);
 }
 
 /**

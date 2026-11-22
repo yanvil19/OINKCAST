@@ -4,7 +4,7 @@ export type SwipeDirection = "left" | "right";
 // A drag starts after the finger moves this far sideways (and more sideways than up or down),
 // so taps and page scrolling still work on the card.
 export const DRAG_START_DISTANCE_PX = 10;
-// Let go after dragging this far and the card flies away; less, and it springs back.
+// Let go after dragging this far and the card swings out and tucks under the deck; less, and it springs back.
 export const SWIPE_DISTANCE_PX = 80;
 // The card tilts 1 degree for every 20 pixels it's dragged, up to 12 degrees.
 const DRAG_PX_PER_DEGREE = 20;

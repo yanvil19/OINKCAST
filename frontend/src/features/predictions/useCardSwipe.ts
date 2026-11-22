@@ -10,13 +10,20 @@ import {
   type SwipeDirection,
 } from "./swipeMath";
 
-// How long a card takes to fly off the screen after a swipe.
-export const FLY_AWAY_MS = 250;
+// A swiped card swings out to the side, then tucks back in under the new top card, like moving
+// the top card of a deck to the bottom.
+export const SWING_OUT_MS = 200;
+export const TUCK_UNDER_MS = 300;
+const SWING_OUT_TRANSITION = `transform ${SWING_OUT_MS}ms ease-out`;
+const TUCK_UNDER_TRANSITION = `transform ${TUCK_UNDER_MS}ms ease-in-out`;
 const SPRING_BACK_MS = 200;
-const FLY_AWAY_TRANSITION = `transform ${FLY_AWAY_MS}ms ease-in`;
 const SPRING_BACK_TRANSITION = `transform ${SPRING_BACK_MS}ms ease-out`;
 // While a finger drags the card, it follows right away.
 const FOLLOW_TRANSITION = "none";
+// How far the card swings out: this share of its width, enough to come out from the deck.
+const SWING_OUT_SHARE = 0.6;
+// Tucked under the new top card it's a little smaller, so none of its edges show around it.
+const TUCKED_SCALE = 0.95;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 // Pressing on a text or number field selects text there instead of dragging the card.
 const NO_DRAG_SELECTOR = "input:not([type=radio]), textarea, select";
@@ -30,8 +37,12 @@ const CARD_BROUGHT_BY: Record<SwipeDirection, CardUnderneath> = {
   right: "previous",
 };
 
-/** Resting in place, following a finger, or flying off the screen after a swipe. */
-type CardMotion = "resting" | "dragging" | "flying";
+/**
+ * Resting in place, following a finger, swinging out after a swipe, or (the swiped card,
+ * now under the new top card) tucking in. No new swipe starts while a card swings out; one
+ * that starts while a card tucks in finishes the tuck at once.
+ */
+type CardMotion = "resting" | "dragging" | "swinging-out" | "tucking";
 
 /** A press on the card that may turn into a drag. */
 type Press = {
@@ -41,29 +52,30 @@ type Press = {
 };
 
 type Options = {
-  /** False at the first or last card: the card springs back instead of flying away. */
+  /** False when there's no other card to go to: the card springs back instead. */
   canGo: (direction: SwipeDirection) => boolean;
-  /** Called once the card has flown away (right away with reduced motion). */
+  /** Called once the card has swung out (right away with reduced motion). */
   onSwiped: (direction: SwipeDirection) => void;
 };
 
 /**
  * Swiping a card left or right, like a deck of cards in a dating app (FRONTEND.md section 9).
  * Works with a finger, a pen or a mouse. Put `deckRef` on the deck, `cardRef` and
- * `cardHandlers` on the top card; `swipe(direction)` sends it away from a button.
+ * `cardHandlers` on the top card; `swipe(direction)` does the same from a button.
  *
  * Nothing here makes React render during a drag: the card holds a whole prediction, and
  * rendering it on every pointer move made the drag lag behind the finger. Instead:
- * - the top card moves by setting its transform straight on the element, at most once a frame;
- * - `data-motion` on the top card says "dragging" or "flying" (for the cursor and its layer);
- * - `data-revealing` on the deck says which card underneath to show ("next" or "previous").
+ * - the cards move by setting their transform straight on the element, at most once a frame;
+ * - `data-motion` on the top card says "dragging" or "swinging-out" (cursor and layer);
+ * - `data-revealing` on the deck says which card underneath to show ("next" or "previous");
+ * - `data-tucking` on the swiped card keeps it in sight while it tucks under the new top card.
  * React only renders once a swipe is done, to put the new card on top.
  */
 export function useCardSwipe({ canGo, onSwiped }: Options) {
   const deckRef = useRef<HTMLElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   // Counting finished swipes makes React render once after each one, even when the deck stays
-  // on the same card, so the layout effect below always tidies up the card that flew away.
+  // on the same card, so the layout effect below always takes care of the swiped card.
   const [, setFinishedSwipeCount] = useState(0);
   const motionRef = useRef<CardMotion>("resting");
   const cardUnderneathRef = useRef<CardUnderneath | null>(null);
@@ -72,28 +84,29 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
   const wasDraggedRef = useRef(false);
   const followFrameRef = useRef<number | null>(null);
   const latestOffsetRef = useRef(0);
-  const flyTimerRef = useRef<number | null>(null);
+  const swingOutTimerRef = useRef<number | null>(null);
+  const tuckUnderTimerRef = useRef<number | null>(null);
   const hideUnderneathTimerRef = useRef<number | null>(null);
-  // The card that was just swiped away, until React has put the next one on top.
+  // The card that was just swiped, until React has put the next one on top.
   const swipedCardRef = useRef<HTMLDivElement | null>(null);
+  // The swiped card while it tucks in under the new top card.
+  const tuckingCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
       if (followFrameRef.current !== null) {
         window.cancelAnimationFrame(followFrameRef.current);
       }
-      if (flyTimerRef.current !== null) {
-        window.clearTimeout(flyTimerRef.current);
-      }
-      if (hideUnderneathTimerRef.current !== null) {
-        window.clearTimeout(hideUnderneathTimerRef.current);
+      for (const timer of [swingOutTimerRef, tuckUnderTimerRef, hideUnderneathTimerRef]) {
+        if (timer.current !== null) {
+          window.clearTimeout(timer.current);
+        }
       }
     };
   }, []);
 
-  // After a swipe the card that was underneath is on top, right where it was showing. Before
-  // the screen updates: put the swiped card back in place (it's now hidden under the new top
-  // card) and hide the cards underneath again.
+  // After a swipe the card that was showing underneath is on top. Before the screen updates,
+  // send the swiped card (now one of the cards underneath) on its way under the deck.
   useLayoutEffect(() => {
     const swipedCard = swipedCardRef.current;
     if (swipedCard === null) {
@@ -101,15 +114,25 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
     }
     swipedCardRef.current = null;
     delete swipedCard.dataset.motion;
-    if (cardRef.current === swipedCard) {
-      // Still on top: the list changed while it was flying. Bring it back.
-      moveCard(0, SPRING_BACK_TRANSITION);
-    } else {
-      swipedCard.style.transform = "";
-      swipedCard.style.transition = "";
-    }
     showUnderneath(null);
+
+    if (cardRef.current === swipedCard) {
+      // Still on top: the list changed while it was swinging out. Bring it back.
+      motionRef.current = "resting";
+      placeCard(swipedCard, 0, SPRING_BACK_TRANSITION);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      motionRef.current = "resting";
+      clearPlacement(swipedCard);
+      return;
+    }
+    tuckUnder(swipedCard);
   });
+
+  function prefersReducedMotion(): boolean {
+    return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+  }
 
   function changeMotion(newMotion: CardMotion) {
     motionRef.current = newMotion;
@@ -117,10 +140,10 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
     if (card === null) {
       return;
     }
-    if (newMotion === "resting") {
-      delete card.dataset.motion;
-    } else {
+    if (newMotion === "dragging" || newMotion === "swinging-out") {
       card.dataset.motion = newMotion;
+    } else {
+      delete card.dataset.motion;
     }
   }
 
@@ -149,13 +172,26 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
     }
   }
 
-  function moveCard(offsetX: number, transition: string) {
-    const card = cardRef.current;
-    if (card === null) {
-      return;
+  /** Move a card sideways (tilting the way it goes), and shrink it when it's tucked under. */
+  function placeCard(card: HTMLElement, offsetX: number, transition: string, scale = 1) {
+    let transform = `translateX(${offsetX}px) rotate(${tiltFor(offsetX)}deg)`;
+    if (scale !== 1) {
+      transform = `${transform} scale(${scale})`;
     }
     card.style.transition = transition;
-    card.style.transform = `translateX(${offsetX}px) rotate(${tiltFor(offsetX)}deg)`;
+    card.style.transform = transform;
+  }
+
+  function clearPlacement(card: HTMLElement) {
+    card.style.transform = "";
+    card.style.transition = "";
+  }
+
+  function moveTopCard(offsetX: number, transition: string) {
+    const card = cardRef.current;
+    if (card !== null) {
+      placeCard(card, offsetX, transition);
+    }
   }
 
   /** Move the card under the finger on the next frame. Many moves in one frame draw only once. */
@@ -166,7 +202,7 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
     }
     followFrameRef.current = window.requestAnimationFrame(() => {
       followFrameRef.current = null;
-      moveCard(latestOffsetRef.current, FOLLOW_TRANSITION);
+      moveTopCard(latestOffsetRef.current, FOLLOW_TRANSITION);
     });
   }
 
@@ -184,40 +220,74 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
     }
   }
 
+  function isSwingingOut(): boolean {
+    return motionRef.current === "swinging-out";
+  }
+
   function swipe(direction: SwipeDirection) {
-    if (motionRef.current === "flying") {
+    if (isSwingingOut()) {
       return;
     }
+    finishTuckingNow();
     stopFollowingPointer();
     if (!canGo(direction)) {
       springBack();
       return;
     }
     keepShowingUnderneath();
-    if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
+    if (prefersReducedMotion()) {
       finishSwipe(direction);
       return;
     }
 
-    // Far enough that the card leaves the screen, wherever it started.
-    const flyDistance = window.innerWidth * 1.5;
+    const card = cardRef.current;
+    const swingOutDistance = (card?.offsetWidth ?? 0) * SWING_OUT_SHARE;
     showCardBroughtBy(direction);
-    changeMotion("flying");
-    moveCard(direction === "left" ? -flyDistance : flyDistance, FLY_AWAY_TRANSITION);
-    flyTimerRef.current = window.setTimeout(() => finishSwipe(direction), FLY_AWAY_MS);
+    changeMotion("swinging-out");
+    moveTopCard(direction === "left" ? -swingOutDistance : swingOutDistance, SWING_OUT_TRANSITION);
+    swingOutTimerRef.current = window.setTimeout(() => finishSwipe(direction), SWING_OUT_MS);
   }
 
   function finishSwipe(direction: SwipeDirection) {
-    flyTimerRef.current = null;
-    motionRef.current = "resting";
+    swingOutTimerRef.current = null;
+    motionRef.current = "tucking";
     swipedCardRef.current = cardRef.current;
     onSwiped(direction);
     setFinishedSwipeCount((count) => count + 1);
   }
 
+  /** The swiped card slides back in under the new top card, smaller, and is hidden there. */
+  function tuckUnder(swipedCard: HTMLDivElement) {
+    swipedCard.dataset.tucking = "";
+    tuckingCardRef.current = swipedCard;
+    // React just moved the card under the deck. Let the browser see where it is now, so it
+    // slides from the side instead of jumping straight to the middle.
+    void swipedCard.offsetWidth;
+    placeCard(swipedCard, 0, TUCK_UNDER_TRANSITION, TUCKED_SCALE);
+    tuckUnderTimerRef.current = window.setTimeout(finishTuckingNow, TUCK_UNDER_MS);
+  }
+
+  /** Hide the tucking card under the deck now: when its time is up, or a new swipe starts. */
+  function finishTuckingNow() {
+    if (tuckUnderTimerRef.current !== null) {
+      window.clearTimeout(tuckUnderTimerRef.current);
+      tuckUnderTimerRef.current = null;
+    }
+    const tuckingCard = tuckingCardRef.current;
+    if (tuckingCard === null) {
+      return;
+    }
+    tuckingCardRef.current = null;
+    delete tuckingCard.dataset.tucking;
+    clearPlacement(tuckingCard);
+    if (motionRef.current === "tucking") {
+      motionRef.current = "resting";
+    }
+  }
+
   function springBack() {
     changeMotion("resting");
-    moveCard(0, SPRING_BACK_TRANSITION);
+    moveTopCard(0, SPRING_BACK_TRANSITION);
     // The card underneath stays until the top card is back in place over it.
     keepShowingUnderneath();
     hideUnderneathTimerRef.current = window.setTimeout(() => {
@@ -230,9 +300,10 @@ export function useCardSwipe({ canGo, onSwiped }: Options) {
     const isMainButton = event.button === 0;
     const startsOnTextField =
       event.target instanceof Element && event.target.closest(NO_DRAG_SELECTOR) !== null;
-    if (!isMainButton || startsOnTextField || motionRef.current === "flying") {
+    if (!isMainButton || startsOnTextField || isSwingingOut()) {
       return;
     }
+    finishTuckingNow();
     pressRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
     wasDraggedRef.current = false;
   }
