@@ -10,9 +10,10 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 
 - Sign up and log in with **Google, Discord or email**.
 - Each user gets a **piggy bank** 🐷 when they sign up.
+- **Email sign-up** asks for the email, a **username**, a password and an optional **country**. The country is only used to light up the player's country on the landing page's world map, nowhere else.
 - Email accounts can **change their password**, **reset a forgotten password** and **change their email**.
 - **Welcome step** (everyone, right after the first login, including Google and Discord):
-  - pick a **username**
+  - pick a **username** and the optional **country** (Google and Discord accounts; email accounts picked theirs at sign-up)
   - confirm they're at least the **minimum age** (system setting, **18** until a lawyer reviews it)
   - accept the **Terms** and **Community Rules**
   - Nothing else works until this is done. Only timestamps are saved, never a date of birth.

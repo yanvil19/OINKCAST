@@ -20,14 +20,24 @@ type Props = {
   onChange: (username: string) => void;
   /** "Username" in the welcome step, "New username" in the account settings. */
   label?: string;
+  /**
+   * Ask the server "is it free?" while typing. The check needs a login, so the sign-up form
+   * turns it off and only shows the rules.
+   */
+  shouldCheckAvailability?: boolean;
 };
 
 /**
- * The username field of the welcome step and the account settings, with a live "is it free?"
- * hint under it once the player stops typing (FRONTEND.md section 5). The hint is only a guide: the server checks the
- * name again when the form is sent.
+ * The username field of the sign-up form, the welcome step and the account settings, with a
+ * live "is it free?" hint under it once a logged-in player stops typing (FRONTEND.md section
+ * 5). The hint is only a guide: the server checks the name again when the form is sent.
  */
-export function UsernameField({ value, onChange, label = "Username" }: Props) {
+export function UsernameField({
+  value,
+  onChange,
+  label = "Username",
+  shouldCheckAvailability = true,
+}: Props) {
   const hintId = useId();
   const typedUsername = value.trim();
   const usernameToCheck = useDebouncedValue(typedUsername, CHECK_DELAY_MS);
@@ -35,13 +45,13 @@ export function UsernameField({ value, onChange, label = "Username" }: Props) {
   const usernameCheck = useQuery({
     queryKey: ["username-check", usernameToCheck],
     queryFn: () => checkUsername(usernameToCheck),
-    enabled: usernameToCheck !== "",
+    enabled: shouldCheckAvailability && usernameToCheck !== "",
     staleTime: CHECK_RESULT_FRESH_MS,
   });
 
   let hint = USERNAME_RULES_HINT;
   const isStillTyping = typedUsername !== usernameToCheck;
-  if (typedUsername === "") {
+  if (!shouldCheckAvailability || typedUsername === "") {
     hint = USERNAME_RULES_HINT;
   } else if (isStillTyping || usernameCheck.isPending) {
     hint = CHECKING_HINT;

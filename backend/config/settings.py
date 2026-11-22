@@ -210,7 +210,10 @@ SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.OinkcastSocialAccountAdapter"
 
 # Email + password accounts. The username is picked later, in the welcome step.
 ACCOUNT_LOGIN_METHODS = {"email"}
-ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
+# Email sign-ups pick their username on the sign-up form (checked by the adapter's clean_username),
+# and may share a country for the landing page's world map (SignupCountryForm).
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*"]
+ACCOUNT_SIGNUP_FORM_CLASS = "apps.accounts.forms.SignupCountryForm"
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_CHANGE_EMAIL = True

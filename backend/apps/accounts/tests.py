@@ -26,6 +26,7 @@ from apps.accounts.errors import (
 )
 from apps.accounts.models import EmailLog, User
 from apps.common import clock
+from apps.moderation.models import FlaggedContent
 from apps.piggybank.models import CoinLedger
 from apps.predictions.models import Pick, Prediction
 from conftest import TEST_PASSWORD, balance_of, change_settings, make_pick, save_login_records
@@ -105,8 +106,24 @@ def test_welcome_step_needs_age_and_terms(make_user, api_client) -> None:
     assert no_terms_response.json()["code"] == "terms_not_accepted"
 
 
+def make_google_or_discord_newcomer(make_user) -> User:
+    """A Google or Discord account before the welcome step: still on its placeholder username."""
+    placeholder_username = account_services.generate_placeholder_username()
+    return make_user(username=placeholder_username, finished_welcome_step=False)
+
+
+def test_welcome_step_asks_google_and_discord_accounts_for_a_username(make_user, api_client) -> None:
+    client = api_client(make_google_or_discord_newcomer(make_user))
+
+    me_response = client.get("/api/me")
+    no_username_response = finish_welcome_step(client, username=None)
+
+    assert me_response.json()["onboarding"]["needs_username"] is True
+    assert no_username_response.json()["code"] == "invalid_username"
+
+
 def test_welcome_step_saves_the_country_the_player_chose(make_user, api_client) -> None:
-    new_user = make_user(finished_welcome_step=False)
+    new_user = make_google_or_discord_newcomer(make_user)
 
     response = finish_welcome_step(api_client(new_user), country="PH")
 
@@ -117,7 +134,7 @@ def test_welcome_step_saves_the_country_the_player_chose(make_user, api_client) 
 
 
 def test_welcome_step_works_without_a_country(make_user, api_client) -> None:
-    new_user = make_user(finished_welcome_step=False)
+    new_user = make_google_or_discord_newcomer(make_user)
 
     response = finish_welcome_step(api_client(new_user))
 
@@ -125,8 +142,58 @@ def test_welcome_step_works_without_a_country(make_user, api_client) -> None:
     assert response.json()["me"]["country"] == ""
 
 
+def test_welcome_step_keeps_the_username_and_country_chosen_at_signup(make_user, api_client) -> None:
+    new_user = make_user(username="SignupPig", finished_welcome_step=False)
+    new_user.country = "PH"
+    new_user.save(update_fields=["country"])
+    client = api_client(new_user)
+
+    me_response = client.get("/api/me")
+    response = finish_welcome_step(client, username=None, country="")
+
+    assert me_response.json()["onboarding"]["needs_username"] is False
+    assert response.status_code == 200
+    assert response.json()["me"]["username"] == "SignupPig"
+    assert response.json()["me"]["country"] == "PH"
+    assert response.json()["welcome_coins_given"] == 100
+
+
+def test_welcome_step_refuses_a_signup_username_the_ai_flags(make_user, api_client, fake_ai) -> None:
+    fake_ai({"verdict": "flagged", "reason": "insult"})
+    new_user = make_user(username="RudePig", finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user), username=None)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "content_flagged"
+    new_user.refresh_from_db()
+    assert new_user.has_finished_welcome_step is False
+
+
+def test_welcome_step_takes_a_new_username_after_the_signup_one_was_refused(
+    make_user, api_client, fake_ai
+) -> None:
+    fake_ai({"verdict": "allowed", "reason": ""})
+    new_user = make_user(username="RudePig", finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user), username="KindPig")
+
+    assert response.status_code == 200
+    assert response.json()["me"]["username"] == "KindPig"
+
+
+def test_welcome_step_sends_a_signup_username_to_review_when_the_ai_is_down(make_user, api_client) -> None:
+    new_user = make_user(username="SignupPig", finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user), username=None)
+
+    assert response.status_code == 200
+    flagged = FlaggedContent.objects.get()
+    assert (flagged.kind, flagged.text, flagged.author) == ("username", "SignupPig", new_user)
+
+
 def test_welcome_step_refuses_a_country_that_is_not_on_the_list(make_user, api_client) -> None:
-    new_user = make_user(finished_welcome_step=False)
+    new_user = make_google_or_discord_newcomer(make_user)
 
     response = finish_welcome_step(api_client(new_user), country="ZZ")
 
@@ -447,32 +514,94 @@ def test_email_guard_skips_and_logs_emails_over_the_limit(make_user, settings) -
     assert statuses == [EmailLog.Status.SENT, EmailLog.Status.SKIPPED_LIMIT]
 
 
+def sign_up(client, **overrides: object) -> object:
+    body = {
+        "email": "new-pig@example.com",
+        "username": "NewPig",
+        "password": "pink-piggy-password-42",
+        **overrides,
+    }
+    return post_json(client, f"{ALLAUTH}/auth/signup", body)
+
+
 def test_signup_is_refused_when_registration_is_closed(client, db) -> None:
     change_settings(registration_open=False)
 
-    response = post_json(
-        client,
-        f"{ALLAUTH}/auth/signup",
-        {"email": "late-pig@example.com", "password": "pink-piggy-password-42"},
-    )
+    response = sign_up(client)
 
     assert response.status_code == 403
-    assert not User.objects.filter(email="late-pig@example.com").exists()
+    assert not User.objects.filter(email="new-pig@example.com").exists()
 
 
-def test_signup_gives_a_placeholder_username_and_needs_the_welcome_step(client, db, mailoutbox) -> None:
-    response = post_json(
-        client,
-        f"{ALLAUTH}/auth/signup",
-        {"email": "new-pig@example.com", "password": "pink-piggy-password-42"},
-    )
+def test_signup_saves_the_username_and_country_the_player_chose(client, db, mailoutbox) -> None:
+    response = sign_up(client, country="PH")
 
     # Email verification is mandatory, so the account waits for the email link.
     assert response.status_code == 401
     user = User.objects.get(email="new-pig@example.com")
-    assert user.username.startswith("piggy_")
+    assert user.username == "NewPig"
+    assert user.country == "PH"
     assert user.has_finished_welcome_step is False
+    assert account_services.onboarding_status(user)["needs_username"] is False
     assert mailoutbox[0].to == ["new-pig@example.com"]
+
+
+def test_signup_works_without_a_country(client, db) -> None:
+    response = sign_up(client)
+
+    assert response.status_code == 401
+    assert User.objects.get(email="new-pig@example.com").country == ""
+
+
+@pytest.mark.parametrize(
+    ("username", "error_code"),
+    [
+        ("ab", "invalid_username"),
+        ("has space", "invalid_username"),
+        ("admin", "username_reserved"),
+        ("piggy_k3m9qa", "username_reserved"),
+        ("TAKENPIG", "username_taken"),
+    ],
+)
+def test_signup_refuses_usernames_that_break_the_rules(
+    client, make_user, username: str, error_code: str
+) -> None:
+    make_user(username="TakenPig")
+
+    response = sign_up(client, username=username)
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["code"] == error_code
+    assert not User.objects.filter(email="new-pig@example.com").exists()
+
+
+def test_signup_needs_a_username(client, db) -> None:
+    response = sign_up(client, username="")
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["param"] == "username"
+
+
+def test_signup_refuses_a_country_that_is_not_on_the_list(client, db) -> None:
+    response = sign_up(client, country="ZZ")
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["code"] == "unknown_country"
+    assert not User.objects.filter(email="new-pig@example.com").exists()
+
+
+def test_google_and_discord_accounts_start_on_a_placeholder_username(db) -> None:
+    sociallogin = social_login_with_email("brand-new@example.com", provider_verified=True)
+    sociallogin.user.username = "ProviderName"
+    request = RequestFactory().get("/")
+    # allauth reads a few notes from the session while it saves the new account.
+    request.session = {}
+
+    with context.request_context(request):
+        get_social_adapter().save_user(request, sociallogin, form=None)
+
+    assert sociallogin.user.username.startswith("piggy_")
+    assert account_services.onboarding_status(sociallogin.user)["needs_username"] is True
 
 
 # --- Email templates --------------------------------------------------------

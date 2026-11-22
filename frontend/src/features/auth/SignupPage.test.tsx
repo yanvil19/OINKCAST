@@ -2,7 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fakeApi, type FakeAnswer } from "../../test/fakeApi";
+import { fakeApi, type FakeAnswer, type SentRequest } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
 import { sampleMe, sampleSiteConfig } from "../../test/sampleData";
 import { RESEND_COOLDOWN_SECONDS } from "./useResendCooldown";
@@ -25,10 +25,19 @@ function allauthErrorAnswer(code: string, message: string, param: string): FakeA
   return { status: 400, body: { status: 400, errors: [{ code, message, param }] } };
 }
 
-async function signUpWithEmail(user: UserEvent) {
+async function fillInSignupForm(user: UserEvent) {
   await user.type(await screen.findByLabelText("Email"), "new-oinker@example.com");
+  await user.type(screen.getByLabelText("Username"), "new_oinker");
   await user.type(screen.getByLabelText("Password"), "Oink-Oink-2026!");
+}
+
+async function signUpWithEmail(user: UserEvent) {
+  await fillInSignupForm(user);
   await user.click(screen.getByRole("button", { name: "Sign up" }));
+}
+
+function findSignupRequest(sentRequests: SentRequest[]) {
+  return sentRequests.find((request) => request.path === "/_allauth/browser/v1/auth/signup");
 }
 
 describe("SignupPage", () => {
@@ -36,7 +45,7 @@ describe("SignupPage", () => {
     vi.useRealTimers();
   });
 
-  it("signs up with email and password, then asks the player to check their inbox", async () => {
+  it("signs up with email, username and password, then asks the player to check their inbox", async () => {
     const sentRequests = fakeApi({ [SIGNUP_REQUEST]: VERIFY_EMAIL_PENDING_ANSWER });
     const { user } = renderApp("/signup");
 
@@ -44,8 +53,63 @@ describe("SignupPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Check your inbox!" })).toBeInTheDocument();
     expect(screen.getByText("new-oinker@example.com")).toBeInTheDocument();
-    const signupRequest = sentRequests.find((request) => request.path === "/_allauth/browser/v1/auth/signup");
-    expect(signupRequest?.body).toEqual({ email: "new-oinker@example.com", password: "Oink-Oink-2026!" });
+    expect(findSignupRequest(sentRequests)?.body).toEqual({
+      email: "new-oinker@example.com",
+      username: "new_oinker",
+      password: "Oink-Oink-2026!",
+      country: "",
+    });
+  });
+
+  it("keeps the country optional and says it's only for the world map", async () => {
+    fakeApi();
+
+    renderApp("/signup");
+
+    const countryField = await screen.findByLabelText("Country (optional)");
+    expect(countryField).toHaveValue("");
+    expect(countryField).not.toBeRequired();
+    expect(screen.getByRole("option", { name: "Don't share my country" })).toBeInTheDocument();
+    expect(countryField).toHaveAccessibleDescription(/only used for the world map/);
+    expect(countryField).toHaveAccessibleDescription(/isn't used anywhere else/);
+  });
+
+  it("sends the country the player chose", async () => {
+    const sentRequests = fakeApi({ [SIGNUP_REQUEST]: VERIFY_EMAIL_PENDING_ANSWER });
+    const { user } = renderApp("/signup");
+    await fillInSignupForm(user);
+
+    await user.selectOptions(screen.getByLabelText("Country (optional)"), "Philippines");
+    await user.click(screen.getByRole("button", { name: "Sign up" }));
+
+    await screen.findByRole("heading", { name: "Check your inbox!" });
+    expect(findSignupRequest(sentRequests)?.body).toMatchObject({ country: "PH" });
+  });
+
+  it("shows the server's message when the username is taken", async () => {
+    fakeApi({
+      [SIGNUP_REQUEST]: allauthErrorAnswer(
+        "username_taken",
+        "That username is taken. Try another one!",
+        "username",
+      ),
+    });
+    const { user } = renderApp("/signup");
+
+    await signUpWithEmail(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("That username is taken. Try another one!");
+  });
+
+  it("shows the username rules instead of asking the server while the visitor isn't logged in", async () => {
+    const sentRequests = fakeApi();
+    const { user } = renderApp("/signup");
+
+    await user.type(await screen.findByLabelText("Username"), "new_oinker");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(screen.getByLabelText("Username")).toHaveAccessibleDescription("3 to 20 letters, numbers or _.");
+    expect(sentRequests.filter((request) => request.path === "/api/me/username-check")).toEqual([]);
   });
 
   it("shows the server's message when the password is too weak", async () => {

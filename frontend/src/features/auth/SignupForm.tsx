@@ -1,16 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { signUp } from "../../api/auth";
+import { signUp, type NewAccount } from "../../api/auth";
 import { describeApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { MailIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
 import { TextInput } from "../../components/TextInput";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
+import { CountryField } from "../account/CountryField";
+import { UsernameField } from "../onboarding/UsernameField";
 import { NewPasswordField } from "./NewPasswordField";
 
-/** The email and password the player signed up with. */
+/** The email and password the player signed up with, for "Resend email" (CheckInbox). */
 export type SignupDetails = {
   email: string;
   password: string;
@@ -21,17 +23,22 @@ type Props = {
   onSignedUp: (details: SignupDetails) => void;
 };
 
-/** Email and password sign-up (FRONTEND.md section 6). The form shows the server's message when a password rule fails. */
+/**
+ * Email sign-up (FRONTEND.md section 6): email, username, password and the optional country.
+ * The form shows the server's message when a rule fails (a weak password, a taken username).
+ */
 export function SignupForm({ onSignedUp }: Props) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [country, setCountry] = useState("");
 
   const signup = useMutation({
-    mutationFn: (details: SignupDetails) => signUp(details.email, details.password),
-    onSuccess: async (result, details) => {
+    mutationFn: (newAccount: NewAccount) => signUp(newAccount),
+    onSuccess: async (result, newAccount) => {
       if (result === "needs_email_verification") {
-        onSignedUp(details);
+        onSignedUp({ email: newAccount.email, password: newAccount.password });
         return;
       }
       // This browser was already logged in. Ask the server who it is: SignupPage then sends
@@ -42,7 +49,7 @@ export function SignupForm({ onSignedUp }: Props) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    signup.mutate({ email, password });
+    signup.mutate({ email, username: username.trim(), password, country });
   }
 
   return (
@@ -57,6 +64,8 @@ export function SignupForm({ onSignedUp }: Props) {
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
+      {/* Visitors aren't logged in, so the server checks the name when the form is sent. */}
+      <UsernameField value={username} onChange={setUsername} shouldCheckAvailability={false} />
       <NewPasswordField
         label="Password"
         name="password"
@@ -64,6 +73,7 @@ export function SignupForm({ onSignedUp }: Props) {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
+      <CountryField value={country} onChange={setCountry} />
 
       {signup.error && <Notice tone="error">{describeApiError(signup.error)}</Notice>}
 

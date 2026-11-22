@@ -14,8 +14,9 @@ import { SignupForm, type SignupDetails } from "./SignupForm";
 
 /**
  * The sign-up page (FRONTEND.md section 6): Google and Discord when the server offers them, and
- * email. After an email sign-up it shows "Check your inbox!". The welcome step (username, age,
- * Terms) comes after the first login, for every kind of account.
+ * email with a username and the optional country. After an email sign-up it shows "Check your
+ * inbox!". The welcome step (age and Terms, plus the username and country for Google and
+ * Discord accounts) comes after the first login.
  */
 export function SignupPage() {
   const me = useMe();

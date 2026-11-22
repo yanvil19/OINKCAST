@@ -120,7 +120,7 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, country, server time |
-| POST | `/me/onboarding` | Welcome step: username, age confirmation, Terms acceptance, optional country (gives welcome coins the first time) |
+| POST | `/me/onboarding` | Welcome step: age confirmation, Terms acceptance, and the username and optional country for Google and Discord accounts (gives welcome coins the first time) |
 | PATCH | `/me/username` | Change username (once every 30 days) |
 | POST | `/me/presence` | "I'm here": the open app sends it every 45 seconds, so the landing page counts the player online (saves `last_active_at`, at most once a minute) |
 | PUT | `/me/country` | Share my country for the landing page's world map (an ISO code from the list), or stop sharing it (`""`). A code not on the list gets `400 unknown_country` |
@@ -243,14 +243,19 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 ## 5. Business Rules
 
 ### Accounts 🟢 V1
+- **Email sign-up** (allauth `/_allauth/browser/v1/auth/signup`): email, **username** and password are required, the **country** is optional (`""` means not shared).
+  - allauth's own username field (`ACCOUNT_SIGNUP_FIELDS`), checked by `OinkcastAccountAdapter.clean_username` with the same rules as below. A broken rule is a `400` with the code on the `username` field (`invalid_username`, `username_reserved`, `username_taken`).
+  - The country comes from `SignupCountryForm` (`ACCOUNT_SIGNUP_FORM_CLASS`), with the same list as below (`unknown_country`).
+  - The AI doesn't check the username yet: the account can't do anything, and nobody sees the name, until the welcome step, which checks it.
 - **Welcome step** (`POST /me/onboarding`), for every new account including Google and Discord:
-  - Username, "I'm at least {minimum_age}" and "I agree to the Terms and Community Rules" are all required.
-  - The country is optional (`""` means not shared) and must be on the list in `apps/accounts/countries.py` (the countries on the landing page's world map, made by `scripts/make_world_map.py`). Only saved the first time, like the username. Players change it later with `PUT /me/country`. It's never guessed from the IP address.
+  - "I'm at least {minimum_age}" and "I agree to the Terms and Community Rules" are required.
+  - The username is required only from accounts still on their placeholder (Google and Discord, `needs_username` in `/me`). Email sign-ups send none: the username they picked at sign-up is checked by the AI here, and if it's flagged (`content_flagged`), they send a new one.
+  - The country is optional (`""` means not shared) and must be on the list in `apps/accounts/countries.py` (the countries on the landing page's world map, made by `scripts/make_world_map.py`). It's only taken here from accounts that pick their username here: email sign-ups chose theirs on the sign-up form. Players change it later with `PUT /me/country`. It's never guessed from the IP address, and only the landing page's world map uses it.
   - Saves `age_confirmed_at`, `terms_accepted_at` and `terms_version`. No date of birth is stored.
   - Gives the welcome coins (system setting) the first time only, as a `welcome` ledger entry.
   - When the Terms change (`TERMS_VERSION` goes up), users accept again on their next visit. No new age check, no new coins.
 - **Usernames:**
-  - Until the welcome step, the account gets a random placeholder like `piggy_k3m9qa` (never built from the email address).
+  - Email sign-ups pick theirs on the sign-up form. Google and Discord accounts get a random placeholder like `piggy_k3m9qa` until the welcome step (never built from the email address or the provider's name). Nobody can pick a `piggy_` name, so the prefix tells the welcome step who still needs one.
   - 3–20 characters: letters, numbers and `_`. Unique, ignoring upper and lower case.
   - Reserved names are refused (`admin`, `oinkcast`, `mod`, `support`, `deleted`, `piggy`, ...).
   - Checked by AI text moderation (section 7).

@@ -44,7 +44,7 @@ A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set 
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
-| username | text | Shown in rooms. **Unique ignoring case** (`UNIQUE (lower(username))`). Placeholder `piggy_xxxxxx` until the welcome step |
+| username | text | Shown in rooms. **Unique ignoring case** (`UNIQUE (lower(username))`). Email sign-ups pick it on the sign-up form; Google and Discord accounts have the placeholder `piggy_xxxxxx` until the welcome step |
 | email | text | Empty for some social accounts and deleted accounts. **Unique ignoring case when not empty** |
 | avatar_url | text, nullable | From Google or Discord |
 | date_joined | timestamp | Used for anti-cheat limits |
@@ -52,7 +52,7 @@ A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set 
 | is_banned | bool | default false |
 | banned_reason | text, nullable | Set by an admin |
 | last_active_at | timestamp, nullable | Updated at most once a minute, for active-user metrics and the players online on the landing page (online = the last 2 minutes). **Indexed** |
-| country | text(2) | Optional, chosen by the player in the welcome step or account settings: an ISO code like `PH` from `apps/accounts/countries.py`, or empty. Only lights up a pixel of that country on the landing page's world map while they're online. Never guessed from the IP address or a Google/Discord account. Emptied when the account is deleted |
+| country | text(2) | Optional, chosen by the player at sign-up, in the welcome step or in account settings: an ISO code like `PH` from `apps/accounts/countries.py`, or empty. Only lights up a pixel of that country on the landing page's world map while they're online. Never guessed from the IP address or a Google/Discord account. Emptied when the account is deleted |
 | age_confirmed_at | timestamp, nullable | When they confirmed the minimum age in the welcome step |
 | terms_accepted_at | timestamp, nullable | When they accepted the Terms and Community Rules |
 | terms_version | text | Which Terms version they accepted, e.g. `2026-11-draft` |

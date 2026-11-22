@@ -73,18 +73,27 @@ export async function logInWithPassword(email: string, password: string): Promis
 /** What happens after a sign-up is accepted. */
 export type SignupResult = "logged_in" | "needs_email_verification";
 
+/** What the email sign-up form sends (BACKEND.md section 5, "Accounts"). */
+export type NewAccount = {
+  email: string;
+  username: string;
+  password: string;
+  /** An ISO code like "PH", or "" when the player doesn't share a country. */
+  country: string;
+};
+
 /**
- * Make an account with email and password. Problems (a weak password, a bad email, sign-up
- * closed) throw an `ApiError`.
+ * Make an account with email, username and password, and the optional country. Problems (a
+ * weak password, a bad email, a taken username, sign-up closed) throw an `ApiError`.
  *
  * An email that already has an account gets the same "check your inbox" answer as a new one,
  * so nobody can find out which emails have accounts (`ACCOUNT_PREVENT_ENUMERATION`). allauth
  * emails the owner instead.
  */
-export async function signUp(email: string, password: string): Promise<SignupResult> {
+export async function signUp(newAccount: NewAccount): Promise<SignupResult> {
   const response = await sendApiRequest(`${ALLAUTH_BROWSER_API}/auth/signup`, {
     method: "POST",
-    body: { email, password },
+    body: newAccount,
   });
 
   if (response.status === HTTP_OK || response.status === HTTP_ALREADY_LOGGED_IN) {

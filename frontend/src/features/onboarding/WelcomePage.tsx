@@ -10,9 +10,10 @@ import { WelcomeCoins } from "./WelcomeCoins";
 import { WelcomeForm } from "./WelcomeForm";
 
 /**
- * The welcome step at /welcome (FRONTEND.md section 5): every new account picks a username,
- * confirms their age and accepts the Terms before playing. Players come back here when the
- * Terms change, to accept the new ones.
+ * The welcome step at /welcome (FRONTEND.md section 5): every new account confirms their age and
+ * accepts the Terms before playing, and Google and Discord accounts also pick a username (email
+ * sign-ups picked theirs on the sign-up form). Players come back here when the Terms change, to
+ * accept the new ones.
  */
 export function WelcomePage() {
   const me = useMe();
@@ -48,11 +49,11 @@ export function WelcomePage() {
   }
 
   const onboarding = me.data.onboarding;
-  const isFirstTime = onboarding.needs_username;
+  const isFirstTime = onboarding.needs_age_confirmation;
 
   return (
     <section className="mx-auto max-w-md space-y-8">
-      {isFirstTime ? <FirstTimeHeading /> : <NewTermsHeading />}
+      {isFirstTime ? <FirstTimeHeading isPickingUsername={onboarding.needs_username} /> : <NewTermsHeading />}
 
       <Card>
         <WelcomeForm onboarding={onboarding} onFinished={handleFinished} />
@@ -61,12 +62,17 @@ export function WelcomePage() {
   );
 }
 
-function FirstTimeHeading() {
+function FirstTimeHeading({ isPickingUsername }: { isPickingUsername: boolean }) {
+  let instructions = "Confirm your age and accept the Terms, and you're in.";
+  if (isPickingUsername) {
+    instructions = "Pick a username and you're in.";
+  }
+
   return (
     <div className="space-y-4">
       <p className="mono-label text-ink-faint">One last step</p>
       <h1>Welcome to Oinkcast!</h1>
-      <p className="text-ink-soft">Pick a username and you're in.</p>
+      <p className="text-ink-soft">{instructions}</p>
     </div>
   );
 }

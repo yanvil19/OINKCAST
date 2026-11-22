@@ -39,7 +39,7 @@ function fakeNewPlayerServer(newPlayer: Me = sampleNewPlayer()): SentRequest[] {
     "GET /api/me": () => ({ status: 200, body: me }),
     [USERNAME_CHECK_REQUEST]: usernameCheckAnswer,
     [ONBOARDING_REQUEST]: () => {
-      const welcomeCoinsGiven = newPlayer.onboarding.needs_username ? WELCOME_COINS : 0;
+      const welcomeCoinsGiven = newPlayer.onboarding.needs_age_confirmation ? WELCOME_COINS : 0;
       me = sampleMe({ username: "piglet_pro", balance: welcomeCoinsGiven });
       return { status: 200, body: { welcome_coins_given: welcomeCoinsGiven, me } };
     },
@@ -154,6 +154,77 @@ describe("WelcomePage", () => {
     await user.click(screen.getByRole("button", { name: "Let's go!" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("That username is taken. Try another one!");
+  });
+
+  it("only asks for the age and Terms when the player picked a username at sign-up", async () => {
+    const signupNewcomer = sampleNewPlayer({
+      username: "piglet_pro",
+      onboarding: { ...sampleNewPlayer().onboarding, needs_username: false },
+    });
+    const sentRequests = fakeNewPlayerServer(signupNewcomer);
+    const { user } = renderApp("/welcome");
+
+    expect(
+      await screen.findByText("Confirm your age and accept the Terms, and you're in."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Country (optional)")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: AGE_CHECKBOX_NAME }));
+    await user.click(screen.getByRole("checkbox", { name: TERMS_CHECKBOX_NAME }));
+    await user.click(screen.getByRole("button", { name: "Let's go!" }));
+
+    expect(await screen.findByRole("heading", { name: "You got 100 welcome coins!" })).toBeInTheDocument();
+    const onboardingRequest = sentRequests.find((request) => request.path === "/api/me/onboarding");
+    expect(onboardingRequest?.body).toEqual({
+      username: null,
+      age_confirmed: true,
+      terms_accepted: true,
+      country: "",
+    });
+  });
+
+  it("asks for another username when Piggy refuses the one picked at sign-up", async () => {
+    let onboardingTries = 0;
+    const sentRequests = fakeApi({
+      "GET /api/me": {
+        status: 200,
+        body: sampleNewPlayer({
+          username: "rude_pig",
+          onboarding: { ...sampleNewPlayer().onboarding, needs_username: false },
+        }),
+      },
+      [USERNAME_CHECK_REQUEST]: usernameCheckAnswer,
+      [ONBOARDING_REQUEST]: () => {
+        onboardingTries += 1;
+        if (onboardingTries === 1) {
+          return {
+            status: 400,
+            body: {
+              code: "content_flagged",
+              message: "Piggy thinks this might break the Community Rules. Try rewording it?",
+              details: {},
+            },
+          };
+        }
+        const me = sampleMe({ username: "kind_pig", balance: WELCOME_COINS });
+        return { status: 200, body: { welcome_coins_given: WELCOME_COINS, me } };
+      },
+    });
+    const { user } = renderApp("/welcome");
+    await user.click(await screen.findByRole("checkbox", { name: AGE_CHECKBOX_NAME }));
+    await user.click(screen.getByRole("checkbox", { name: TERMS_CHECKBOX_NAME }));
+    await user.click(screen.getByRole("button", { name: "Let's go!" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try rewording it?");
+    await user.type(screen.getByLabelText("Username"), "kind_pig");
+    await user.click(screen.getByRole("button", { name: "Let's go!" }));
+
+    expect(await screen.findByRole("heading", { name: "You got 100 welcome coins!" })).toBeInTheDocument();
+    const onboardingRequests = sentRequests.filter((request) => request.path === "/api/me/onboarding");
+    expect(onboardingRequests.map((request) => request.body)).toMatchObject([
+      { username: null },
+      { username: "kind_pig", country: "" },
+    ]);
   });
 
   it("only asks for the new Terms when the Terms changed, then goes on without coins", async () => {

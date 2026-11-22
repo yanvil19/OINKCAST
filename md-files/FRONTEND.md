@@ -74,7 +74,7 @@ frontend/
 | `/` | Home: the landing page for visitors (below); my rooms, piggy bank, gift box for players | 🟢 V1 |
 | `/login` | Login (Google, Discord, email) | 🟢 V1 |
 | `/login/2fa` | Enter the authenticator code (accounts with 2FA, i.e. admins) | 🟢 V1 |
-| `/welcome` | Welcome step: username, age, Terms | 🟢 V1 |
+| `/welcome` | Welcome step: age, Terms (and username and country for Google and Discord accounts) | 🟢 V1 |
 | `/explore` | Browse public rooms: search by name, "Join" (or "Full", or "Joined" for rooms I'm in) | 🟢 V1 |
 | `/join/:code` | Join a room by invite code (no login needed to open it) | 🟢 V1 |
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
@@ -149,8 +149,10 @@ The details are in STYLES.md.
 - If Google or Discord login fails because the email already has an account, show: *"This email already has an Oinkcast account. Log in with your email and password."*
 
 ### Welcome Step 🟢 V1
-- Optional "Country (optional)" drop-down (`CountryField`) under the username: "Don't share my country" (chosen at first), then every country on the landing page's world map by name. Under it: *"Only used for the world map on the home page: while you're online, one pixel of your country lights up. It never shows your exact location, and nobody can see who lives in which country."* The country is never guessed from the IP address or a Google/Discord account.
-- Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint (the server's message, e.g. *"That name is free!"*) once the user stops typing for 400ms. The server checks the name again when the form is sent.
+- Email sign-ups picked their username and country on the sign-up form (section 6), so for them the page says *"Confirm your age and accept the Terms, and you're in."* and shows only the two checkboxes. If the server refuses the sign-up username (`content_flagged`, the AI's Community Rules check), the Username field appears under the message, and the next try sends the new name.
+- Google and Discord accounts (`needs_username`) also get *"Pick a username and you're in."* and these two fields:
+  - Pick a username (3–20 letters, numbers or `_`), with a live "is it free?" hint (the server's message, e.g. *"That name is free!"*) once the user stops typing for 400ms. The server checks the name again when the form is sent.
+  - Optional "Country (optional)" drop-down (`CountryField`) under the username: "Don't share my country" (chosen at first), then every country on the landing page's world map by name. Under it: *"Optional. Your country is only used for the world map on Oinkcast's front page: while you're online, one pixel of your country lights up. It isn't used anywhere else, it never shows your exact location, and nobody can see which country you chose."* The country is never guessed from the IP address or a Google/Discord account.
 - Checkbox: *"I'm at least {minimum_age} years old"* (minimum age comes from `/api/config`).
 - Checkbox: *"I agree to the Terms of Service and Community Rules"* (links open in a new tab).
 - Button: *"Let's go!"*. On success, show the welcome coins bouncing into the piggy (*"You got 100 welcome coins!"*), with a "Continue" button to the landing page.
@@ -161,7 +163,9 @@ The details are in STYLES.md.
 
 The emails are sent by the backend through Brevo. The frontend provides the pages the email links open.
 
-- **Sign up (email):** email and password (at least 8 characters, not only numbers; the server's message shows when a rule fails). After signing up, show *"Check your inbox! We sent a link to verify your email."* with a "Resend email" button.
+- **Sign up (email):** email, username, password (at least 8 characters, not only numbers) and the optional country; the server's message shows when a rule fails (e.g. *"That username is taken. Try another one!"*). After signing up, show *"Check your inbox! We sent a link to verify your email."* with a "Resend email" button.
+  - The username field shows the rules (*"3 to 20 letters, numbers or _."*) but no live "is it free?" hint: that check needs a login, so the server checks the name when the form is sent.
+  - The country is the same `CountryField` as the welcome step (section 5): "Don't share my country" is chosen at first, and the note says it's optional and only used for the world map on the front page.
   - allauth can only resend codes, not links. "Resend email" logs in again with the email and password the player just typed: logging in with an unverified email makes allauth send a new link.
   - allauth sends at most one link every 3 minutes, so the button counts down from 3:00 after each email (*"Resend email in 2:59"*).
   - An email that already has an account gets the same "Check your inbox!" (allauth emails the owner instead), and its resend says a new link was sent too, so the page never tells who has an account.

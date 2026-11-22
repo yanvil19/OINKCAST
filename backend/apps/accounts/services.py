@@ -90,6 +90,14 @@ def generate_placeholder_username() -> str:
             return username
 
 
+def has_placeholder_username(user: User) -> bool:
+    """
+    Still on the random `piggy_...` name: a Google or Discord account that hasn't picked one in
+    the welcome step yet. People can't pick names with this prefix themselves.
+    """
+    return user.username.lower().startswith(PLACEHOLDER_PREFIX)
+
+
 def is_reserved_username(username: str) -> bool:
     lowercase_username = username.lower()
     if lowercase_username in RESERVED_USERNAMES:
@@ -235,6 +243,19 @@ def save_username_or_raise_taken(user: User, update_fields: list[str]) -> None:
 # --- Welcome step -----------------------------------------------------------
 
 
+def choose_welcome_step_username(*, user: User, typed_username: str | None) -> str:
+    """
+    The username the welcome step saves. Email sign-ups picked theirs on the sign-up form, so
+    they only type one here when Piggy refused it. Google and Discord accounts must type one.
+    """
+    if typed_username:
+        ensure_username_allowed(typed_username, current_user=user)
+        return typed_username
+    if has_placeholder_username(user):
+        raise InvalidUsernameError()
+    return user.username
+
+
 def complete_welcome_step(
     *,
     user: User,
@@ -244,8 +265,10 @@ def complete_welcome_step(
     country: str = "",
 ) -> int:
     """
-    Save the welcome step: username, age confirmation, Terms acceptance and the optional
-    country ("" when the player doesn't share one).
+    Save the welcome step: age confirmation and Terms acceptance, plus the username and the
+    optional country ("" when the player doesn't share one) for accounts that haven't picked
+    them yet. Email sign-ups picked both on the sign-up form, so the username they chose is
+    checked by the AI here, before anyone can see it, and their country stays as it is.
 
     The first time, it also gives the welcome coins (once only). When only the
     Terms version changed, it just records the new acceptance: no new age check,
@@ -257,15 +280,16 @@ def complete_welcome_step(
         raise TermsNotAcceptedError()
 
     is_first_time = user.age_confirmed_at is None
+    is_choosing_country = is_first_time and has_placeholder_username(user)
+    username_to_save = ""
     moderation = None
     if is_first_time:
         if not age_confirmed:
             raise AgeNotConfirmedError()
-        if not username:
-            raise InvalidUsernameError()
-        ensure_username_allowed(username, current_user=user)
-        ensure_country_allowed(country)
-        moderation = moderation_services.check_public_text(author=user, texts=[username])
+        username_to_save = choose_welcome_step_username(user=user, typed_username=username)
+        if is_choosing_country:
+            ensure_country_allowed(country)
+        moderation = moderation_services.check_public_text(author=user, texts=[username_to_save])
 
     welcome_coins_given = 0
     with transaction.atomic():
@@ -280,10 +304,12 @@ def complete_welcome_step(
             if moderation is None:
                 # The account changed between the checks above and the lock.
                 raise WelcomeStepAlreadyDoneError()
-            locked_user.username = username
+            locked_user.username = username_to_save
             locked_user.age_confirmed_at = current_time
-            locked_user.country = country
-            update_fields += ["username", "age_confirmed_at", "country"]
+            update_fields += ["username", "age_confirmed_at"]
+            if is_choosing_country:
+                locked_user.country = country
+                update_fields.append("country")
             welcome_coins_given = piggybank_services.give_welcome_coins(locked_user)
 
         locked_user.terms_accepted_at = current_time
@@ -292,7 +318,7 @@ def complete_welcome_step(
 
         if moderation is not None and moderation.needs_review:
             moderation_services.add_flagged_content(
-                kind=FlaggedContent.Kind.USERNAME, author=locked_user, text=username or ""
+                kind=FlaggedContent.Kind.USERNAME, author=locked_user, text=username_to_save
             )
 
     user.refresh_from_db()
@@ -300,13 +326,17 @@ def complete_welcome_step(
 
 
 def onboarding_status(user: User) -> dict[str, Any]:
-    """What the welcome step still needs from this user."""
-    needs_age_and_username = user.age_confirmed_at is None
+    """
+    What the welcome step still needs from this user. The username (and the optional country)
+    only for accounts that didn't pick one on the sign-up form: Google and Discord accounts.
+    """
+    needs_age_confirmation = user.age_confirmed_at is None
+    needs_username = needs_age_confirmation and has_placeholder_username(user)
     needs_terms = user.terms_version != settings.TERMS_VERSION
     return {
         "needs_onboarding": not user.has_finished_welcome_step,
-        "needs_username": needs_age_and_username,
-        "needs_age_confirmation": needs_age_and_username,
+        "needs_username": needs_username,
+        "needs_age_confirmation": needs_age_confirmation,
         "needs_terms": needs_terms,
         "minimum_age": get_system_settings().minimum_age,
         "terms_version": settings.TERMS_VERSION,
