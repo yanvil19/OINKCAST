@@ -255,7 +255,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
   - Gives the welcome coins (system setting) the first time only, as a `welcome` ledger entry.
   - When the Terms change (`TERMS_VERSION` goes up), users accept again on their next visit. No new age check, no new coins.
 - **Usernames:**
-  - Email sign-ups pick theirs on the sign-up form. Google and Discord accounts get a random placeholder like `piggy_k3m9qa` until the welcome step (never built from the email address or the provider's name). Nobody can pick a `piggy_` name, so the prefix tells the welcome step who still needs one.
+  - Email sign-ups pick theirs on the sign-up form. If two sign-ups take the same name at the same moment, the database's unique check refuses the second one, which gets the usual `username_taken` form error. Google and Discord accounts get a random placeholder like `piggy_k3m9qa` until the welcome step (never built from the email address or the provider's name). Nobody can pick a `piggy_` name, so the prefix tells the welcome step who still needs one.
   - 3–20 characters: letters, numbers and `_`. Unique, ignoring upper and lower case.
   - Reserved names are refused (`admin`, `oinkcast`, `mod`, `support`, `deleted`, `piggy`, ...).
   - Checked by AI text moderation (section 7).

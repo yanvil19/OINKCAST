@@ -12,20 +12,23 @@ django-allauth adapters: the hooks where Oinkcast changes allauth's default beha
   verified. Otherwise it's refused (BACKEND.md section 5, "Accounts").
 """
 
+from http import HTTPStatus
 from typing import Any
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
+from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.models import SocialLogin
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.forms import BaseForm
-from django.http import HttpRequest
+from django.http import HttpRequest, JsonResponse
 
 from apps.accounts.emails import email_links, email_type_for_template, send_email_within_daily_limit
 from apps.accounts.errors import InvalidUsernameError, ReservedUsernameError, UsernameTakenError
 from apps.accounts.models import User
-from apps.accounts.services import ensure_username_allowed, generate_placeholder_username
+from apps.accounts.services import ensure_username_allowed, generate_placeholder_username, is_username_taken
 from apps.sitesettings.services import get_system_settings
 
 EMAIL_IN_USE_ERROR_CODE = "email_in_use"
@@ -47,7 +50,7 @@ class OinkcastAccountAdapter(DefaultAccountAdapter):
         if chosen_username:
             user.username = chosen_username
         if commit:
-            user.save()
+            save_new_account(user)
         return user
 
     def clean_username(self, username: str, shallow: bool = False) -> str:
@@ -130,6 +133,31 @@ class OinkcastSocialAccountAdapter(DefaultSocialAccountAdapter):
         user.last_name = ""
         user.avatar_url = sociallogin.account.get_avatar_url() or None
         return user
+
+
+def save_new_account(user: User) -> None:
+    """
+    Save a new account from the sign-up form. The form already checked that the username is free,
+    but two people can sign up with the same name at the same moment. The database's unique check
+    then refuses the second one, and that player gets the form's usual "taken" answer, not a crash.
+    """
+    try:
+        with transaction.atomic():
+            user.save()
+    except IntegrityError as error:
+        if not is_username_taken(user.username):
+            # Another database rule failed (like the same email at the same moment): a real error.
+            raise
+        # allauth's AccountMiddleware sends this response back as the sign-up's answer.
+        raise ImmediateHttpResponse(username_taken_response()) from error
+
+
+def username_taken_response() -> JsonResponse:
+    """A "taken" error in allauth's shape for form errors, so the sign-up form shows it like the others."""
+    taken_error = UsernameTakenError()
+    bad_request = HTTPStatus.BAD_REQUEST.value
+    username_error = {"message": taken_error.message, "code": taken_error.code, "param": "username"}
+    return JsonResponse({"status": bad_request, "errors": [username_error]}, status=bad_request)
 
 
 def email_belongs_to_an_account(email: str) -> bool:

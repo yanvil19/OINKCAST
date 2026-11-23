@@ -575,6 +575,22 @@ def test_signup_refuses_usernames_that_break_the_rules(
     assert not User.objects.filter(email="new-pig@example.com").exists()
 
 
+def test_signup_says_the_username_is_taken_when_someone_got_it_at_the_same_moment(
+    client, make_user, monkeypatch
+) -> None:
+    # The other sign-up saved the name right after this form had checked that it was free.
+    make_user(username="TakenPig")
+    monkeypatch.setattr("apps.accounts.adapters.ensure_username_allowed", lambda username: None)
+
+    response = sign_up(client, username="takenpig")
+
+    assert response.status_code == 400
+    assert response.json()["errors"] == [
+        {"message": "That username is taken. Try another one!", "code": "username_taken", "param": "username"}
+    ]
+    assert not User.objects.filter(email="new-pig@example.com").exists()
+
+
 def test_signup_needs_a_username(client, db) -> None:
     response = sign_up(client, username="")
 
