@@ -1,3 +1,4 @@
+import { BackLink } from "../../components/BackLink";
 import { Card } from "../../components/Card";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
@@ -21,6 +22,7 @@ export function AccountSettingsPage() {
   return (
     <div className="mx-auto max-w-xl space-y-8">
       <div className="space-y-4">
+        <BackLink to="/profile">your profile</BackLink>
         <p className="mono-label text-ink-faint">Account settings</p>
         <h1>Your account</h1>
       </div>

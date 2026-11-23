@@ -100,6 +100,19 @@ frontend/
 | `/store` | Store: grid sizes, palettes | 🔵 V2 |
 | `/room/:roomId/upgrade` | Choose paid room tier, pay | 🔵 V2 |
 
+**Back links:** a page that sits under another page starts with a `BackLink` above its label: a left arrow and *"Back to ..."*. It always goes to that page (not back in the browser's history), so it also works on a page opened from a link or a new tab.
+
+| Page | Back link |
+|---|---|
+| `/login`, `/signup`, `/join/:code`, `/explore`, `/rooms/new` (step 1 only), `/rooms/:roomId`, `/profile`, `/terms`, `/privacy`, `/rules`, `/help` | "Back to home" (`/`) |
+| `/forgot-password` | "Back to login" |
+| `/rooms/:roomId/settings` | "Back to {room name}" |
+| `/settings/account` | "Back to your profile" |
+| `/settings/security` | "Back to account settings" (not while new recovery codes are on screen: "I saved them" goes on from there) |
+| `/admin/users/:userId` | "Back to users" |
+
+Pages without one: home, the welcome step, the 2FA login step (it has "Log in with another account"), the email-link pages (they end with their own button), the other admin pages (the admin menu is always there), and the error pages (they end with "Back to the home page").
+
 ### Landing page 🟢 V1
 
 What visitors see at `/` (`features/landing/LandingPage`), from top to bottom:

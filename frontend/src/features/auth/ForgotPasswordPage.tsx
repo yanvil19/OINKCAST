@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 
 import { requestPasswordReset } from "../../api/auth";
 import { describeApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Button } from "../../components/Button";
 import { CardPage } from "../../components/CardPage";
 import { MailIcon } from "../../components/Icons";
@@ -34,6 +35,7 @@ export function ForgotPasswordPage() {
 
   return (
     <CardPage
+      backLink={<BackLink to="/login">login</BackLink>}
       label="No problem"
       heading="Forgot your password?"
       footer={

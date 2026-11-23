@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 
 import { saveCoinDesign } from "../../api/coins";
 import type { RoomDetail } from "../../api/rooms";
+import { BackLink } from "../../components/BackLink";
 import { ButtonLink } from "../../components/Button";
 import { Card } from "../../components/Card";
 import type { CoinPixels } from "../../components/coinArt";
@@ -23,6 +24,8 @@ export function CreateRoomPage() {
     return (
       <div className="mx-auto max-w-xl space-y-8">
         <div className="space-y-4">
+          {/* Only on step 1: after it the room exists, and step 2 has its own ways on. */}
+          <BackLink to="/">home</BackLink>
           <p className="mono-label text-ink-faint">New room · Step 1 of 2</p>
           <h1>Make a room</h1>
           <p className="text-ink-soft">A place for you and your friends to ask questions and make picks.</p>

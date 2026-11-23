@@ -4,6 +4,7 @@ import { useParams } from "react-router";
 import type { AdminLedgerEntry, AdminUserDetail, AuditLogEntry, RoomReference } from "../../api/adminUsers";
 import { ApiError, describeApiError } from "../../api/client";
 import type { Me } from "../../api/me";
+import { BackLink } from "../../components/BackLink";
 import { Badge } from "../../components/Badge";
 import { Card } from "../../components/Card";
 import { COIN_CHANGE_REASON_LABELS, formatCoinChange } from "../../components/coinChange";
@@ -48,10 +49,8 @@ function UserLoader({ userId }: { userId: number }) {
 function UserView({ user, me }: { user: AdminUserDetail; me: Me }) {
   return (
     <div className="space-y-8">
-      <section className="space-y-3">
-        <TextLink to="/admin/users" className="inline-block">
-          Back to users
-        </TextLink>
+      <section className="space-y-4">
+        <BackLink to="/admin/users">users</BackLink>
         <p className="mono-label text-ink-faint">User {user.id}</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="break-all">{user.username}</h1>

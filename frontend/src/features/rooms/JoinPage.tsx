@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 
 import { describeApiError } from "../../api/client";
 import { joinByInviteCode } from "../../api/rooms";
+import { BackLink } from "../../components/BackLink";
 import { Button, ButtonLink } from "../../components/Button";
 import { CardPage } from "../../components/CardPage";
 import { Notice } from "../../components/Notice";
@@ -41,7 +42,7 @@ function InvitedVisitor({ inviteCode }: Props) {
   }, [inviteCode]);
 
   return (
-    <CardPage label="Invite" heading="You're invited!">
+    <CardPage backLink={<BackLink to="/">home</BackLink>} label="Invite" heading="You're invited!">
       <p className="text-ink-soft">
         Someone invited you to their room on Oinkcast. Log in or make a free account, and we'll bring you
         right back to this invite.
@@ -84,7 +85,7 @@ function JoinRoomCard({ inviteCode }: Props) {
   });
 
   return (
-    <CardPage label="Invite" heading="Join a room">
+    <CardPage backLink={<BackLink to="/">home</BackLink>} label="Invite" heading="Join a room">
       <p className="text-ink-soft">You were invited with this room code:</p>
       <p className="font-pixel text-2xl tracking-wide break-all text-ink">{inviteCode}</p>
       {join.error && <Notice tone="error">{describeApiError(join.error)}</Notice>}

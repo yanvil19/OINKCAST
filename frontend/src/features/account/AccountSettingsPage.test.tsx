@@ -29,6 +29,17 @@ function accountAnswers(me: Me = sampleMe(), extraAnswers: FakeAnswers = {}): Fa
 }
 
 describe("AccountSettingsPage", () => {
+  it("links back to the profile, where it opens from", async () => {
+    fakeApi(accountAnswers());
+
+    renderApp("/settings/account");
+
+    expect(await screen.findByRole("link", { name: "Back to your profile" })).toHaveAttribute(
+      "href",
+      "/profile",
+    );
+  });
+
   it("changes the username and shows the new one", async () => {
     const sentRequests = fakeApi(
       accountAnswers(sampleMe({ username: "oinker" }), {

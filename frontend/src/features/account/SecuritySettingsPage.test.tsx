@@ -100,6 +100,42 @@ describe("SecuritySettingsPage", () => {
     expect(await screen.findByText(/7 of 10 left/)).toBeInTheDocument();
   });
 
+  it("links back to the account settings", async () => {
+    fakeApi({
+      "GET /api/me": { status: 200, body: sampleAdmin({ has_two_factor: true }) },
+      [AUTHENTICATORS_REQUEST]: AUTHENTICATORS_ANSWER,
+    });
+
+    renderApp("/settings/security");
+
+    expect(await screen.findByRole("link", { name: "Back to account settings" })).toHaveAttribute(
+      "href",
+      "/settings/account",
+    );
+  });
+
+  it("has no back link while new recovery codes are on screen, so they get saved first", async () => {
+    let hasTwoFactor = false;
+    fakeApi({
+      "GET /api/me": () => ({ status: 200, body: sampleAdmin({ has_two_factor: hasTwoFactor }) }),
+      [CONFIRM_WITH_PASSWORD_REQUEST]: CONFIRMED_ANSWER,
+      [`GET ${TOTP_PATH}`]: NEW_SECRET_ANSWER,
+      [`POST ${TOTP_PATH}`]: () => {
+        hasTwoFactor = true;
+        return { status: 200, body: { status: 200, data: { type: "totp" } } };
+      },
+      [`GET ${RECOVERY_CODES_PATH}`]: RECOVERY_CODES_ANSWER,
+    });
+    const { user } = renderApp("/settings/security");
+    await user.click(await screen.findByRole("button", { name: "Set up 2FA" }));
+    await confirmWithPassword(user);
+
+    await typeFirstCode(user);
+
+    expect(await screen.findByRole("heading", { name: "Save your recovery codes" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Back to account settings" })).not.toBeInTheDocument();
+  });
+
   it("copies the recovery codes, one per line", async () => {
     fakeApi({
       "GET /api/me": { status: 200, body: sampleAdmin({ has_two_factor: true }) },

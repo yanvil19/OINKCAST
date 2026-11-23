@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 
 import { ApiError, describeApiError } from "../../api/client";
 import type { RoomDetail } from "../../api/rooms";
+import { BackLink } from "../../components/BackLink";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { ResultMoment, type MyResult } from "../predictions/ResultMoment";
@@ -69,7 +70,10 @@ function RoomView({ room }: { room: RoomDetail }) {
 
   return (
     <div className="space-y-8">
-      <RoomHeader room={room} />
+      <div className="space-y-4">
+        <BackLink to="/">home</BackLink>
+        <RoomHeader room={room} />
+      </div>
 
       {myResult !== null && (
         // A new key for each result, so a second result starts its own moment.

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 
 import { describeApiError } from "../../api/client";
 import { joinPublicRoom, type RoomCard } from "../../api/rooms";
+import { BackLink } from "../../components/BackLink";
 import { Button } from "../../components/Button";
 import { SearchIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
@@ -27,6 +28,7 @@ export function ExplorePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <div className="space-y-4">
+        <BackLink to="/">home</BackLink>
         <p className="mono-label text-ink-faint">Explore</p>
         <h1>Public rooms</h1>
         <p className="text-ink-soft">Anyone can join these rooms. Find one you like and jump in.</p>

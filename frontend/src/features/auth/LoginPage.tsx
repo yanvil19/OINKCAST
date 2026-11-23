@@ -1,5 +1,6 @@
 import { Navigate, useSearchParams } from "react-router";
 
+import { BackLink } from "../../components/BackLink";
 import { CardPage } from "../../components/CardPage";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
@@ -37,6 +38,7 @@ export function LoginPage() {
 
   return (
     <CardPage
+      backLink={<BackLink to="/">home</BackLink>}
       label="Welcome back"
       heading="Log in"
       footer={

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate } from "react-router";
 
 import { SIGNUP_CLOSED_MESSAGE } from "../../api/auth";
+import { BackLink } from "../../components/BackLink";
 import { CardPage } from "../../components/CardPage";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
@@ -33,6 +34,7 @@ export function SignupPage() {
 
   return (
     <CardPage
+      backLink={<BackLink to="/">home</BackLink>}
       label="New to Oinkcast"
       heading="Sign up"
       footer={

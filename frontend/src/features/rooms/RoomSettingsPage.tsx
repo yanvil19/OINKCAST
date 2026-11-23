@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 
 import { ApiError, describeApiError } from "../../api/client";
 import type { RoomDetail } from "../../api/rooms";
+import { BackLink } from "../../components/BackLink";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { DeleteRoom } from "./DeleteRoom";
@@ -47,10 +48,8 @@ function SettingsLoader({ roomId }: { roomId: number }) {
 function SettingsView({ room }: { room: RoomDetail }) {
   return (
     <div className="space-y-8">
-      <section className="space-y-3">
-        <TextLink to={`/rooms/${room.id}`} className="inline-block">
-          Back to {room.name}
-        </TextLink>
+      <section className="space-y-4">
+        <BackLink to={`/rooms/${room.id}`}>{room.name}</BackLink>
         <p className="mono-label text-ink-faint">Room settings</p>
         <h1 className="break-words">{room.name}</h1>
       </section>

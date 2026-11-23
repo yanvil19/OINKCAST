@@ -105,6 +105,14 @@ describe("ProfilePage", () => {
     expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
   });
 
+  it("has a link back to the home page", async () => {
+    fakeApi({ ...LOGGED_IN, "GET /api/piggybank/history": EMPTY_HISTORY });
+
+    renderApp("/profile");
+
+    expect(await screen.findByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+  });
+
   it("logs the player out and takes them to the login page", async () => {
     fakeLoggedInServer();
     const { user, router } = renderApp("/profile");

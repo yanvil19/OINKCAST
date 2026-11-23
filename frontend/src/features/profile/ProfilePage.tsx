@@ -1,3 +1,4 @@
+import { BackLink } from "../../components/BackLink";
 import { Button, ButtonLink } from "../../components/Button";
 import { CoinIcon } from "../../components/CoinIcon";
 import { formatDate } from "../../components/formatDate";
@@ -20,24 +21,27 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-10">
-      <section className="flex items-center gap-6">
-        <div className="shrink-0 rounded-xl bg-surface p-4 text-ink">
-          <PiggyFace scale={4} className="block" />
-        </div>
-        <div className="min-w-0 space-y-2">
-          <p className="mono-label text-ink-faint">Profile</p>
-          <h1 className="break-words">{me.data.username}</h1>
-          <p className="mono-label text-ink-faint">Joined {formatDate(me.data.joined_at)}</p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <ButtonLink to="/settings/account" variant="secondary">
-              Account settings
-            </ButtonLink>
-            <Button variant="secondary" disabled={isLoggingOut} onClick={logOut}>
-              {logOutLabel}
-            </Button>
+      <div className="space-y-4">
+        <BackLink to="/">home</BackLink>
+        <section className="flex items-center gap-6">
+          <div className="shrink-0 rounded-xl bg-surface p-4 text-ink">
+            <PiggyFace scale={4} className="block" />
           </div>
-        </div>
-      </section>
+          <div className="min-w-0 space-y-2">
+            <p className="mono-label text-ink-faint">Profile</p>
+            <h1 className="break-words">{me.data.username}</h1>
+            <p className="mono-label text-ink-faint">Joined {formatDate(me.data.joined_at)}</p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <ButtonLink to="/settings/account" variant="secondary">
+                Account settings
+              </ButtonLink>
+              <Button variant="secondary" disabled={isLoggingOut} onClick={logOut}>
+                {logOutLabel}
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">

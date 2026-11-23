@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { BackLink } from "../../components/BackLink";
 import { Notice } from "../../components/Notice";
 
 // PROJECT-PROTECTION.md section 12: the Terms, Privacy Policy and Community Rules ship as drafts.
@@ -22,6 +23,7 @@ export function LegalPage({ label, heading, isDraft, children }: Props) {
   return (
     <article className="mx-auto max-w-prose space-y-8">
       <div className="space-y-4">
+        <BackLink to="/">home</BackLink>
         <p className="mono-label text-ink-faint">{label}</p>
         <h1>{heading}</h1>
         {isDraft && <Notice tone="info">{DRAFT_NOTE}</Notice>}

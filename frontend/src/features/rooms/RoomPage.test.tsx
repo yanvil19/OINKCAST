@@ -48,6 +48,14 @@ function roomAnswers({
 }
 
 describe("RoomPage", () => {
+  it("links back to the home page, where my rooms are", async () => {
+    fakeApi(roomAnswers());
+
+    renderApp("/rooms/7");
+
+    expect(await screen.findByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+  });
+
   it("shows the room, its members and the live totals of each answer", async () => {
     fakeApi(roomAnswers({ activePredictions: [samplePrediction()] }));
 
