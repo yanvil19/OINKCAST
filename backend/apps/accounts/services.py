@@ -35,6 +35,7 @@ from apps.accounts.errors import (
 )
 from apps.accounts.models import User
 from apps.common import clock
+from apps.common.errors import ContentFlaggedError
 from apps.moderation import services as moderation_services
 from apps.moderation.models import FlaggedContent
 from apps.piggybank import services as piggybank_services
@@ -92,8 +93,9 @@ def generate_placeholder_username() -> str:
 
 def has_placeholder_username(user: User) -> bool:
     """
-    Still on the random `piggy_...` name: a Google or Discord account that hasn't picked one in
-    the welcome step yet. People can't pick names with this prefix themselves.
+    Still on a random `piggy_...` name: a Google or Discord account that hasn't picked one in the
+    welcome step yet, or an email sign-up whose username Piggy refused there. People can't pick
+    names with this prefix themselves.
     """
     return user.username.lower().startswith(PLACEHOLDER_PREFIX)
 
@@ -246,7 +248,8 @@ def save_username_or_raise_taken(user: User, update_fields: list[str]) -> None:
 def choose_welcome_step_username(*, user: User, typed_username: str | None) -> str:
     """
     The username the welcome step saves. Email sign-ups picked theirs on the sign-up form, so
-    they only type one here when Piggy refused it. Google and Discord accounts must type one.
+    they send none. Accounts on a placeholder must type one: Google and Discord accounts, and
+    email sign-ups whose sign-up username Piggy refused.
     """
     if typed_username:
         ensure_username_allowed(typed_username, current_user=user)
@@ -254,6 +257,21 @@ def choose_welcome_step_username(*, user: User, typed_username: str | None) -> s
     if has_placeholder_username(user):
         raise InvalidUsernameError()
     return user.username
+
+
+def release_refused_signup_username(user: User) -> None:
+    """
+    Piggy refused the username picked on the sign-up form. Put the account back on a random
+    placeholder: the refused name isn't held any more, and /me says `needs_username`, so the
+    welcome step asks for a new one, also after a page reload.
+    """
+    refused_username = user.username
+    # Only while the account still holds the refused name and hasn't finished the welcome step,
+    # in case another request changed it in the meantime.
+    User.objects.filter(pk=user.pk, username=refused_username, age_confirmed_at__isnull=True).update(
+        username=generate_placeholder_username()
+    )
+    user.refresh_from_db(fields=["username"])
 
 
 def complete_welcome_step(
@@ -268,7 +286,9 @@ def complete_welcome_step(
     Save the welcome step: age confirmation and Terms acceptance, plus the username and the
     optional country ("" when the player doesn't share one) for accounts that haven't picked
     them yet. Email sign-ups picked both on the sign-up form, so the username they chose is
-    checked by the AI here, before anyone can see it, and their country stays as it is.
+    checked by the AI here, before anyone can see it, and their country stays as it is. If Piggy
+    refuses that username, the account goes back to a placeholder, and the next try sends a new
+    username and the country, like a Google or Discord account.
 
     The first time, it also gives the welcome coins (once only). When only the
     Terms version changed, it just records the new acceptance: no new age check,
@@ -289,7 +309,13 @@ def complete_welcome_step(
         username_to_save = choose_welcome_step_username(user=user, typed_username=username)
         if is_choosing_country:
             ensure_country_allowed(country)
-        moderation = moderation_services.check_public_text(author=user, texts=[username_to_save])
+        is_checking_signup_username = username_to_save == user.username
+        try:
+            moderation = moderation_services.check_public_text(author=user, texts=[username_to_save])
+        except ContentFlaggedError:
+            if is_checking_signup_username:
+                release_refused_signup_username(user)
+            raise
 
     welcome_coins_given = 0
     with transaction.atomic():
@@ -328,7 +354,8 @@ def complete_welcome_step(
 def onboarding_status(user: User) -> dict[str, Any]:
     """
     What the welcome step still needs from this user. The username (and the optional country)
-    only for accounts that didn't pick one on the sign-up form: Google and Discord accounts.
+    only from accounts on a placeholder: Google and Discord accounts, and email sign-ups whose
+    sign-up username Piggy refused.
     """
     needs_age_confirmation = user.age_confirmed_at is None
     needs_username = needs_age_confirmation and has_placeholder_username(user)

@@ -12,8 +12,8 @@ import { WelcomeForm } from "./WelcomeForm";
 /**
  * The welcome step at /welcome (FRONTEND.md section 5): every new account confirms their age and
  * accepts the Terms before playing, and Google and Discord accounts also pick a username (email
- * sign-ups picked theirs on the sign-up form). Players come back here when the Terms change, to
- * accept the new ones.
+ * sign-ups picked theirs on the sign-up form, and only pick again if Piggy refuses it). Players
+ * come back here when the Terms change, to accept the new ones.
  */
 export function WelcomePage() {
   const me = useMe();
@@ -56,7 +56,7 @@ export function WelcomePage() {
       {isFirstTime ? <FirstTimeHeading isPickingUsername={onboarding.needs_username} /> : <NewTermsHeading />}
 
       <Card>
-        <WelcomeForm onboarding={onboarding} onFinished={handleFinished} />
+        <WelcomeForm onboarding={onboarding} currentCountry={me.data.country} onFinished={handleFinished} />
       </Card>
     </section>
   );

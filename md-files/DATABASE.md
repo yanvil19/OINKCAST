@@ -44,7 +44,7 @@ A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set 
 | Field | Type | Notes |
 |---|---|---|
 | id | bigint PK | |
-| username | text | Shown in rooms. **Unique ignoring case** (`UNIQUE (lower(username))`). Email sign-ups pick it on the sign-up form; Google and Discord accounts have the placeholder `piggy_xxxxxx` until the welcome step |
+| username | text | Shown in rooms. **Unique ignoring case** (`UNIQUE (lower(username))`). Email sign-ups pick it on the sign-up form; Google and Discord accounts (and email sign-ups whose name the AI refused) have the placeholder `piggy_xxxxxx` until the welcome step |
 | email | text | Empty for some social accounts and deleted accounts. **Unique ignoring case when not empty** |
 | avatar_url | text, nullable | From Google or Discord |
 | date_joined | timestamp | Used for anti-cheat limits |

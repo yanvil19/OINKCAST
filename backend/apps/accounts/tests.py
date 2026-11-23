@@ -170,16 +170,50 @@ def test_welcome_step_refuses_a_signup_username_the_ai_flags(make_user, api_clie
     assert new_user.has_finished_welcome_step is False
 
 
-def test_welcome_step_takes_a_new_username_after_the_signup_one_was_refused(
+def test_welcome_step_lets_go_of_a_refused_signup_username_and_asks_for_a_new_one(
     make_user, api_client, fake_ai
 ) -> None:
-    fake_ai({"verdict": "allowed", "reason": ""})
+    fake_ai({"verdict": "flagged", "reason": "insult"})
     new_user = make_user(username="RudePig", finished_welcome_step=False)
+    client = api_client(new_user)
 
-    response = finish_welcome_step(api_client(new_user), username="KindPig")
+    finish_welcome_step(client, username=None)
+    # Asked again, like a page reload: the welcome step still asks for a new username.
+    me_response = client.get("/api/me")
+
+    assert me_response.json()["username"].startswith("piggy_")
+    assert me_response.json()["onboarding"]["needs_username"] is True
+    assert not User.objects.filter(username__iexact="RudePig").exists()
+
+
+def test_welcome_step_keeps_the_signup_username_when_a_typed_one_is_refused(
+    make_user, api_client, fake_ai
+) -> None:
+    fake_ai({"verdict": "flagged", "reason": "insult"})
+    new_user = make_user(username="SignupPig", finished_welcome_step=False)
+
+    response = finish_welcome_step(api_client(new_user), username="RudePig")
+
+    assert response.json()["code"] == "content_flagged"
+    new_user.refresh_from_db()
+    assert new_user.username == "SignupPig"
+
+
+def test_welcome_step_takes_a_new_username_and_country_after_the_signup_one_was_refused(
+    make_user, api_client, fake_ai
+) -> None:
+    new_user = make_user(username="RudePig", finished_welcome_step=False)
+    client = api_client(new_user)
+    fake_ai({"verdict": "flagged", "reason": "insult"})
+    finish_welcome_step(client, username=None)
+    fake_ai({"verdict": "allowed", "reason": ""})
+
+    response = finish_welcome_step(client, username="KindPig", country="PH")
 
     assert response.status_code == 200
     assert response.json()["me"]["username"] == "KindPig"
+    assert response.json()["me"]["country"] == "PH"
+    assert response.json()["welcome_coins_given"] == 100
 
 
 def test_welcome_step_sends_a_signup_username_to_review_when_the_ai_is_down(make_user, api_client) -> None:

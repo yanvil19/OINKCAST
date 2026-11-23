@@ -183,20 +183,21 @@ describe("WelcomePage", () => {
     });
   });
 
-  it("asks for another username when Piggy refuses the one picked at sign-up", async () => {
+  it("asks for another username, starting on the sign-up country, when Piggy refuses the one picked at sign-up", async () => {
+    let me = sampleNewPlayer({
+      username: "rude_pig",
+      country: "PH",
+      onboarding: { ...sampleNewPlayer().onboarding, needs_username: false },
+    });
     let onboardingTries = 0;
     const sentRequests = fakeApi({
-      "GET /api/me": {
-        status: 200,
-        body: sampleNewPlayer({
-          username: "rude_pig",
-          onboarding: { ...sampleNewPlayer().onboarding, needs_username: false },
-        }),
-      },
+      "GET /api/me": () => ({ status: 200, body: me }),
       [USERNAME_CHECK_REQUEST]: usernameCheckAnswer,
       [ONBOARDING_REQUEST]: () => {
         onboardingTries += 1;
         if (onboardingTries === 1) {
+          // Like the real server: the refused name is let go, and the account is back on a placeholder.
+          me = sampleNewPlayer({ country: "PH" });
           return {
             status: 400,
             body: {
@@ -206,7 +207,7 @@ describe("WelcomePage", () => {
             },
           };
         }
-        const me = sampleMe({ username: "kind_pig", balance: WELCOME_COINS });
+        me = sampleMe({ username: "kind_pig", country: "PH", balance: WELCOME_COINS });
         return { status: 200, body: { welcome_coins_given: WELCOME_COINS, me } };
       },
     });
@@ -216,14 +217,16 @@ describe("WelcomePage", () => {
     await user.click(screen.getByRole("button", { name: "Let's go!" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Try rewording it?");
+    expect(await screen.findByText("Pick a username and you're in.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Country (optional)")).toHaveValue("PH");
     await user.type(screen.getByLabelText("Username"), "kind_pig");
     await user.click(screen.getByRole("button", { name: "Let's go!" }));
 
     expect(await screen.findByRole("heading", { name: "You got 100 welcome coins!" })).toBeInTheDocument();
     const onboardingRequests = sentRequests.filter((request) => request.path === "/api/me/onboarding");
     expect(onboardingRequests.map((request) => request.body)).toMatchObject([
-      { username: null },
-      { username: "kind_pig", country: "" },
+      { username: null, country: "" },
+      { username: "kind_pig", country: "PH" },
     ]);
   });
 

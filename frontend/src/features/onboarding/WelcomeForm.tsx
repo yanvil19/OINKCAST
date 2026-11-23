@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { ApiError, describeApiError } from "../../api/client";
@@ -8,11 +8,14 @@ import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
+import { ME_QUERY_KEY } from "../../hooks/useMe";
 import { CountryField } from "../account/CountryField";
 import { UsernameField } from "./UsernameField";
 
 type Props = {
   onboarding: OnboardingStatus;
+  /** The country the account already has ("" for none): an email sign-up chose it on the sign-up form. */
+  currentCountry: string;
   onFinished: (result: WelcomeStepResult) => void;
 };
 
@@ -21,26 +24,26 @@ const USERNAME_REFUSED_CODE = "content_flagged";
 
 /**
  * The welcome step's form (FRONTEND.md section 5): "I'm at least {minimum_age} years old" and the
- * Terms, plus a username and the optional country for Google and Discord accounts (email
- * sign-ups picked both on the sign-up form). When only the Terms changed, it shows just the
- * Terms checkbox.
+ * Terms, plus a username and the optional country for accounts on a placeholder username (Google
+ * and Discord, or an email sign-up whose username Piggy refused). Other email sign-ups picked
+ * both on the sign-up form. When only the Terms changed, it shows just the Terms checkbox.
  */
-export function WelcomeForm({ onboarding, onFinished }: Props) {
+export function WelcomeForm({ onboarding, currentCountry, onFinished }: Props) {
+  const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
-  const [country, setCountry] = useState("");
+  // An email sign-up whose username Piggy refused picks the country again: it starts on theirs.
+  const [country, setCountry] = useState(currentCountry);
   const [isAgeConfirmed, setIsAgeConfirmed] = useState(false);
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState(false);
-  // The server checks a username picked at sign-up against the Community Rules here, before
-  // anyone can see it. If Piggy refuses it, the player picks another one in this form.
-  const [isUsernameRefused, setIsUsernameRefused] = useState(false);
-  const shouldAskForUsername = onboarding.needs_username || isUsernameRefused;
 
   const welcomeStep = useMutation({
     mutationFn: (answers: WelcomeStepAnswers) => finishWelcomeStep(answers),
     onSuccess: (result) => onFinished(result),
     onError: (error) => {
+      // When Piggy refuses a username picked at sign-up, the server puts the account back on a
+      // placeholder. Ask who the player is again: "needs_username" then shows the username field.
       if (error instanceof ApiError && error.code === USERNAME_REFUSED_CODE) {
-        setIsUsernameRefused(true);
+        void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
       }
     },
   });
@@ -48,14 +51,12 @@ export function WelcomeForm({ onboarding, onFinished }: Props) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // The username, age and country are only asked the first time. The server ignores them after that.
+    // The username, age and country are only asked the first time. The server ignores them after
+    // that. Email sign-ups chose both on the sign-up form, so they send none.
     let chosenUsername: string | null = null;
-    if (shouldAskForUsername) {
-      chosenUsername = username.trim();
-    }
-    // Email sign-ups already chose (or skipped) their country on the sign-up form.
     let chosenCountry = "";
     if (onboarding.needs_username) {
+      chosenUsername = username.trim();
       chosenCountry = country;
     }
 
@@ -69,7 +70,7 @@ export function WelcomeForm({ onboarding, onFinished }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {shouldAskForUsername && <UsernameField value={username} onChange={setUsername} />}
+      {onboarding.needs_username && <UsernameField value={username} onChange={setUsername} />}
       {onboarding.needs_username && <CountryField value={country} onChange={setCountry} />}
 
       <div>
