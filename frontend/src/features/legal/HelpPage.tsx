@@ -24,7 +24,7 @@ export function HelpPage() {
   const { limits } = siteConfig.data;
 
   return (
-    <LegalPage label="Help" heading="How Oinkcast works" isDraft={false}>
+    <LegalPage label="Help" heading="How Oinkcast works">
       <p>Make rooms with friends, ask fun questions, and guess what happens next with free pixel coins.</p>
 
       <LegalSection heading="Getting coins">

@@ -5,18 +5,24 @@ import { fakeApi } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
 import { sampleNewPlayer, sampleSiteConfig } from "../../test/sampleData";
 
-const DRAFT_NOTE = "Draft: being reviewed by a lawyer before launch.";
-
 describe("Legal and help pages", () => {
   it.each([
     ["/terms", "Terms of Service"],
     ["/privacy", "Privacy Policy"],
     ["/rules", "Community Rules"],
-  ])("shows %s to visitors as a draft waiting for the lawyer", async (path, heading) => {
+  ])("shows %s to visitors as a final page, not a draft", async (path, heading) => {
     renderApp(path);
 
     expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(DRAFT_NOTE)).toBeInTheDocument();
+    expect(screen.queryByText(/Draft/)).not.toBeInTheDocument();
+  });
+
+  it("says in the Community Rules that usernames and every coin design are checked", async () => {
+    renderApp("/rules");
+
+    expect(
+      await screen.findByText(/Usernames, the text in public rooms and every coin design are also checked/),
+    ).toBeInTheDocument();
   });
 
   it("puts the minimum age from the system settings in the Terms", async () => {
@@ -35,7 +41,6 @@ describe("Legal and help pages", () => {
     renderApp("/help");
 
     expect(await screen.findByText(/Open the daily gift box for 75 more coins/)).toBeInTheDocument();
-    expect(screen.queryByText(DRAFT_NOTE)).not.toBeInTheDocument();
   });
 
   it("works out a reward example on the help page", async () => {

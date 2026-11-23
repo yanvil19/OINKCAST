@@ -4,7 +4,7 @@ import { COINS_DISCLAIMER } from "./coinsDisclaimer";
 import { LegalList, LegalPage, LegalSection } from "./LegalPage";
 
 /**
- * /terms: the Terms of Service draft. PROJECT-PROTECTION.md section 12 lists what it must say:
+ * /terms: the Terms of Service. PROJECT-PROTECTION.md section 12 lists what it must say:
  * coins are free with no value, no buying, selling or trading coins, no real-money deals through
  * the site, owners and mods decide results, the minimum age, bans, and that coins can be changed.
  */
@@ -17,7 +17,7 @@ export function TermsPage() {
   const { minimum_age: minimumAge, support_email: supportEmail } = siteConfig.data;
 
   return (
-    <LegalPage label="Legal" heading="Terms of Service" isDraft>
+    <LegalPage label="Legal" heading="Terms of Service">
       <p>
         Welcome to Oinkcast, a free prediction game for friends and communities. By using Oinkcast you agree
         to these Terms and to the <TextLink to="/rules">Community Rules</TextLink>.

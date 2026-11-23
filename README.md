@@ -24,8 +24,7 @@ Close a window to stop that server.
   - Login and sign-up (email, plus Google and Discord when their keys are set), email
     verification, forgot and reset password, two-factor login with its setup page for
     admins (`/settings/security`), the welcome step (username, age, Terms, welcome coins).
-  - The legal and help pages (`/terms`, `/privacy`, `/rules`, `/help`). The first three
-    are drafts waiting for a lawyer's review.
+  - The legal and help pages (`/terms`, `/privacy`, `/rules`, `/help`).
   - The "Piggy is waking up..." loader while the free backend wakes up.
   - The piggy bank and daily gift box on the player home, and the balance in the top bar.
   - The profile page with the coin history (`/profile`).

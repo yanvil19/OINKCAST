@@ -1,17 +1,11 @@
 import type { ReactNode } from "react";
 
 import { BackLink } from "../../components/BackLink";
-import { Notice } from "../../components/Notice";
-
-// PROJECT-PROTECTION.md section 12: the Terms, Privacy Policy and Community Rules ship as drafts.
-const DRAFT_NOTE = "Draft: being reviewed by a lawyer before launch.";
 
 type Props = {
   /** The small label above the heading, e.g. "Legal". */
   label: string;
   heading: string;
-  /** Shows the "being reviewed by a lawyer" note at the top. */
-  isDraft: boolean;
   children: ReactNode;
 };
 
@@ -19,14 +13,13 @@ type Props = {
  * The frame of the legal and help pages (FRONTEND.md section 21): plain text in the readable
  * body font, no login needed.
  */
-export function LegalPage({ label, heading, isDraft, children }: Props) {
+export function LegalPage({ label, heading, children }: Props) {
   return (
     <article className="mx-auto max-w-prose space-y-8">
       <div className="space-y-4">
         <BackLink to="/">home</BackLink>
         <p className="mono-label text-ink-faint">{label}</p>
         <h1>{heading}</h1>
-        {isDraft && <Notice tone="info">{DRAFT_NOTE}</Notice>}
       </div>
       <div className="space-y-8 text-ink-soft">{children}</div>
     </article>

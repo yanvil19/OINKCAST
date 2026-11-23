@@ -427,7 +427,7 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
 ## 21. Legal and Help Pages 🟢 V1
 
 - `/terms`, `/privacy`, `/rules`, `/help`: plain pages, readable body font, no login needed.
-- Terms, Privacy and Community Rules start as **drafts** with a visible note: *"Draft: being reviewed by a lawyer before launch."* (see PROJECT-PROTECTION.md section 12).
+- Terms, Privacy and Community Rules are the final versions, with no draft note. When one changes, `TERMS_VERSION` goes up in the backend, so players accept them again (see PROJECT-PROTECTION.md section 12).
 - Help explains: how the daily gift works, how rewards are calculated (with a small example), that owners and mods decide results, and that coins have no real-world value.
 - **Footer on every page:** *"Oinkcast coins are free game points. They can't be bought, sold, traded or exchanged for money or prizes, and they have no real-world value."*, links to Terms, Privacy, Rules and Help, and `© 2026 Oinkcast`.
 - Sign-up and the welcome step link to the Terms and Community Rules.

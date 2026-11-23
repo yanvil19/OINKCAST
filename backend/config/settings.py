@@ -62,7 +62,7 @@ FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/
 
 # The version of the Terms of Service and Community Rules. When it goes up,
 # everyone accepts the new Terms on their next visit (BACKEND.md section 5).
-TERMS_VERSION = "2026-11-draft"
+TERMS_VERSION = "2026-11-23"
 
 ROOT_URLCONF = "config.urls"
 ASGI_APPLICATION = "config.asgi.application"

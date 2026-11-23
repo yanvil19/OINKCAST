@@ -159,7 +159,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
 ## 12. Legal and Help Pages
 
 - **Terms of Service** (`/terms`), **Privacy Policy** (`/privacy`), **Community Rules** (`/rules`) and **Help** (`/help`).
-- The first three start as **drafts marked "needs lawyer review"** (see PROJECT-PROTECTION.md section 12).
+- The first three are the final versions. When one changes, `TERMS_VERSION` goes up so players accept them again (see PROJECT-PROTECTION.md section 12).
 - Help explains the daily gift, how rewards are calculated, and that owners and mods decide results.
 - Every page has a footer: *"Oinkcast coins are free game points. They can't be bought, sold, traded or exchanged for money or prizes, and they have no real-world value."* plus links to these pages and `© 2026 Oinkcast`.
 
@@ -197,4 +197,4 @@ See `oinkcast-v2.md`.
 - [ ] Can owners kick or ban members? (not in V1)
 - [ ] Who besides you will be an Oinkcast Admin
 - [ ] Domain and social handles for Oinkcast
-- [ ] Lawyer review of the Terms, Privacy Policy and Community Rules drafts
+- [ ] Lawyer review of the Terms, Privacy Policy and Community Rules (recommended before a public launch)

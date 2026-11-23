@@ -154,7 +154,7 @@ Put these in the **Terms of Service** and **Community Rules**:
 
 ## 12. Legal Documents 🟢 V1
 
-Prepare before public launch (lawyer review recommended). V1 ships **drafts** at `/terms`, `/privacy` and `/rules`, marked "being reviewed by a lawyer". Replace them with the reviewed versions, and bump `TERMS_VERSION` in the backend so everyone accepts the new Terms on their next visit.
+The final versions are live at `/terms`, `/privacy` and `/rules` (`TERMS_VERSION = "2026-11-23"`). Whenever one changes, bump `TERMS_VERSION` in the backend so everyone accepts the new Terms on their next visit. A lawyer's review is still recommended before a public launch.
 
 | Document | Must include |
 |---|---|
@@ -208,7 +208,7 @@ Ask these questions. If any answer is **yes**, stop and rethink (or ask a lawyer
 - [ ] Coins only from the free daily gift, no buying, cashing out or transfers
 - [ ] No casino visuals or pressure tricks
 - [ ] "Coins are free game points with no real-world value" notice on site
-- [ ] Terms of Service, Privacy Policy and Community Rules written (lawyer review)
+- [x] Terms of Service, Privacy Policy and Community Rules written (lawyer review still recommended)
 - [ ] Minimum age decided and asked at sign-up
 - [ ] Rules against real-money betting and prizes in Terms
 - [ ] Marketing uses approved wording

@@ -1,12 +1,12 @@
 import { LegalList, LegalPage, LegalSection } from "./LegalPage";
 
 /**
- * /rules: the Community Rules draft. A short, friendly list of what's allowed in rooms,
- * predictions and coin designs (PROJECT-PROTECTION.md sections 7 and 12).
+ * /rules: the Community Rules. A short, friendly list of what's allowed in rooms, predictions
+ * and coin designs (PROJECT-PROTECTION.md sections 7 and 12).
  */
 export function RulesPage() {
   return (
-    <LegalPage label="Legal" heading="Community Rules" isDraft>
+    <LegalPage label="Legal" heading="Community Rules">
       <p>Oinkcast is for fun with friends. Keep it kind, keep it fair, and keep it free.</p>
 
       <LegalSection heading="Do">
@@ -34,8 +34,12 @@ export function RulesPage() {
 
       <LegalSection heading="What happens if someone breaks them">
         <p>
-          Oinkcast Admins can remove predictions, delete rooms, reset usernames and ban accounts. Public room
-          text and coin designs are also checked automatically.
+          Oinkcast Admins can remove predictions, delete rooms, reject coin designs, reset usernames, and ban
+          or delete accounts.
+        </p>
+        <p>
+          Usernames, the text in public rooms and every coin design are also checked automatically. Text that
+          breaks these rules is refused, and a coin design that might break them waits for an admin.
         </p>
       </LegalSection>
     </LegalPage>

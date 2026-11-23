@@ -55,7 +55,7 @@ A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set 
 | country | text(2) | Optional, chosen by the player at sign-up, in the welcome step or in account settings: an ISO code like `PH` from `apps/accounts/countries.py`, or empty. Only lights up a pixel of that country on the landing page's world map while they're online. Never guessed from the IP address or a Google/Discord account. Emptied when the account is deleted |
 | age_confirmed_at | timestamp, nullable | When they confirmed the minimum age in the welcome step |
 | terms_accepted_at | timestamp, nullable | When they accepted the Terms and Community Rules |
-| terms_version | text | Which Terms version they accepted, e.g. `2026-11-draft` |
+| terms_version | text | Which Terms version they accepted, e.g. `2026-11-23` |
 | username_changed_at | timestamp, nullable | For the 30-day username change limit |
 | deleted_at | timestamp, nullable | Set when the account is deleted (anonymized) |
 | is_staff | bool | **Oinkcast Admin** |
