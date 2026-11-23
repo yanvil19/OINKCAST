@@ -1,0 +1,3 @@
+# Windows command scripts (dev.cmd) always get Windows line endings when checked out:
+# cmd can misread a script that has Unix ones.
+*.cmd text eol=crlf

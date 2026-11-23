@@ -10,7 +10,8 @@ exchanged, and they have no real-world value.
 ## Quick start (Windows)
 
 After the one-time setup in [Backend](#backend) and [Frontend](#frontend), run `dev` from
-the project folder (or double-click `dev.cmd`). It opens two windows: the backend (runs
+the project folder in Command Prompt (`.\dev` in PowerShell), or double-click `dev.cmd`. It
+opens two windows: the backend (runs
 `migrate`, then uvicorn on http://localhost:8000) and the frontend (http://localhost:5173).
 Close a window to stop that server.
 

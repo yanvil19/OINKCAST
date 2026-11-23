@@ -208,7 +208,7 @@ PASSWORD_RESET_TIMEOUT = 3600
 ACCOUNT_ADAPTER = "apps.accounts.adapters.OinkcastAccountAdapter"
 SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.OinkcastSocialAccountAdapter"
 
-# Email + password accounts. The username is picked later, in the welcome step.
+# Players log in with their email, never with their username.
 ACCOUNT_LOGIN_METHODS = {"email"}
 # Email sign-ups pick their username on the sign-up form (checked by the adapter's clean_username),
 # and may share a country for the landing page's world map (SignupCountryForm).
