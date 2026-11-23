@@ -30,6 +30,7 @@ async function openRoomWithMyPick(myPick: MyPick | null) {
 function resolvedEvent(correctAnswerId: number, wasRefunded = false) {
   return {
     type: "prediction_resolved",
+    kind: "question",
     prediction_id: 11,
     correct_answer_id: correctAnswerId,
     was_refunded: wasRefunded,

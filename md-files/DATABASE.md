@@ -15,7 +15,8 @@ PostgreSQL tables (Django models) for Oinkcast. Hosted on **Neon** (see HOSTING.
 User ─┬─ PiggyBank ── CoinLedger
       ├─ RoomMembership ── Room ─┬─ CoinDesign
       │   (role: owner,          ├─ Prediction ─┬─ Answer
-      │    mod, member)          │              └─ Pick
+      │    mod, member)          │              ├─ Pick
+      │                          │              └─ MinigameRound (minigames only)
       │                          └─ RoomSubscription 🔵
       ├─ Report
       ├─ FlaggedContent
@@ -155,12 +156,13 @@ When status isn't `approved`, the app shows the default coin.
 | id | bigint PK | |
 | room | FK Room | |
 | created_by | FK User | Owner or mod |
+| kind | enum | `question` (a mod gives the result) or `minigame` (playing the round gives it, MINIGAMES.md). Default `question` |
 | question | text | Max 200 characters |
 | rules | text | Max 500 characters, may be empty. From AI helper or typed by mod |
 | status | enum | `open`, `resolved`, `cancelled` ("locked" = open and past `locks_at`) |
 | locks_at | timestamp | Server rejects picks after this. "Lock now" sets it to the current time |
 | correct_answer | FK Answer, nullable | |
-| resolved_by | FK User, nullable | |
+| resolved_by | FK User, nullable | Empty when a minigame gave the result |
 | resolved_at | timestamp, nullable | |
 | cancelled_by | FK User, nullable | Empty for automatic refunds |
 | cancelled_at | timestamp, nullable | |
@@ -194,6 +196,22 @@ Index: `(room, status, created_at)`, `(status, locks_at)` for finding forgotten 
 | created_at / updated_at | timestamp | |
 
 Constraint: **unique (prediction, user)**, so one answer per user. Predicting again adds to `amount`.
+
+### MinigameRound
+One per prediction of kind `minigame` (MINIGAMES.md section 2).
+
+| Field | Type | Notes |
+|---|---|---|
+| id | bigint PK | |
+| prediction | OneToOne Prediction | `PROTECT` |
+| game | varchar(30) | The minigame's key, e.g. `pig_race` |
+| entrants | JSON | One per answer, in answer order. The pig race saves each pig's gene code |
+| seed | varchar(64) | Empty until played. Made with `secrets` when the round is played |
+| outcome | JSON, nullable | What happened, for the replay. Empty until played |
+| played_at | timestamp, nullable | |
+| created_at | timestamp | |
+
+Index: `played_at`. Constraint: a played round has a seed and an outcome.
 
 ## 7. Moderation 🟢 V1
 

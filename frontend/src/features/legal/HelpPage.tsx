@@ -81,6 +81,11 @@ export function HelpPage() {
           The room's owner and mods post predictions and pick the correct answers, not Oinkcast. Good result
           rules (like "counts as rain if it rains for 10 minutes or more") help everyone agree.
         </p>
+        <p>
+          Minigames like the pig race decide their own result. The owner or a mod starts the race, and when
+          picks close, the pigs race. The first pig over the finish line is the correct answer, and nobody can
+          change it. The coins work the same as any prediction.
+        </p>
       </LegalSection>
 
       <LegalSection heading="Coins have no real-world value">

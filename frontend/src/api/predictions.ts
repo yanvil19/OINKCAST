@@ -4,11 +4,15 @@
  * `not_enough_coins`.
  */
 import { apiRequest } from "./client";
+import type { MinigameRound } from "./minigames";
 import { pageQuery, type Page } from "./pagination";
 import type { UserSummary } from "./rooms";
 
 /** "open" includes locked predictions (open, but past `locks_at`). */
 export type PredictionStatus = "open" | "resolved" | "cancelled";
+
+/** "question": a mod gives the result. "minigame": playing the minigame gives it (MINIGAMES.md). */
+export type PredictionKind = "question" | "minigame";
 
 /** Why a prediction was cancelled (everyone got their coins back). */
 export type CancelReason = "mod" | "admin" | "overdue" | "room_deleted";
@@ -37,6 +41,7 @@ export type MyPick = {
 export type Prediction = {
   id: number;
   room_id: number;
+  kind: PredictionKind;
   question: string;
   /** How the result is decided. Can be empty. */
   rules: string;
@@ -57,6 +62,8 @@ export type Prediction = {
   /** When an open prediction is refunded automatically if nobody gives the result. */
   overdue_refund_at: string | null;
   my_pick: MyPick | null;
+  /** The minigame round, for predictions of kind "minigame". Null otherwise. */
+  minigame: MinigameRound | null;
   server_time: string;
 };
 

@@ -56,6 +56,7 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 - If **nobody picked the correct answer**, or **only one answer has picks**, everyone gets their coins back.
 - **Cancel and refund:** the owner or a mod can cancel a prediction, and everyone gets their coins back.
 - **Forgotten predictions:** a prediction that still has no result **7 days after it locked** is cancelled and refunded automatically (system setting).
+- **Minigames (pig race):** the owner or a mod can start a **pig race** in the room instead of writing a question. 2 to 6 pigs with their own genes become the answers, players pick a pig with coins like any prediction, and when picks close the server runs the race: the first pig over the finish line is the correct answer. Rewards come from the coin pool as usual. Nobody can change the result. See MINIGAMES.md.
 
 ## 5. Room Coin Designer
 
@@ -190,6 +191,7 @@ See `oinkcast-v2.md`.
 - [x] Default values for each system setting: see DATABASE.md section 10
 - [x] "Today" means a day in **Asia/Manila** time (AI daily limits, metrics)
 - [x] Forgotten predictions: refunded **7 days** after they lock
+- [x] Minigames (added 2026-11-23): **inside rooms**, as predictions whose result comes from the game. The pig race is the first. Coins only move through the normal coin pool. A site-wide minigame is for later.
 
 ## Still Open
 

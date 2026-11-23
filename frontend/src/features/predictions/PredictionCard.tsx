@@ -4,6 +4,8 @@ import type { Prediction } from "../../api/predictions";
 import type { CoinPixels } from "../../components/coinArt";
 import { CoinIcon } from "../../components/CoinIcon";
 import { useMe } from "../../hooks/useMe";
+import { MinigameLineup } from "../minigames/MinigameLineup";
+import { useAskToPlayAfterLock } from "../minigames/useAskToPlayAfterLock";
 import { OngoingDots } from "./OngoingDots";
 import { PickForm } from "./PickForm";
 import { PickTimeBar } from "./PickTimeBar";
@@ -28,13 +30,15 @@ type Props = {
 
 /**
  * One prediction (FRONTEND.md section 9): when it locks, the question and result rules, the
- * live totals of each answer (tap one to pick it), and how it ended.
+ * live totals of each answer (tap one to pick it), and how it ended. A minigame round also
+ * shows its entrants (MINIGAMES.md).
  */
 export function PredictionCard({ prediction, coin, serverNow, canPick, canManage }: Props) {
   const questionId = useId();
   const me = useMe();
   const [chosenAnswerId, setChosenAnswerId] = useState<number | null>(null);
   const isLocked = isPredictionLocked(prediction, serverNow);
+  useAskToPlayAfterLock(prediction, isLocked);
 
   const isPickOpen = canPick && prediction.status === "open" && !isLocked;
   // After the first pick, the answer stays the same: coins can only be added to it.
@@ -72,6 +76,8 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
           </p>
         )}
       </div>
+
+      <MinigameLineup prediction={prediction} />
 
       <PredictionAnswers prediction={prediction} coin={coin} choosing={choosing} />
 

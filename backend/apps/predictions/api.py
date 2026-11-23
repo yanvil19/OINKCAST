@@ -8,6 +8,7 @@ from ninja import Query, Router
 from apps.adminpanel.permissions import is_admin_session
 from apps.common import clock, rate_limits
 from apps.common.pagination import Page, PageParams, paginate
+from apps.minigames import services as minigame_services
 from apps.predictions import services as prediction_services
 from apps.predictions.models import QUESTION_MAX_LENGTH
 from apps.predictions.schemas import (
@@ -54,7 +55,10 @@ def list_room_predictions(
     if not can_view_room(request.user, room, viewer_is_admin=is_admin_session(request)):
         raise RoomNotFoundError()
 
-    # Forgotten predictions are refunded when anyone loads the room (BACKEND.md section 5).
+    # V1 has no background jobs, so loading the room is when due work happens (BACKEND.md
+    # section 5). Minigames whose picks closed are played first, so they get their result
+    # instead of a refund.
+    minigame_services.play_due_rounds(room_id=room.pk)
     prediction_services.refund_overdue_predictions(room_id=room.pk)
 
     predictions = prediction_services.room_predictions(room, state, search)

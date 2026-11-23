@@ -3,7 +3,7 @@
 @md-files/CODING-RULES.md
 
 - Product and V1 scope: `md-files/oinkcast-v1.md`. Other docs: `md-files/BACKEND.md`, `FRONTEND.md`,
-  `DATABASE.md`, `SECURITY.md`, `STYLES.md`, `HOSTING.md`, `PROJECT-PROTECTION.md`.
+  `DATABASE.md`, `SECURITY.md`, `STYLES.md`, `HOSTING.md`, `PROJECT-PROTECTION.md`, `MINIGAMES.md`.
 - Backend: `backend/` (Django 6.1, Django Ninja, django-allauth headless, Channels).
   - Tests: `cd backend && .venv/Scripts/python -m pytest`. Lint: `.venv/Scripts/ruff check .`
   - `manage.py` refuses to start without `SECRET_KEY` unless `DEBUG=true`.

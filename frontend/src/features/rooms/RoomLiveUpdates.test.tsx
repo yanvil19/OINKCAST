@@ -112,6 +112,7 @@ describe("Live room updates", () => {
     socket.receive({
       type: "prediction_resolved",
       prediction_id: 11,
+      kind: "question",
       correct_answer_id: 21,
       was_refunded: false,
       server_time: SERVER_TIME,

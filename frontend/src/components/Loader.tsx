@@ -1,10 +1,6 @@
 import { PiggyFace } from "./PiggyFace";
 import { PixelArt } from "./PixelArt";
-
-// Two pixel "z" letters floating above the sleeping piggy.
-const BIG_Z_PIXELS = ["#####", "...#.", "..#..", ".#...", "#####"];
-const SMALL_Z_PIXELS = ["####", "..#.", ".#..", "####"];
-const Z_COLORS = { "#": "fill-current" };
+import { BIG_Z_PIXELS, SMALL_Z_PIXELS, Z_COLORS } from "./sleepLetters";
 
 const PIGGY_SCALE = 4;
 const Z_SCALE = 2;

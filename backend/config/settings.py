@@ -95,6 +95,7 @@ INSTALLED_APPS = [
     "apps.piggybank",
     "apps.rooms",
     "apps.predictions",
+    "apps.minigames",
     "apps.coins",
     "apps.moderation",
     "apps.ai",

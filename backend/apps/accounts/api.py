@@ -27,6 +27,7 @@ from apps.accounts.schemas import (
 from apps.common import rate_limits
 from apps.common.auth import logged_in_user_auth
 from apps.common.schemas import OkResponse
+from apps.minigames.services import play_due_rounds
 from apps.predictions.services import refund_overdue_predictions
 
 router = Router(tags=["accounts"])
@@ -35,7 +36,9 @@ router = Router(tags=["accounts"])
 @router.get("/me", response=MeResponse, auth=logged_in_user_auth)
 def get_me(request: HttpRequest) -> dict[str, Any]:
     """The current user. Works before the welcome step, so the app knows to show it."""
-    # Forgotten predictions with my picks are refunded when I load /me (BACKEND.md section 5).
+    # Minigames with my picks are played, and forgotten predictions with my picks are
+    # refunded, when I load /me (BACKEND.md section 5).
+    play_due_rounds(user_id=request.user.pk)
     refund_overdue_predictions(user_id=request.user.pk)
     return describe_me(request)
 

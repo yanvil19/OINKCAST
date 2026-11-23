@@ -14,7 +14,16 @@ type Props = {
    * was typed, and only Escape or a button inside closes it.
    */
   shouldCloseOnScrimClick?: boolean;
+  /** "wide" for content that needs room across, like a race track. */
+  width?: ModalWidth;
   children: ReactNode;
+};
+
+type ModalWidth = "normal" | "wide";
+
+const MODAL_WIDTH_CLASSES: Record<ModalWidth, string> = {
+  normal: "max-w-md",
+  wide: "max-w-2xl",
 };
 
 /**
@@ -22,7 +31,7 @@ type Props = {
  * screen. The keyboard stays inside it (Tab goes round), Escape closes it, and the focus goes
  * back where it was when it closes.
  */
-export function Modal({ title, onClose, shouldCloseOnScrimClick = true, children }: Props) {
+export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = "normal", children }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -82,7 +91,7 @@ export function Modal({ title, onClose, shouldCloseOnScrimClick = true, children
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-line bg-page p-6 text-ink shadow-card-hover"
+        className={`max-h-[90dvh] w-full ${MODAL_WIDTH_CLASSES[width]} space-y-4 overflow-y-auto rounded-xl border border-line bg-page p-6 text-ink shadow-card-hover`}
       >
         <h2 id={titleId} className="text-xl">
           {title}

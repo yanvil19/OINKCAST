@@ -12,7 +12,7 @@ Readable code beats short code. If making code shorter makes it harder to unders
 
 1. Read the docs for the part you're working on:
    - `oinkcast-v1.md` (what V1 includes and the decisions made)
-   - `FRONTEND.md`, `BACKEND.md`, `DATABASE.md`, `HOSTING.md`, `SECURITY.md`, `STYLES.md`, `PROJECT-PROTECTION.md`
+   - `FRONTEND.md`, `BACKEND.md`, `DATABASE.md`, `HOSTING.md`, `SECURITY.md`, `STYLES.md`, `PROJECT-PROTECTION.md`, `MINIGAMES.md`
 2. Check the **version label** (🟢 V1, 🔵 V2, ⚪ Later). **Only build what belongs to the current version.** Don't add V2 features while working on V1.
 3. If the docs don't answer something, or two docs disagree, **stop and ask** instead of guessing. Don't invent rules about coins, permissions or money.
 4. Look at existing code first and follow its patterns.

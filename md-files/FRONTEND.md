@@ -43,6 +43,7 @@ frontend/
 │   │   ├── piggybank/
 │   │   ├── rooms/
 │   │   ├── predictions/
+│   │   ├── minigames/      # minigame views (one line per game), start form, replay dialog; pigRace/ draws pigs and plays the race
 │   │   ├── coin-designer/
 │   │   ├── reports/
 │   │   ├── ai-helper/
@@ -280,6 +281,17 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - Past predictions list with results: "Correct answer" (Mint, check icon) and "Your pick" on the answers, then "You called it! N coins went to your piggy bank.", "Not this time.", or why everyone got their coins back.
 - After `prediction_resolved` or `prediction_cancelled`, refetch `/api/me` so the balance updates (events never carry balances).
 
+### Minigames 🟢 V1
+Rules in MINIGAMES.md. A minigame round is a prediction card like any other, with a few differences:
+- **Start (owner or mod):** "Minigames" next to "New prediction" opens a dialog: the minigame (chips, "Pig race" chosen at first, with its description), "How many pigs" (2 to 6, 4 at first), the same "Picks close in" chips as a new prediction, and "Start the race". The round lands in the active list like a new prediction.
+- **On the card:** above the answers, "The pigs": each pig's picture on grass, a dot in its answer color, its name and what changes how it runs (*"Tall, chunky legs, leaning forward, big head"*). After the race, its temper too (*"Starts fast and stops to sniff a lot."*).
+- Mod tools have no "Give the result": the race decides.
+- **After picks close:** *"Picks are closed. The race starts in a moment."* The card loads the active list again after 1.5s, then every 5s, so the server plays the round (V1 has no background jobs).
+- **Live race:** when `prediction_resolved` says `kind: "minigame"`, a wide dialog ("The race") plays the replay for everyone in the room: one Mint lane per pig with a dotted finish line, the pigs' legs moving, pauses acted out with no words (a trip tips the pig onto its snout, a sniff puts its head down, a nap lays it down with its eyes shut under a pixel "zZZ"), places (1st, 2nd...) as they finish, then *"Sir Mochi crossed the finish line first!"*. "Skip to the end", then "Watch again". Closing it shows the usual win or lose moment.
+- **Later:** a played round's card has "Watch the race", which opens the same dialog.
+- With reduced motion the replay starts at the end.
+- Adding a game: MINIGAMES.md section 2, "Adding a minigame".
+
 ## 10. Coin Designer 🟢 V1
 
 - **6×6 square grid** with the default palette and a transparent "eraser" color.
@@ -322,7 +334,7 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 - The socket only receives. Every action goes through the normal API.
 - How it's built:
   - `src/realtime/useRoomSocket.ts` opens the socket (`ws://` or `wss://` on the `VITE_API_URL` host, or this site's host on a laptop, where Vite forwards `/ws`). Retries wait 1s, 2s, 4s... up to 30s, plus a little randomness. The server's 44xx close codes (not logged in, not a member, left or deleted, session ended, too many tabs) stop the retries.
-  - `features/rooms/useRoomLiveUpdates.ts` turns each event into a cache change: `pick_made` and `prediction_locked` change the prediction in place; `member_joined`/`member_left` change the count and reload the member list; new, finished or removed predictions reload the lists (and `/api/me` after a result); `room_updated` reloads the room.
+  - `features/rooms/useRoomLiveUpdates.ts` turns each event into a cache change: `pick_made` and `prediction_locked` change the prediction in place; `member_joined`/`member_left` change the count and reload the member list; new, finished or removed predictions reload the lists (and `/api/me` after a result); `room_updated` reloads the room. A played minigame (`prediction_resolved` with `kind: "minigame"`) opens its replay first, and my result shows after it closes.
   - While reconnecting, the room shows *"Live updates paused. Trying to reconnect..."*.
   - A socket that is still connecting when the page leaves is closed once it opens. Stopping the handshake halfway left the next socket stuck behind Vite's proxy (React runs effects twice in development).
 

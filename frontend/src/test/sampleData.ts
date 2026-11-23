@@ -179,6 +179,7 @@ export function samplePrediction(overrides: Partial<Prediction> = {}): Predictio
   return {
     id: 11,
     room_id: 7,
+    kind: "question",
     question: "Will the movie start on time?",
     rules: "",
     status: "open",
@@ -198,6 +199,7 @@ export function samplePrediction(overrides: Partial<Prediction> = {}): Predictio
     was_refunded: false,
     overdue_refund_at: "2026-11-27T13:00:00Z",
     my_pick: null,
+    minigame: null,
     server_time: SAMPLE_SERVER_TIME,
     ...overrides,
   };

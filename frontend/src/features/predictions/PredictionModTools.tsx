@@ -27,11 +27,13 @@ type OpenDialog = "lock" | "resolve" | "cancel" | null;
 
 /**
  * The owner's and mods' buttons on an open prediction (FRONTEND.md section 9): lock now, give
- * the result, or cancel. Each one asks first, because none of them can be undone.
+ * the result, or cancel. Each one asks first, because none of them can be undone. A minigame
+ * gives its own result, so it has no "Give the result" (MINIGAMES.md section 2).
  */
 export function PredictionModTools({ prediction, isLocked }: Props) {
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
   const closeDialog = () => setOpenDialog(null);
+  const canGiveResult = prediction.kind === "question";
 
   return (
     <div className="space-y-3 border-t border-line pt-4">
@@ -42,9 +44,11 @@ export function PredictionModTools({ prediction, isLocked }: Props) {
             Lock now
           </Button>
         )}
-        <Button variant="secondary" onClick={() => setOpenDialog("resolve")}>
-          Give the result
-        </Button>
+        {canGiveResult && (
+          <Button variant="secondary" onClick={() => setOpenDialog("resolve")}>
+            Give the result
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => setOpenDialog("cancel")}>
           Cancel prediction
         </Button>

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { ApiError, describeApiError } from "../../api/client";
+import type { Prediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { BackLink } from "../../components/BackLink";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
+import { MinigameReplayDialog } from "../minigames/MinigameReplayDialog";
 import { ResultMoment, type MyResult } from "../predictions/ResultMoment";
 import { RoomPredictions } from "../predictions/RoomPredictions";
 import { InviteBox } from "./InviteBox";
@@ -57,7 +59,20 @@ function RoomLoader({ roomId }: { roomId: number }) {
 function RoomView({ room }: { room: RoomDetail }) {
   const [phoneSection, setPhoneSection] = useState<PhoneSection>("predictions");
   const [myResult, setMyResult] = useState<MyResult | null>(null);
-  const socketStatus = useRoomLiveUpdates(room, setMyResult);
+  // Minigame rounds just played, oldest first: each one plays back for everyone in the room.
+  const [playedRoundIds, setPlayedRoundIds] = useState<number[]>([]);
+  const socketStatus = useRoomLiveUpdates(room, setMyResult, (predictionId) =>
+    setPlayedRoundIds((waitingIds) => [...waitingIds, predictionId]),
+  );
+  const watchingPredictionId = playedRoundIds[0] ?? null;
+
+  /** After watching a round, show how my pick did, like any other result. */
+  function finishWatching(finishedPrediction: Prediction | null) {
+    setPlayedRoundIds((waitingIds) => waitingIds.slice(1));
+    if (finishedPrediction !== null) {
+      setMyResult(resultOfMyPick(finishedPrediction));
+    }
+  }
 
   // CSS hides the section that isn't chosen, on phones only: both show side by side on desktop.
   let predictionsClasses = "";
@@ -74,6 +89,14 @@ function RoomView({ room }: { room: RoomDetail }) {
         <BackLink to="/">home</BackLink>
         <RoomHeader room={room} />
       </div>
+
+      {watchingPredictionId !== null && (
+        <MinigameReplayDialog
+          key={watchingPredictionId}
+          predictionId={watchingPredictionId}
+          onClose={finishWatching}
+        />
+      )}
 
       {myResult !== null && (
         // A new key for each result, so a second result starts its own moment.
@@ -112,4 +135,16 @@ function RoomView({ room }: { room: RoomDetail }) {
       </div>
     </div>
   );
+}
+
+/** Win or lose for a finished prediction I picked on. Null if I didn't pick, or got my coins back. */
+function resultOfMyPick(prediction: Prediction): MyResult | null {
+  if (prediction.my_pick === null || prediction.was_refunded || prediction.status !== "resolved") {
+    return null;
+  }
+  return {
+    predictionId: prediction.id,
+    question: prediction.question,
+    isWin: prediction.my_pick.answer_id === prediction.correct_answer_id,
+  };
 }

@@ -4,7 +4,7 @@
  * loads anything else it needs through the normal API.
  */
 import { isRecord } from "../api/client";
-import type { CancelReason } from "../api/predictions";
+import type { CancelReason, PredictionKind } from "../api/predictions";
 import type { UserSummary } from "../api/rooms";
 
 /** One answer's new running totals after a pick. */
@@ -31,7 +31,13 @@ export type RoomEvent =
   | ({ type: "prediction_created" } & PredictionEventBase)
   | ({ type: "pick_made"; answers: AnswerTotalsUpdate[] } & PredictionEventBase)
   | ({ type: "prediction_locked"; locks_at: string } & PredictionEventBase)
-  | ({ type: "prediction_resolved"; correct_answer_id: number; was_refunded: boolean } & PredictionEventBase)
+  | ({
+      type: "prediction_resolved";
+      /** "minigame" when playing a minigame gave the result: then there's a replay to watch. */
+      kind: PredictionKind;
+      correct_answer_id: number;
+      was_refunded: boolean;
+    } & PredictionEventBase)
   | ({ type: "prediction_cancelled"; cancel_reason: CancelReason } & PredictionEventBase)
   | ({ type: "prediction_removed" } & PredictionEventBase)
   | ({ type: "member_joined" } & MemberEvent)

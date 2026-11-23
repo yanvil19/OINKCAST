@@ -6,6 +6,7 @@ from django.http import HttpRequest
 from ninja import Query, Router
 
 from apps.common.pagination import Page, PageParams, paginate
+from apps.minigames.services import play_due_rounds
 from apps.piggybank import services as piggybank_services
 from apps.piggybank.schemas import (
     CollectGiftResponse,
@@ -23,7 +24,9 @@ router = Router(tags=["piggybank"])
 @router.get("/piggybank", response=PiggyBankResponse)
 def get_piggy_bank(request: HttpRequest) -> dict[str, Any]:
     """My balance and when the next gift is ready."""
-    # Forgotten predictions with my picks are refunded when I look (BACKEND.md section 5).
+    # Minigames with my picks are played, and forgotten predictions with my picks are
+    # refunded, when I look (BACKEND.md section 5).
+    play_due_rounds(user_id=request.user.pk)
     refund_overdue_predictions(user_id=request.user.pk)
     piggy_bank = piggybank_services.get_piggy_bank(request.user)
     return build_piggy_bank_response(piggy_bank, daily_gift_coins=get_system_settings().daily_gift_coins)

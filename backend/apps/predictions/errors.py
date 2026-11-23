@@ -29,6 +29,12 @@ class PredictionAlreadyFinishedError(OinkcastError):
     message = "This prediction already has a result or was cancelled."
 
 
+class ResultFromMinigameError(OinkcastError):
+    status_code = 409
+    code = "result_from_minigame"
+    message = "The minigame decides this result, so it can't be given by hand."
+
+
 class InvalidAnswerError(OinkcastError):
     code = "invalid_answer"
     message = "That answer isn't part of this prediction."

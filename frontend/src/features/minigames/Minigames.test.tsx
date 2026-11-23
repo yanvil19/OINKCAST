@@ -1,0 +1,264 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { MinigameInfo, MinigameReplay } from "../../api/minigames";
+import type { Prediction } from "../../api/predictions";
+import { fakeApi, type FakeAnswers, type SentRequest } from "../../test/fakeApi";
+import { latestSocket } from "../../test/fakeWebSocket";
+import { renderApp } from "../../test/renderApp";
+import { sampleMe, samplePage, samplePrediction, sampleRoomDetail } from "../../test/sampleData";
+
+const SERVER_TIME = "2026-11-20T12:00:00Z";
+const PIG_RACE_QUESTION = "Which pig crosses the finish line first?";
+
+const PIG_RACE_INFO: MinigameInfo = {
+  key: "pig_race",
+  name: "Pig race",
+  description: "Pigs with their own genes race to the finish line.",
+  min_entrants: 2,
+  max_entrants: 6,
+  default_entrants: 4,
+};
+
+const ORDINARY_PIG: Record<string, string> = {
+  body_length: "normal",
+  belly: "round",
+  leg_length: "normal",
+  leg_thickness: "normal",
+  leg_slope: "straight",
+  head_size: "normal",
+  snout: "normal",
+  ears: "floppy",
+  eyes: "dots",
+  tail: "curl",
+  coat: "bubblegum",
+  pattern: "none",
+  pattern_color: "grape",
+};
+
+/** Two pigs: Sir Truffles (answer 41) and Lady Pudding (answer 42). */
+function samplePigRace(overrides: Partial<Prediction> = {}): Prediction {
+  return samplePrediction({
+    id: 31,
+    kind: "minigame",
+    question: PIG_RACE_QUESTION,
+    rules: "The race decides the result.",
+    answers: [
+      { id: 41, text: "Sir Truffles", order: 0, total_coins: 30, picker_count: 1 },
+      { id: 42, text: "Lady Pudding", order: 1, total_coins: 20, picker_count: 1 },
+    ],
+    total_coin_pool: 50,
+    minigame: {
+      id: 51,
+      game: "pig_race",
+      entrants: [
+        { answer_id: 41, traits: { ...ORDINARY_PIG, leg_length: "tall" } },
+        { answer_id: 42, traits: ORDINARY_PIG },
+      ],
+      is_played: false,
+      played_at: null,
+    },
+    ...overrides,
+  });
+}
+
+/** The same race after it was run: Lady Pudding crossed the line first, and I picked her. */
+function samplePlayedPigRace(): Prediction {
+  const openRace = samplePigRace();
+  return samplePigRace({
+    status: "resolved",
+    is_locked: true,
+    correct_answer_id: 42,
+    resolved_at: "2026-11-20T13:00:05Z",
+    my_pick: { answer_id: 42, amount: 20, reward: 50 },
+    minigame: {
+      id: 51,
+      game: "pig_race",
+      entrants: (openRace.minigame?.entrants ?? []).map((entrant) => ({
+        ...entrant,
+        traits: { ...entrant.traits, energy: "quick_start", focus: "curious" },
+      })),
+      is_played: true,
+      played_at: "2026-11-20T13:00:05Z",
+    },
+  });
+}
+
+function sampleReplay(): MinigameReplay {
+  return {
+    round_id: 51,
+    game: "pig_race",
+    outcome: {
+      track_length: 1_000,
+      steps_per_second: 10,
+      finish_order: [1, 0],
+      frames: [
+        [0, 0],
+        [400, 500],
+        [700, 1_000],
+        [1_000, 1_000],
+      ],
+      pauses: [{ pig_index: 0, kind: "sniff", start_step: 1, end_step: 2 }],
+    },
+    prediction: samplePlayedPigRace(),
+  };
+}
+
+type Setup = {
+  activePredictions?: () => Prediction[];
+  pastPredictions?: () => Prediction[];
+  extraAnswers?: FakeAnswers;
+};
+
+/** Room 7, where I'm a mod. */
+function roomAnswers({
+  activePredictions = () => [],
+  pastPredictions = () => [],
+  extraAnswers = {},
+}: Setup = {}): FakeAnswers {
+  return {
+    "GET /api/me": { status: 200, body: sampleMe() },
+    "GET /api/rooms/7": { status: 200, body: sampleRoomDetail({ my_role: "mod" }) },
+    "GET /api/rooms/7/members": { status: 200, body: samplePage([]) },
+    "GET /api/rooms/7/predictions": (request) => {
+      if (request.query.get("state") === "past") {
+        return { status: 200, body: samplePage(pastPredictions()) };
+      }
+      return { status: 200, body: samplePage(activePredictions()) };
+    },
+    "GET /api/minigames": { status: 200, body: [PIG_RACE_INFO] },
+    "GET /api/predictions/31/replay": { status: 200, body: sampleReplay() },
+    ...extraAnswers,
+  };
+}
+
+function preferReducedMotion() {
+  const deviceMatchMedia = window.matchMedia;
+  window.matchMedia = (query: string) => ({
+    ...deviceMatchMedia(query),
+    matches: query === "(prefers-reduced-motion: reduce)",
+  });
+}
+
+function countActiveListLoads(sentRequests: SentRequest[]): number {
+  return sentRequests.filter(
+    (request) => request.path === "/api/rooms/7/predictions" && request.query.get("state") === "active",
+  ).length;
+}
+
+describe("Starting a minigame", () => {
+  it("starts a pig race with the number of pigs and timer the mod chose", async () => {
+    let isStarted = false;
+    const sentRequests = fakeApi(
+      roomAnswers({
+        activePredictions: () => (isStarted ? [samplePigRace()] : []),
+        extraAnswers: {
+          "POST /api/rooms/7/minigames": () => {
+            isStarted = true;
+            return { status: 200, body: samplePigRace() };
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "Minigames" }));
+    const dialog = await screen.findByRole("dialog", { name: "Minigames" });
+    expect(within(dialog).getByRole("radio", { name: "Pig race" })).toBeChecked();
+    await user.click(within(dialog).getByRole("radio", { name: "3" }));
+    await user.click(within(dialog).getByRole("radio", { name: "10 minutes" }));
+    await user.click(within(dialog).getByRole("button", { name: "Start the race" }));
+
+    expect(await screen.findByRole("article", { name: PIG_RACE_QUESTION })).toBeInTheDocument();
+    const start = sentRequests.find((request) => request.path === "/api/rooms/7/minigames");
+    expect(start?.body).toEqual({ game: "pig_race", entrant_count: 3, timer_seconds: 600 });
+  });
+
+  it("is only for the room's owner and mods", async () => {
+    fakeApi({
+      ...roomAnswers(),
+      "GET /api/rooms/7": { status: 200, body: sampleRoomDetail({ my_role: "member" }) },
+    });
+    renderApp("/rooms/7");
+
+    await screen.findByRole("heading", { name: "Predictions" });
+    expect(screen.queryByRole("button", { name: "Minigames" })).not.toBeInTheDocument();
+  });
+});
+
+describe("A pig race on its card", () => {
+  it("shows each pig and what's special about its body", async () => {
+    fakeApi(roomAnswers({ activePredictions: () => [samplePigRace()] }));
+    renderApp("/rooms/7");
+
+    const card = await screen.findByRole("article", { name: PIG_RACE_QUESTION });
+    const pigs = within(card).getByRole("list", { name: "The pigs" });
+    expect(within(pigs).getByText("Sir Truffles")).toBeInTheDocument();
+    expect(within(pigs).getByText("Tall legs")).toBeInTheDocument();
+    expect(within(pigs).getByText("An ordinary pig")).toBeInTheDocument();
+  });
+
+  it("has no 'Give the result' for mods, because the race decides", async () => {
+    fakeApi(roomAnswers({ activePredictions: () => [samplePigRace()] }));
+    renderApp("/rooms/7");
+
+    const card = await screen.findByRole("article", { name: PIG_RACE_QUESTION });
+    expect(within(card).getByRole("button", { name: "Lock now" })).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Give the result" })).not.toBeInTheDocument();
+  });
+
+  it("asks the server to run the race soon after picks close", async () => {
+    const lockedRace = samplePigRace({ is_locked: true, locks_at: "2026-11-20T11:59:00Z" });
+    const sentRequests = fakeApi(roomAnswers({ activePredictions: () => [lockedRace] }));
+    renderApp("/rooms/7");
+
+    const card = await screen.findByRole("article", { name: PIG_RACE_QUESTION });
+    expect(within(card).getByText("Picks are closed. The race starts in a moment.")).toBeInTheDocument();
+    expect(countActiveListLoads(sentRequests)).toBe(1);
+    await waitFor(() => expect(countActiveListLoads(sentRequests)).toBe(2), { timeout: 3_000 });
+  });
+
+  it("plays the race back from 'Watch the race' once it's over", async () => {
+    preferReducedMotion();
+    fakeApi(roomAnswers({ pastPredictions: () => [samplePlayedPigRace()] }));
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "Past" }));
+    const card = await screen.findByRole("article", { name: PIG_RACE_QUESTION });
+    expect(within(card).getAllByText("Starts fast and stops to sniff now and then.")).toHaveLength(2);
+    await user.click(within(card).getByRole("button", { name: "Watch the race" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "The race" });
+    expect(
+      await within(dialog).findByText("Lady Pudding crossed the finish line first!"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("1st")).toBeInTheDocument();
+    expect(within(dialog).getByText("2nd")).toBeInTheDocument();
+  });
+});
+
+describe("Watching a race live", () => {
+  it("plays the race for everyone in the room, then shows how my pick did", async () => {
+    fakeApi(roomAnswers({ activePredictions: () => [samplePigRace()] }));
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: PIG_RACE_QUESTION });
+    const socket = latestSocket();
+    socket.open();
+
+    socket.receive({
+      type: "prediction_resolved",
+      prediction_id: 31,
+      kind: "minigame",
+      correct_answer_id: 42,
+      was_refunded: false,
+      server_time: SERVER_TIME,
+    });
+
+    const dialog = await screen.findByRole("dialog", { name: "The race" });
+    expect(screen.queryByText("You called it!")).not.toBeInTheDocument();
+    await user.click(await within(dialog).findByRole("button", { name: "Skip to the end" }));
+    expect(within(dialog).getByText("Lady Pudding crossed the finish line first!")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(await screen.findByText("You called it!")).toBeInTheDocument();
+  });
+});

@@ -43,6 +43,7 @@ backend/
 │   ├── piggybank/          # 🟢 V1 balances, daily gift, coin ledger
 │   ├── rooms/              # 🟢 V1 rooms, members, mods, invite codes
 │   ├── predictions/        # 🟢 V1 predictions, answers, picks, rewards
+│   ├── minigames/          # 🟢 V1 minigame rounds and their games (pig_race/), see MINIGAMES.md
 │   ├── coins/              # 🟢 V1 coin designs, templates
 │   ├── moderation/         # 🟢 V1 reports, flagged content
 │   ├── ai/                 # 🟢 V1 AI checker, moderation, helper
@@ -154,12 +155,23 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 ### Predictions 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/rooms/{id}/predictions?state=active\|past&search=` | Active or past predictions (paginated), with my pick and server time. `search` (up to 200 characters) keeps the questions that contain it, in any letter case |
+| GET | `/rooms/{id}/predictions?state=active\|past&search=` | Active or past predictions (paginated), with my pick and server time. `search` (up to 200 characters) keeps the questions that contain it, in any letter case. Plays the room's due minigame rounds first |
 | POST | `/rooms/{id}/predictions` | Create (owner or mod) |
 | POST | `/predictions/{id}/picks` | Make a pick, or add coins to my pick |
 | POST | `/predictions/{id}/lock` | Lock now, before the timer ends (owner or mod) |
 | POST | `/predictions/{id}/resolve` | Pick correct answer (owner or mod), locks first if still open |
 | POST | `/predictions/{id}/cancel` | Cancel and refund (owner or mod) |
+
+Each prediction has `kind` (`question` or `minigame`) and `minigame` (the round: entrants with their traits, `is_played`), empty for questions.
+
+### Minigames 🟢 V1
+See MINIGAMES.md.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/minigames` | Every minigame a mod can start: key, name, description, entrant limits |
+| POST | `/rooms/{id}/minigames` | Start a round (owner or mod): `game`, `entrant_count`, `timer_seconds`. Returns the new prediction. Shares the `create_prediction` rate limit |
+| GET | `/predictions/{id}/replay` | A played round's outcome (for the pig race: every pig's distance at each step) and the finished prediction for me. Anyone who can see the room. `minigame_not_played` before the round is played |
 
 ### Coins 🟢 V1
 | Method | Path | What it does |
@@ -287,7 +299,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 - If an admin lowers the free member limit, nobody is removed. Rooms over the new limit just can't take new members.
 
 ### Predictions 🟢 V1
-- Only owner or mods create, lock, resolve and cancel.
+- Only owner or mods create, lock, resolve and cancel. A minigame round can't be resolved by hand (`result_from_minigame`): playing it gives the result.
 - Everyone, including owner and mods, can pick.
 - 2 to 10 answers. Timer between the min and max in system settings (default 30 seconds to 7 days).
 - Picks rejected if `now >= locks_at` (server time).
@@ -304,6 +316,19 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
   - with `python manage.py refund_overdue_predictions` (manual, or an outside cron)
   - 🔵 V2: daily Celery beat job
 - **Admin remove:** cancels and refunds the prediction if it's still open, then hides it (`removed_at`) and sends `prediction_removed`. Rewards already given out stay.
+
+### Minigames 🟢 V1
+Full rules in MINIGAMES.md section 2.
+- A minigame round is a prediction of kind `minigame` with a `MinigameRound` next to it. Its entrants are the answers, and picks, coin pool, rewards and refunds are the normal prediction ones. Minigames never make coins.
+- Owner or mods start a round (game, number of entrants, timer within the prediction timer limits). The lineup is made before any row lock.
+- **Playing:** a round whose picks closed is played the next time someone looks. V1 has no background jobs, so this runs:
+  - when anyone loads that room's predictions
+  - when someone with a pick in it loads `/me` or `/piggybank`
+  - with `python manage.py play_due_minigames` (manual, or an outside cron)
+  - 🔵 V2: a Celery job right at lock time
+- Due rounds are played **before** forgotten predictions are refunded.
+- Playing locks the prediction, then the room (section 3 order), checks the round isn't played yet, makes the seed with `secrets`, plays, saves seed and outcome, and resolves with `resolved_by` empty, all in one transaction. A round is played once.
+- A cancelled or removed round is never played.
 
 ### Daily Gift 🟢 V1
 - Amount from system settings (default **50 coins**), available when `now >= last_gift_at + 24 hours`.
@@ -344,6 +369,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 - On connect: check the user is logged in, finished the welcome step, and is a member, then add them to group `room_<room_id>`.
 - After a pick, lock, resolve or cancel, the service sends an event to the group **after the database transaction commits** (`transaction.on_commit`).
 - Events: `prediction_created`, `pick_made` (new totals), `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `prediction_removed`, `member_joined`, `member_left`, `room_updated`, `room_deleted`.
+- `prediction_resolved` says the prediction's `kind`: for `minigame` the app plays the replay before showing my result.
 - Every event includes `server_time`, so the browser can correct its clock.
 - **Locking needs no event at the timer's end.** The browser shows "Locked" when its corrected clock passes `locks_at`, and the server rejects late picks anyway. `prediction_locked` is only sent for "lock now".
 - Events never include emails, balances or other private data.

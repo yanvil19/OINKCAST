@@ -17,11 +17,13 @@ import { MY_ROOMS_QUERY_KEY, membersQueryKey, roomQueryKey, ROOMS_QUERY_KEY } fr
 /**
  * Keep an open room page up to date (FRONTEND.md section 13): new totals, locks, results and
  * members change on screen as they happen. Small changes are written straight into the saved
- * data; bigger ones load that part again.
+ * data; bigger ones load that part again. A played minigame calls `onMinigamePlayed` instead
+ * of `onMyResult`, so everyone watches it before seeing how their pick did.
  */
 export function useRoomLiveUpdates(
   room: RoomDetail,
   onMyResult: (result: MyResult) => void,
+  onMinigamePlayed: (predictionId: number) => void,
 ): RoomSocketStatus {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -44,6 +46,11 @@ export function useRoomLiveUpdates(
         }));
         return;
       case "prediction_resolved": {
+        if (event.kind === "minigame") {
+          onMinigamePlayed(event.prediction_id);
+          await refetchAfterPredictionFinished(queryClient, room.id);
+          return;
+        }
         // Read my pick before the lists load again: the event itself says nothing about me.
         const myResult = findMyResult(queryClient, room.id, event);
         if (myResult !== null) {

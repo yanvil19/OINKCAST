@@ -181,3 +181,13 @@ export function CloseIcon() {
     </svg>
   );
 }
+
+/** A flag on a pole: a minigame (the pig race's finish line). */
+export function FlagIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M4 22V4" />
+      <path d="M4 4h13l-3 4 3 4H4" />
+    </svg>
+  );
+}

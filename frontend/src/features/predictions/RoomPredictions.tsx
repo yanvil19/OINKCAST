@@ -4,12 +4,13 @@ import { describeApiError } from "../../api/client";
 import { QUESTION_MAX_LENGTH, type PredictionListState } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
-import { PlusIcon, SearchIcon } from "../../components/Icons";
+import { FlagIcon, PlusIcon, SearchIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { TextInput } from "../../components/TextInput";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useServerNow } from "../../hooks/useServerNow";
+import { StartMinigameForm } from "../minigames/StartMinigameForm";
 import { CreatePredictionForm } from "./CreatePredictionForm";
 import { PredictionCard } from "./PredictionCard";
 import { PredictionDeck } from "./PredictionDeck";
@@ -27,27 +28,30 @@ type Props = {
   room: RoomDetail;
 };
 
+/** The dialog that's open for a new prediction or minigame round, if any. */
+type OpenForm = "prediction" | "minigame" | null;
+
 /**
  * The room's predictions (FRONTEND.md section 9): the active ones, or the past ones with their
  * results. A search box finds predictions by their question, in the list that's showing.
  */
 export function RoomPredictions({ room }: Props) {
   const [listState, setListState] = useState<PredictionListState>("active");
-  const [isCreating, setIsCreating] = useState(false);
+  const [openForm, setOpenForm] = useState<OpenForm>(null);
   const [typedSearch, setTypedSearch] = useState("");
   const search = useDebouncedValue(typedSearch.trim(), SEARCH_DELAY_MS);
   // Counts posted predictions, so the deck starts over at the newest one after each.
   const [postedCount, setPostedCount] = useState(0);
   const canManage = room.my_role === "owner" || room.my_role === "mod";
 
-  function startCreating() {
-    setIsCreating(true);
-    // A new prediction lands in the active list, so show that one.
+  function openNewForm(form: "prediction" | "minigame") {
+    setOpenForm(form);
+    // A new prediction (or minigame round) lands in the active list, so show that one.
     setListState("active");
   }
 
   function finishCreating() {
-    setIsCreating(false);
+    setOpenForm(null);
     setPostedCount((count) => count + 1);
   }
 
@@ -59,9 +63,15 @@ export function RoomPredictions({ room }: Props) {
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {canManage && (
-            <Button onClick={startCreating}>
+            <Button onClick={() => openNewForm("prediction")}>
               <PlusIcon />
               New prediction
+            </Button>
+          )}
+          {canManage && (
+            <Button variant="secondary" onClick={() => openNewForm("minigame")}>
+              <FlagIcon />
+              Minigames
             </Button>
           )}
           <SegmentedControl
@@ -72,9 +82,12 @@ export function RoomPredictions({ room }: Props) {
           />
         </div>
       </div>
-      {/* A dialog over the room, so it can sit anywhere in the page. */}
-      {isCreating && (
-        <CreatePredictionForm room={room} onPosted={finishCreating} onClose={() => setIsCreating(false)} />
+      {/* Dialogs over the room, so they can sit anywhere in the page. */}
+      {openForm === "prediction" && (
+        <CreatePredictionForm room={room} onPosted={finishCreating} onClose={() => setOpenForm(null)} />
+      )}
+      {openForm === "minigame" && (
+        <StartMinigameForm room={room} onStarted={finishCreating} onClose={() => setOpenForm(null)} />
       )}
       <TextInput
         label="Search predictions"

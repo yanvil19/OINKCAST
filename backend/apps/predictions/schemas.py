@@ -6,6 +6,7 @@ from typing import Any
 from ninja import Field, Schema
 
 from apps.common.schemas import UserSummary, user_summary
+from apps.minigames.round_schemas import MinigameRoundView, build_minigame_round_view
 from apps.predictions.models import (
     MAX_ANSWERS,
     MIN_ANSWERS,
@@ -56,6 +57,8 @@ class MyPickView(Schema):
 class PredictionView(Schema):
     id: int
     room_id: int
+    # "question" (a mod gives the result) or "minigame" (playing it gives the result).
+    kind: str
     question: str
     rules: str
     status: str
@@ -76,6 +79,8 @@ class PredictionView(Schema):
     # When an open prediction is refunded automatically if nobody resolves it.
     overdue_refund_at: datetime | None
     my_pick: MyPickView | None
+    # The minigame round, for predictions of kind "minigame". Empty otherwise.
+    minigame: MinigameRoundView | None
     server_time: datetime
 
 
@@ -107,6 +112,10 @@ def build_prediction_view(
     if is_open:
         overdue_refund_at = prediction.locks_at + timedelta(days=overdue_refund_days)
 
+    minigame_view = None
+    if prediction.kind == Prediction.Kind.MINIGAME:
+        minigame_view = build_minigame_round_view(prediction.minigame_round, answers)
+
     my_pick_view = None
     if my_pick is not None:
         my_pick_view = {
@@ -118,6 +127,7 @@ def build_prediction_view(
     return {
         "id": prediction.pk,
         "room_id": prediction.room_id,
+        "kind": prediction.kind,
         "question": prediction.question,
         "rules": prediction.rules,
         "status": prediction.status,
@@ -143,5 +153,6 @@ def build_prediction_view(
         "was_refunded": was_refunded,
         "overdue_refund_at": overdue_refund_at,
         "my_pick": my_pick_view,
+        "minigame": minigame_view,
         "server_time": current_time,
     }

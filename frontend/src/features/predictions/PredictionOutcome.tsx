@@ -1,6 +1,7 @@
 import type { CancelReason, Prediction } from "../../api/predictions";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
+import { findMinigameView } from "../minigames/minigameViews";
 
 // Why a prediction was cancelled (FRONTEND.md section 9, "Forgotten predictions").
 const CANCEL_REASON_MESSAGES: Record<CancelReason, string> = {
@@ -26,7 +27,13 @@ type PredictionProps = {
  */
 export function PredictionOutcome({ prediction, isLocked }: Props) {
   if (prediction.status === "open") {
-    if (!isLocked || prediction.overdue_refund_at === null) {
+    if (!isLocked) {
+      return null;
+    }
+    if (prediction.minigame !== null) {
+      return <MinigamePlayingMessage game={prediction.minigame.game} />;
+    }
+    if (prediction.overdue_refund_at === null) {
       return null;
     }
     return (
@@ -46,6 +53,17 @@ export function PredictionOutcome({ prediction, isLocked }: Props) {
       <MyPickResult prediction={prediction} />
     </div>
   );
+}
+
+type PlayingMessageProps = {
+  game: string;
+};
+
+/** Picks are closed and the server plays the minigame in a moment (useAskToPlayAfterLock). */
+function MinigamePlayingMessage({ game }: PlayingMessageProps) {
+  const view = findMinigameView(game);
+  const message = view?.playingMessage ?? "Picks are closed. The minigame starts in a moment.";
+  return <p className="text-sm text-ink-soft">{message}</p>;
 }
 
 function describeRefund(prediction: Prediction): string {

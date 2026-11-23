@@ -34,6 +34,7 @@ from apps.predictions.errors import (
     PredictionLockedError,
     PredictionNotFoundError,
     PredictionNotOpenError,
+    ResultFromMinigameError,
 )
 from apps.predictions.models import (
     ANSWER_MAX_LENGTH,
@@ -90,9 +91,9 @@ def get_visible_prediction(prediction_id: int) -> Prediction:
 
 
 def get_prediction_with_answers(prediction_id: int) -> Prediction:
-    """A fresh copy with answers and creator, for building a response."""
+    """A fresh copy with answers, creator and minigame round, for building a response."""
     return (
-        Prediction.objects.select_related("created_by")
+        Prediction.objects.select_related("created_by", "minigame_round")
         .prefetch_related(Prefetch("answers", queryset=Answer.objects.order_by("order")))
         .get(pk=prediction_id)
     )
@@ -141,7 +142,7 @@ def room_predictions(room: Room, state: str, search: str = "") -> QuerySet[Predi
         predictions = predictions.filter(question__icontains=search_text)
 
     return (
-        predictions.select_related("created_by")
+        predictions.select_related("created_by", "minigame_round")
         .prefetch_related(Prefetch("answers", queryset=Answer.objects.order_by("order")))
         .order_by("-created_at", "-id")
     )
@@ -268,27 +269,10 @@ def create_prediction(
         moderation = moderation_services.check_public_text(author=user, texts=texts_to_check)
 
     with transaction.atomic():
-        # A new prediction has no row to lock yet, so the room is the first lock.
-        # If the room is deleted at this exact moment, the prediction is left
-        # open in a deleted room with no picks; refund_overdue_predictions()
-        # tidies those up.
-        room = Room.objects.select_for_update().filter(pk=room_id, deleted_at__isnull=True).first()
-        if room is None:
-            raise RoomNotFoundError()
-        require_room_role(user, room, Role.MOD)
-
-        prediction = Prediction.objects.create(
-            room=room,
-            created_by=user,
-            question=draft.question,
-            rules=draft.rules,
-            locks_at=clock.now() + timedelta(seconds=draft.timer_seconds),
+        room = lock_room_for_new_prediction(user=user, room_id=room_id)
+        prediction = add_prediction_to_locked_room(
+            room=room, user=user, draft=draft, kind=Prediction.Kind.QUESTION
         )
-        new_answers = [
-            Answer(prediction=prediction, text=answer_text, order=answer_order)
-            for answer_order, answer_text in enumerate(draft.answers)
-        ]
-        Answer.objects.bulk_create(new_answers)
 
         if moderation is not None and moderation.needs_review:
             moderation_services.add_flagged_content(
@@ -298,9 +282,44 @@ def create_prediction(
                 room=room,
                 prediction_id=prediction.pk,
             )
-        broadcast.send_room_event_after_commit(
-            room.pk, "prediction_created", {"prediction_id": prediction.pk}
-        )
+    return prediction
+
+
+def lock_room_for_new_prediction(*, user: User, room_id: int) -> Room:
+    """
+    First lock when making a prediction: it has no row to lock yet, so the room comes
+    first. Must run inside a transaction. Checks the user is still an owner or mod.
+
+    If the room is deleted at this exact moment, the prediction is left open in a
+    deleted room with no picks; refund_overdue_predictions() tidies those up.
+    """
+    room = Room.objects.select_for_update().filter(pk=room_id, deleted_at__isnull=True).first()
+    if room is None:
+        raise RoomNotFoundError()
+    require_room_role(user, room, Role.MOD)
+    return room
+
+
+def add_prediction_to_locked_room(*, room: Room, user: User, draft: PredictionDraft, kind: str) -> Prediction:
+    """
+    Save a checked prediction and its answers, and tell the room once it's saved. The
+    caller holds the room lock (lock_room_for_new_prediction) inside a transaction.
+    """
+    prediction = Prediction.objects.create(
+        room=room,
+        created_by=user,
+        kind=kind,
+        question=draft.question,
+        rules=draft.rules,
+        locks_at=clock.now() + timedelta(seconds=draft.timer_seconds),
+    )
+    new_answers = [
+        Answer(prediction=prediction, text=answer_text, order=answer_order)
+        for answer_order, answer_text in enumerate(draft.answers)
+    ]
+    Answer.objects.bulk_create(new_answers)
+
+    broadcast.send_room_event_after_commit(room.pk, "prediction_created", {"prediction_id": prediction.pk})
     return prediction
 
 
@@ -443,58 +462,81 @@ def resolve_prediction(*, user: User, prediction_id: int, correct_answer_id: int
         # Resolve and cancel only work once (SECURITY.md section 5, "One-time actions").
         if prediction.status != Prediction.Status.OPEN:
             raise PredictionAlreadyFinishedError()
+        # A minigame's result comes from playing it (MINIGAMES.md section 2).
+        if prediction.kind == Prediction.Kind.MINIGAME:
+            raise ResultFromMinigameError()
 
         correct_answer = Answer.objects.filter(pk=correct_answer_id, prediction=prediction).first()
         if correct_answer is None:
             raise InvalidAnswerError()
 
-        current_time = clock.now()
-        # Resolving before the timer ends locks the prediction first (BACKEND.md section 5).
-        if current_time < prediction.locks_at:
-            prediction.locks_at = current_time
-
-        picks = list(prediction.picks.all())
-        pick_amounts = [
-            PickAmount(
-                pick_id=pick.pk,
-                answer_id=pick.answer_id,
-                amount=pick.amount,
-                created_at=pick.created_at,
-            )
-            for pick in picks
-        ]
-        outcome = calculate_resolve_outcome(pick_amounts, correct_answer.pk)
-        ledger_reason = CoinLedger.Reason.REFUND if outcome.is_refund else CoinLedger.Reason.REWARD
-
-        coin_returns = []
-        for pick in picks:
-            pick.reward = outcome.coins_by_pick_id[pick.pk]
-            coin_returns.append(
-                CoinReturn(
-                    user_id=pick.user_id,
-                    amount=pick.reward,
-                    reason=ledger_reason,
-                    prediction_id=prediction.pk,
-                )
-            )
-        Pick.objects.bulk_update(picks, ["reward"])
-        piggybank_services.give_back_coins(coin_returns)
-
-        prediction.status = Prediction.Status.RESOLVED
-        prediction.correct_answer = correct_answer
-        prediction.resolved_by = user
-        prediction.resolved_at = current_time
-        prediction.save(update_fields=["status", "correct_answer", "resolved_by", "resolved_at", "locks_at"])
-        broadcast.send_room_event_after_commit(
-            room.pk,
-            "prediction_resolved",
-            {
-                "prediction_id": prediction.pk,
-                "correct_answer_id": correct_answer.pk,
-                "was_refunded": outcome.is_refund,
-            },
+        resolve_locked_prediction(
+            prediction=prediction, room=room, correct_answer=correct_answer, resolved_by=user
         )
     return prediction
+
+
+def resolve_locked_prediction(
+    *,
+    prediction: Prediction,
+    room: Room,
+    correct_answer: Answer,
+    resolved_by: User | None,
+) -> None:
+    """
+    Give out rewards for `correct_answer` and mark the prediction resolved.
+
+    The caller holds the prediction and room locks inside a transaction, and checked
+    the prediction is open. `resolved_by` is empty when a minigame gave the result.
+    """
+    current_time = clock.now()
+    # Resolving before the timer ends locks the prediction first (BACKEND.md section 5).
+    if current_time < prediction.locks_at:
+        prediction.locks_at = current_time
+
+    picks = list(prediction.picks.all())
+    pick_amounts = [
+        PickAmount(
+            pick_id=pick.pk,
+            answer_id=pick.answer_id,
+            amount=pick.amount,
+            created_at=pick.created_at,
+        )
+        for pick in picks
+    ]
+    outcome = calculate_resolve_outcome(pick_amounts, correct_answer.pk)
+    ledger_reason = CoinLedger.Reason.REFUND if outcome.is_refund else CoinLedger.Reason.REWARD
+
+    coin_returns = []
+    for pick in picks:
+        pick.reward = outcome.coins_by_pick_id[pick.pk]
+        coin_returns.append(
+            CoinReturn(
+                user_id=pick.user_id,
+                amount=pick.reward,
+                reason=ledger_reason,
+                prediction_id=prediction.pk,
+            )
+        )
+    Pick.objects.bulk_update(picks, ["reward"])
+    piggybank_services.give_back_coins(coin_returns)
+
+    prediction.status = Prediction.Status.RESOLVED
+    prediction.correct_answer = correct_answer
+    prediction.resolved_by = resolved_by
+    prediction.resolved_at = current_time
+    prediction.save(update_fields=["status", "correct_answer", "resolved_by", "resolved_at", "locks_at"])
+    broadcast.send_room_event_after_commit(
+        room.pk,
+        "prediction_resolved",
+        {
+            "prediction_id": prediction.pk,
+            # A minigame's result comes with a replay, so the app can play it for everyone.
+            "kind": prediction.kind,
+            "correct_answer_id": correct_answer.pk,
+            "was_refunded": outcome.is_refund,
+        },
+    )
 
 
 def cancel_locked_prediction(

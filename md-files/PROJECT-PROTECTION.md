@@ -124,6 +124,7 @@ Put these in the **Terms of Service** and **Community Rules**:
 - The Terms say clearly that **room owners and mods resolve predictions**, not Oinkcast.
 - Oinkcast isn't responsible for disputes over results. Owners can cancel and refund when a result is unclear.
 - Encourage clear **result rules** on each prediction (the AI helper suggests them).
+- **Minigames** (MINIGAMES.md) are the exception: the owner or a mod starts the round, and the game the server plays after picks close gives the result. Nobody can change it. Rewards still only come from the coin pool, the same as any prediction, and minigames look cute, never like casino games (section 5).
 
 ## 9. Age and Audience 🟢 V1
 

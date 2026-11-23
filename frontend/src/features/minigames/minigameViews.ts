@@ -1,0 +1,53 @@
+/**
+ * How the app shows each minigame (MINIGAMES.md section 2, "Adding a minigame"). The server
+ * runs the games; each one here only says its words and how to draw its entrants and replay.
+ * A game the server has but this list doesn't is left out of "Start a minigame", and its
+ * rounds show as plain predictions.
+ */
+import type { ComponentType } from "react";
+
+import type { MinigameRound } from "../../api/minigames";
+import type { Prediction } from "../../api/predictions";
+import { PIG_RACE_VIEW } from "./pigRace/pigRaceView";
+
+export type MinigameLineupProps = {
+  prediction: Prediction;
+  round: MinigameRound;
+};
+
+export type MinigameReplayProps = {
+  /** The finished prediction (the answers' names, the result). */
+  prediction: Prediction;
+  round: MinigameRound;
+  /** What the server saved when it played the round. Each game reads its own. */
+  outcome: unknown;
+  /** Called once when the replay reaches its end (right away with reduced motion). */
+  onFinished: () => void;
+};
+
+export type MinigameView = {
+  /** Above the entrant count on the start form: "How many pigs". */
+  entrantCountLegend: string;
+  /** The start form's button: "Start the race". */
+  startLabel: string;
+  /** Opens the replay: "Watch the race". */
+  watchLabel: string;
+  /** The replay dialog's title: "The race". */
+  replayTitle: string;
+  /** On the card after picks close, before the round is played. */
+  playingMessage: string;
+  /** The entrants on the prediction card, above the answers. */
+  Lineup: ComponentType<MinigameLineupProps>;
+  /** Plays back what happened. */
+  Replay: ComponentType<MinigameReplayProps>;
+};
+
+/** Every minigame the app can show, by the server's key. One line per game. */
+const MINIGAME_VIEWS: Record<string, MinigameView> = {
+  pig_race: PIG_RACE_VIEW,
+};
+
+/** How to show the minigame with this key, or null if this app doesn't know it. */
+export function findMinigameView(game: string): MinigameView | null {
+  return MINIGAME_VIEWS[game] ?? null;
+}

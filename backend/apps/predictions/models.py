@@ -28,8 +28,15 @@ class Prediction(models.Model):
         OVERDUE = "overdue"
         ROOM_DELETED = "room_deleted"
 
+    class Kind(models.TextChoices):
+        # A question a mod wrote. A mod gives the result.
+        QUESTION = "question"
+        # A minigame round (minigames app). The minigame gives the result, never a mod.
+        MINIGAME = "minigame"
+
     room = models.ForeignKey("rooms.Room", on_delete=models.PROTECT, related_name="predictions")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.QUESTION)
     question = models.CharField(max_length=QUESTION_MAX_LENGTH)
     rules = models.CharField(max_length=RULES_MAX_LENGTH, blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
@@ -38,6 +45,7 @@ class Prediction(models.Model):
     correct_answer = models.ForeignKey(
         "predictions.Answer", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
+    # Empty when a minigame gave the result.
     resolved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
