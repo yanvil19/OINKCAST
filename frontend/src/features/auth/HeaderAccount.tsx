@@ -1,9 +1,7 @@
-import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
-import { logOut } from "../../api/auth";
 import { UserIcon } from "../../components/Icons";
-import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
+import { useMe } from "../../hooks/useMe";
 import { HeaderBalance } from "../piggybank/HeaderBalance";
 
 // Same quiet look as the footer links. min-h-11 keeps them easy to tap (STYLES.md section 11).
@@ -11,31 +9,12 @@ const HEADER_ACTION_CLASSES =
   "mono-label inline-flex min-h-11 items-center text-ink-faint transition-colors hover:text-ink";
 
 /**
- * The right side of the top bar: "Log in" for visitors, the username and "Log out" for players,
- * plus an "Admin" link for Oinkcast Admins and the Super Admin.
+ * The right side of the top bar: "Log in" for visitors; the balance and the username for players,
+ * plus an "Admin" link for Oinkcast Admins and the Super Admin. The username opens the profile,
+ * which is where players log out (FRONTEND.md section 5).
  */
 export function HeaderAccount() {
   const me = useMe();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  const logout = useMutation({
-    mutationFn: logOut,
-    onSuccess: async () => {
-      // Say nobody is logged in first: every open page updates, and the login page
-      // doesn't send the player back home.
-      queryClient.setQueryData(ME_QUERY_KEY, null);
-
-      // Forget everything else saved for the old player (rooms, piggy bank...). Keep the
-      // "me" entry itself: open pages stop hearing about logins if it's thrown away.
-      const meQueryHash = hashKey(ME_QUERY_KEY);
-      queryClient.removeQueries({ predicate: (query) => query.queryHash !== meQueryHash });
-
-      // FRONTEND.md section 5: logging out ends on the login page. "replace" so Back doesn't
-      // return to a page of the old player.
-      await navigate("/login", { replace: true });
-    },
-  });
 
   // Still asking the server. Show nothing rather than a "Log in" link that flips away.
   if (me.isPending) {
@@ -48,11 +27,6 @@ export function HeaderAccount() {
         Log in
       </Link>
     );
-  }
-
-  let logoutLabel = "Log out";
-  if (logout.isError) {
-    logoutLabel = "Retry log out";
   }
 
   return (
@@ -77,14 +51,6 @@ export function HeaderAccount() {
         </span>
         <span className="hidden truncate sm:inline">{me.data.username}</span>
       </Link>
-      <button
-        type="button"
-        className={HEADER_ACTION_CLASSES}
-        disabled={logout.isPending}
-        onClick={() => logout.mutate()}
-      >
-        {logoutLabel}
-      </button>
     </div>
   );
 }

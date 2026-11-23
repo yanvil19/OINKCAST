@@ -80,7 +80,7 @@ frontend/
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
 | `/rooms/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
 | `/rooms/:roomId/settings` | Room settings, mods, invite code, coin design, delete room | 🟢 V1 |
-| `/profile` | My profile: username, join date, balance, and the coin history (newest first, "Show more" for older lines, with prediction words: Pick, Reward, Coins back; a line about a prediction links to its room) | 🟢 V1 |
+| `/profile` | My profile: username, join date, balance, "Account settings" and "Log out", and the coin history (newest first, "Show more" for older lines, with prediction words: Pick, Reward, Coins back; a line about a prediction links to its room) | 🟢 V1 |
 | `/signup` | Sign up with email | 🟢 V1 |
 | `/verify-email/:key` | Confirm email from Brevo link | 🟢 V1 |
 | `/forgot-password` | Ask for a reset link | 🟢 V1 |
@@ -138,8 +138,8 @@ The details are in STYLES.md.
   - Email not verified yet (allauth emails a new link): *"Check your inbox! We sent a link to verify your email. Open it, then log in."*
   - Switched-off account (banned): *"This account can't log in right now. If you think that's a mistake, contact support."* It doesn't say "banned".
   - Too many tries (allauth answers 429): *"Too many tries. Wait a few minutes and try again."*
-- The top bar shows "Log in" to visitors, and the username with "Log out" to players. The username links to the profile (`/profile`); on phones a person icon takes its place. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`.
-- **Log out** ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
+- The top bar shows "Log in" to visitors, and the username to players. The username links to the profile (`/profile`); on phones a person icon takes its place. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`. There's no "Log out" in the top bar.
+- **Log out** is a button on the profile page, next to "Account settings" (`useLogOut`). The profile only opens after the welcome step, so the welcome step has its own *"Wrong account? Log out"* line under the form. Logging out ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
   - One field takes the code from the authenticator app or a recovery code. A wrong code shows *"That code didn't work. Codes change every 30 seconds, so type the newest one."*
   - allauth waits about 15 minutes for the code. After that, or when nobody typed a password first, the page goes back to `/login`.
@@ -157,6 +157,7 @@ The details are in STYLES.md.
 - Checkbox: *"I agree to the Terms of Service and Community Rules"* (links open in a new tab).
 - Button: *"Let's go!"*. On success, show the welcome coins bouncing into the piggy (*"You got 100 welcome coins!"*), with a "Continue" button to the landing page.
 - When only the Terms changed, the page shows just the Terms checkbox, then goes straight to the landing page (no coins the second time).
+- Under the form: *"Wrong account? Log out"* (section 5).
 - Visitors who aren't logged in are sent to `/login`, and players who are done are sent to their landing page.
 
 ## 6. Account Emails (Brevo) 🟢 V1

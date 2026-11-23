@@ -4,8 +4,10 @@ import { Navigate } from "react-router";
 
 import type { WelcomeStepResult } from "../../api/onboarding";
 import { Card } from "../../components/Card";
+import { TextButton } from "../../components/TextButton";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
 import { landingPathFor } from "../auth/landingPath";
+import { useLogOut } from "../auth/useLogOut";
 import { WelcomeCoins } from "./WelcomeCoins";
 import { WelcomeForm } from "./WelcomeForm";
 
@@ -58,7 +60,26 @@ export function WelcomePage() {
       <Card>
         <WelcomeForm onboarding={onboarding} currentCountry={me.data.country} onFinished={handleFinished} />
       </Card>
+
+      <LogOutLine />
     </section>
+  );
+}
+
+/**
+ * "Wrong account? Log out". The profile page, where players usually log out, only opens after
+ * the welcome step (WelcomeStepGate), so this page needs its own way out.
+ */
+function LogOutLine() {
+  const { logOut, isLoggingOut, label } = useLogOut();
+
+  return (
+    <p className="text-ink-soft">
+      Wrong account?{" "}
+      <TextButton disabled={isLoggingOut} onClick={logOut}>
+        {label}
+      </TextButton>
+    </p>
   );
 }
 

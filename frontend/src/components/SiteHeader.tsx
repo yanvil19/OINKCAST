@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { HeaderAccount } from "../features/auth/HeaderAccount";
 import { PiggyFace } from "./PiggyFace";
 
-/** Top bar on every page. The logo takes you back home, and the right side logs in or out. */
+/** Top bar on every page. The logo takes you back home, and the right side has "Log in" or the player's account. */
 export function SiteHeader() {
   return (
     // The theme paint covers the header first. It needs its own background (themePaint.ts).

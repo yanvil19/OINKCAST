@@ -1,16 +1,18 @@
-import { ButtonLink } from "../../components/Button";
+import { Button, ButtonLink } from "../../components/Button";
 import { CoinIcon } from "../../components/CoinIcon";
 import { formatDate } from "../../components/formatDate";
 import { PiggyFace } from "../../components/PiggyFace";
 import { useMe } from "../../hooks/useMe";
+import { useLogOut } from "../auth/useLogOut";
 import { CoinHistory } from "./CoinHistory";
 
 /**
- * /profile (FRONTEND.md section 3): my username, balance and join date, and my coin history.
- * RequireLogin has already sent visitors to /login.
+ * /profile (FRONTEND.md section 3): my username, balance and join date, my coin history, and the
+ * "Log out" button. RequireLogin has already sent visitors to /login.
  */
 export function ProfilePage() {
   const me = useMe();
+  const { logOut, isLoggingOut, label: logOutLabel } = useLogOut();
 
   if (!me.data) {
     return null;
@@ -26,10 +28,13 @@ export function ProfilePage() {
           <p className="mono-label text-ink-faint">Profile</p>
           <h1 className="break-words">{me.data.username}</h1>
           <p className="mono-label text-ink-faint">Joined {formatDate(me.data.joined_at)}</p>
-          <div className="pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <ButtonLink to="/settings/account" variant="secondary">
               Account settings
             </ButtonLink>
+            <Button variant="secondary" disabled={isLoggingOut} onClick={logOut}>
+              {logOutLabel}
+            </Button>
           </div>
         </div>
       </section>

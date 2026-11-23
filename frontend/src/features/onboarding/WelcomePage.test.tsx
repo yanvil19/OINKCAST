@@ -3,7 +3,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Me } from "../../api/me";
-import { fakeApi, type SentRequest } from "../../test/fakeApi";
+import { fakeApi, NOT_LOGGED_IN_ANSWER, type SentRequest } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
 import { sampleMe, sampleNewPlayer } from "../../test/sampleData";
 
@@ -86,6 +86,23 @@ describe("WelcomePage", () => {
 
     expect(await screen.findByRole("heading", { name: "Pick a new password" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reset-password/5-didcrj-f8847e70e0ea71ffcb70a0a17a3a5a03");
+  });
+
+  it("lets a player on the wrong account log out, since the profile page only opens after this step", async () => {
+    let isLoggedIn = true;
+    fakeApi({
+      "GET /api/me": () => (isLoggedIn ? { status: 200, body: sampleNewPlayer() } : NOT_LOGGED_IN_ANSWER),
+      "DELETE /_allauth/browser/v1/auth/session": () => {
+        isLoggedIn = false;
+        return { status: 401, body: { status: 401, data: { flows: [] }, meta: { is_authenticated: false } } };
+      },
+    });
+    const { user, router } = renderApp("/welcome");
+
+    await user.click(await screen.findByRole("button", { name: "Log out" }));
+
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/login");
   });
 
   it("tells the player whether the username is free once they stop typing", async () => {
