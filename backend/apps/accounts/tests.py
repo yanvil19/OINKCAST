@@ -466,6 +466,42 @@ def test_social_login_with_a_new_email_starts_a_new_account(db) -> None:
     assert sociallogin.user.pk is None
 
 
+# What Google sends back at login. Oinkcast keeps none of it but the account ID.
+GOOGLE_PROFILE = {
+    "sub": "google-user-1",
+    "name": "Real Name",
+    "given_name": "Real",
+    "email": "pig@example.com",
+    "picture": "https://example.com/pig.png",
+}
+
+
+def test_new_google_account_keeps_only_the_login_id(db) -> None:
+    sociallogin = social_login_with_email("brand-new@example.com", provider_verified=True)
+    sociallogin.account.extra_data = dict(GOOGLE_PROFILE)
+    request = RequestFactory().get("/")
+    # allauth reads a few notes from the session while it saves the new account.
+    request.session = {}
+
+    with context.request_context(request):
+        get_social_adapter().save_user(request, sociallogin, form=None)
+
+    saved_account = SocialAccount.objects.get()
+    assert (saved_account.uid, saved_account.extra_data) == ("google-user-1", {})
+
+
+def test_returning_google_login_keeps_only_the_login_id(make_user) -> None:
+    existing_user = make_user()
+    SocialAccount.objects.create(user=existing_user, provider="google", uid="google-user-1")
+    sociallogin = social_login_with_email(existing_user.email, provider_verified=True)
+    sociallogin.account.extra_data = dict(GOOGLE_PROFILE)
+
+    # allauth copies the new profile onto the saved account here.
+    look_up_social_login(sociallogin)
+
+    assert SocialAccount.objects.get(uid="google-user-1").extra_data == {}
+
+
 # --- allauth email flows ----------------------------------------------------
 
 

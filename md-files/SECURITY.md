@@ -260,7 +260,7 @@ Cloudflare's free protections also help in front of the frontend.
 
 ## 16. Privacy and Personal Data 🟢 V1
 
-- Collect only what's needed: username, email, login provider ID.
+- Collect only what's needed: username, email, login provider ID. allauth's copy of the Google or Discord profile (`SocialAccount.extra_data`, with the real name) is emptied before every save (`apps/accounts/signals.py`).
 - The **country** is optional and chosen by the player (sign-up, welcome step or account settings), never guessed from the IP address. It's only used as a count per country on the landing page's world map, never shown next to a username, and it's emptied when the account is deleted.
 - Other users see only usernames and avatars, never emails.
 - Write a **Privacy Policy** and **Terms of Service**, following the Philippines' **Data Privacy Act of 2012**. Consider a lawyer's review before a public launch.

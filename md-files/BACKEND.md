@@ -264,6 +264,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
   - Connected to the existing account only if the provider says the email is verified **and** the existing account's email is verified.
   - Otherwise refused with "This email already has an Oinkcast account. Log in with your email and password."
   - This stops someone from registering a victim's email first and taking over the account when the victim later uses Google.
+- **Only the login ID is kept from Google and Discord:** allauth saves the whole profile they send (`SocialAccount.extra_data`, with the real name) on every login, so a `pre_save` signal (`apps/accounts/signals.py`) empties it first. The avatar is copied to `User.avatar_url` at sign-up, before that. Migration `accounts.0004` emptied the profiles saved before.
 - **Bans:** `is_banned` with a reason, and `is_active` is turned off, which ends every session (including WebSockets) right away. Unban turns both back.
 - **Deleting an account** (`POST /me/delete` or an admin): personal data is removed, but the account row stays so coin history and the audit log still add up.
   - Needs a recent re-login (allauth re-authentication, 5 minutes) and typing the username.
