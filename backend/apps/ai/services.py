@@ -13,13 +13,11 @@ Every AI call is counted in AIUsage. Only the prediction helper has a daily limi
 AI output is untrusted: it's checked and trimmed before anyone sees it.
 """
 
-import base64
 import logging
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from django.conf import settings
 from django.db import transaction
 
 from apps.accounts.models import User
@@ -65,8 +63,8 @@ class PredictionSuggestion:
 
 
 def ai_features_enabled() -> bool:
-    """AI is on when there's an API key and admins haven't switched it off."""
-    return bool(settings.AI_API_KEY) and get_system_settings().ai_features_enabled
+    """AI is on when there's an API key and models to use, and admins haven't switched it off."""
+    return client.is_configured() and get_system_settings().ai_features_enabled
 
 
 def count_ai_use(user: User, feature: str) -> None:
@@ -91,7 +89,7 @@ def check_text(*, user: User, texts: list[str]) -> CheckResult:
     try:
         answer = client.ask_for_json(
             system_prompt=prompts.TEXT_MODERATION_SYSTEM_PROMPT,
-            user_content=[{"type": "text", "text": prompts.wrap_user_text(texts)}],
+            text=prompts.wrap_user_text(texts),
             json_schema=prompts.TEXT_MODERATION_SCHEMA,
         )
     except client.AIUnavailableError as error:
@@ -108,17 +106,11 @@ def check_coin_design(*, user: User, png_bytes: bytes) -> CheckResult:
         return CheckResult(Verdict.UNAVAILABLE, "AI is off.")
 
     count_ai_use(user, AIUsage.Feature.COIN_CHECK)
-    image_data = base64.standard_b64encode(png_bytes).decode("ascii")
     try:
         answer = client.ask_for_json(
             system_prompt=prompts.COIN_CHECK_SYSTEM_PROMPT,
-            user_content=[
-                {
-                    "type": "image",
-                    "source": {"type": "base64", "media_type": "image/png", "data": image_data},
-                },
-                {"type": "text", "text": "Check this coin design."},
-            ],
+            text="Check this coin design.",
+            png_image=png_bytes,
             json_schema=prompts.COIN_CHECK_SCHEMA,
         )
     except client.AIUnavailableError as error:
@@ -172,16 +164,16 @@ def suggest_prediction(*, user: User, idea: str) -> PredictionSuggestion:
     """Turn a rough idea into a question, answers and result rules. Only a suggestion."""
     if not get_system_settings().ai_features_enabled:
         raise AIDisabledError()
-    if not settings.AI_API_KEY:
+    if not client.is_configured():
         raise AIHelperUnavailableError()
 
     uses_left = use_prediction_helper_once(user)
     try:
         answer = client.ask_for_json(
             system_prompt=prompts.PREDICTION_HELPER_SYSTEM_PROMPT,
-            user_content=[{"type": "text", "text": prompts.wrap_idea(idea)}],
+            text=prompts.wrap_idea(idea),
             json_schema=prompts.PREDICTION_HELPER_SCHEMA,
-            effort="medium",
+            thinking=client.ThinkingEffort.MEDIUM,
         )
     except client.AIUnavailableError as error:
         raise AIHelperUnavailableError() from error

@@ -333,13 +333,17 @@ if not DEBUG:
 # Empty means Django Admin is switched off.
 DJANGO_ADMIN_PATH = os.environ.get("DJANGO_ADMIN_PATH", "").strip("/")
 
-# --- AI (Claude) ------------------------------------------------------------
+# --- AI (Google AI Studio, Gemini API) --------------------------------------
 
-# Empty key = AI acts as unavailable (BACKEND.md section 7).
+# A Google AI Studio API key. Empty = AI acts as unavailable (BACKEND.md section 7).
 AI_API_KEY = os.environ.get("AI_API_KEY", "")
-# A small, cheap model is enough for moderation and the prediction helper.
-AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5")
+# The free Gemini models to try, in order, each with its free tier limits. The
+# format is in apps/ai/model_list.py and backend/.env.example. Empty = AI acts as unavailable.
+AI_MODELS = os.environ.get("AI_MODELS", "")
+# The most one model may take to answer, and the most one question may take
+# across every model it tries.
 AI_TIMEOUT_SECONDS = 10
+AI_TOTAL_TIMEOUT_SECONDS = 15
 
 # --- Time -------------------------------------------------------------------
 

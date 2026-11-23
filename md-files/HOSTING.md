@@ -22,7 +22,7 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
 | Database | Neon free | Neon free or paid |
 | Emails | Brevo free (300/day) | Brevo free, or a paid plan if needed |
 | Payments | None | PayMongo |
-| Estimated cost | **$0/month** for hosting. Still costs money: the domain (about $10–15/year) and AI calls (set a monthly limit in the Anthropic console) | Roughly **$5–25/month** to start, depending on host and usage, plus domain and AI |
+| Estimated cost | **$0/month** for hosting. Still costs money: the domain (about $10–15/year). AI calls use Google AI Studio's free tier ($0, with daily limits per model) | Roughly **$5–25/month** to start, depending on host and usage, plus domain and AI |
 
 ```
              ┌──────────────────────────┐
@@ -247,8 +247,8 @@ Upgrade when:
 - [ ] Create Neon project, copy pooled `DATABASE_URL`
 - [ ] Create Render Key Value (Free, Singapore), copy internal `REDIS_URL`
 - [ ] Create Render web service (Free, Singapore, root `backend`)
-- [ ] Add backend environment variables (including `DJANGO_ADMIN_PATH`, `COOKIE_DOMAIN`, `AI_API_KEY`, `AI_MODEL`)
-- [ ] Set a monthly spending limit in the Anthropic console
+- [ ] Add backend environment variables (including `DJANGO_ADMIN_PATH`, `COOKIE_DOMAIN`, `AI_API_KEY`, `AI_MODELS`)
+- [ ] Create the Google AI Studio API key in a Google project **without billing**, so it stays on the free tier
 - [ ] Create Cloudflare Pages project (root `frontend`, output `dist`)
 - [ ] Buy domain, point `oinkcast.com` and `api.oinkcast.com`
 - [ ] Set CORS, CSRF and cookie settings

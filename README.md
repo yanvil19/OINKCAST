@@ -74,8 +74,10 @@ uvicorn config.asgi:application --reload    # http://localhost:8000
   in-memory stand-ins for Redis (fine for one developer).
 - Emails print in the terminal until `BREVO_API_KEY` is set. They're quoted-printable: to
   open a verification link, join the lines that end in `=` and turn `=3D` back into `=`.
-- Without `AI_API_KEY`, AI features act as unavailable: coin designs and public names wait
-  for an admin to review them.
+- AI uses the free Gemini models from Google AI Studio: put a free API key from
+  aistudio.google.com in `AI_API_KEY`. `AI_MODELS` in `.env.example` lists the models and
+  their free limits. Without a key, AI features act as unavailable: coin designs and
+  public names wait for an admin to review them.
 - API docs (only with `DEBUG=true`): http://localhost:8000/api/docs
 - Refund forgotten predictions (run every hour in production):
   `python manage.py refund_overdue_predictions`

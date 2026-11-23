@@ -92,7 +92,7 @@ def test_allowed_designs_show_right_away(make_user, make_room, fake_ai, api_clie
     coin_design = save_design(room)
 
     assert coin_design.status == CoinDesign.Status.APPROVED
-    assert calls[0]["user_content"][0]["type"] == "image"
+    assert calls[0]["png_image"].startswith(b"\x89PNG")
     room_response = api_client(member).get(f"/api/rooms/{room.pk}")
     assert room_response.json()["coin"]["pixels"] == heart_pixels()
 

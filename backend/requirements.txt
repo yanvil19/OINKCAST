@@ -18,7 +18,8 @@ redis==8.1.0
 # PostgreSQL (Neon)
 psycopg[binary]==3.3.9
 
-# AI (Claude), coin images, settings from .env
-anthropic==2.10.0
+# AI (Google Gemini; apps/ai/client.py also catches httpx2 timeouts), coin images, settings from .env
+google-genai==3.6.1
+httpx2==2.16.2
 pillow==13.0.0
 python-dotenv==1.2.4

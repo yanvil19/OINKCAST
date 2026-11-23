@@ -48,8 +48,9 @@ export function PrivacyPage() {
       <LegalSection heading="Who sees it">
         <p>
           Other players only see your username and profile picture, never your email. A few services help us
-          run Oinkcast: hosting providers, Brevo for emails, and Anthropic's Claude for the AI checks of
-          usernames, public room text and coin designs, and for the prediction helper.
+          run Oinkcast: hosting providers, Brevo for emails, and Google's Gemini for the AI checks of
+          usernames, public room text and coin designs, and for the prediction helper. We use Gemini's free
+          plan, so Google may use what we send it to improve its products. We never send it your email.
         </p>
       </LegalSection>
 

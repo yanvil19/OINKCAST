@@ -21,7 +21,8 @@ os.environ["DJANGO_ADMIN_PATH"] = "backstage-test"
 os.environ["COOKIE_DOMAIN"] = ""
 os.environ["BREVO_DAILY_LIMIT"] = "300"
 os.environ["SUPPORT_EMAIL"] = "support@oinkcast.com"
-os.environ["AI_MODEL"] = "claude-haiku-5-5"
+# Two small models, so tests can check that a busy model hands over to the next one.
+os.environ["AI_MODELS"] = "test-model-a rpm=2 tpm=1000 rpd=3, gemini-2.5-test-model-b rpm=5 tpm=1000 rpd=10"
 
 import dj_database_url
 

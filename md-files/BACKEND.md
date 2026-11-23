@@ -24,7 +24,7 @@ The Django server: API for React, live updates, coin safety, AI, moderation and 
 | Admin | **Oinkcast Admin API** (Ninja) for the React dashboard + **Django Admin** (Super Admin backup) | 🟢 V1 |
 | Two-factor login | **allauth MFA** (TOTP + recovery codes), required for admins | 🟢 V1 |
 | Cache and rate limits | **Django cache on Redis** (same `REDIS_URL` as Channels) | 🟢 V1 |
-| AI | **anthropic** Python SDK (Claude), only in `apps/ai/client.py` | 🟢 V1 |
+| AI | **google-genai** Python SDK (Gemini API, Google AI Studio free tier), only in `apps/ai/client.py` | 🟢 V1 |
 | Background jobs | **Celery + Redis** | 🔵 V2 (needs paid hosting) |
 | Payments | **PayMongo** (API + webhooks) | 🔵 V2 |
 
@@ -350,7 +350,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 ## 7. AI Integration
 
 ### V1 Features 🟢 V1
-- **Coin design checker:** draws the coin as a PNG (each pixel scaled up 32×, on a cream background) and sends it to Claude's vision model.
+- **Coin design checker:** draws the coin as a PNG (each pixel scaled up 32×, on a cream background) and sends it to a Gemini model (every model in `AI_MODELS` can read images).
 - **Text moderation:** checks usernames (everyone), and room names, questions, answers and result rules in public rooms.
 - **Prediction helper:** returns JSON `{question, answers, rules}`.
 
@@ -368,8 +368,16 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 ### V1 Rules 🟢 V1
 - AI is only called from the server. The API key lives in environment variables.
 - Only `apps/ai/client.py` talks to the AI provider. Everything else calls `apps/ai/services.py`.
-- Use a small, cheap model (`AI_MODEL`, a Claude Haiku model).
-- Calls have a **timeout** (10 seconds) and run before or after database transactions, never inside them.
+- Uses the **free Gemini models** from Google AI Studio. `AI_MODELS` lists them in the order they're tried, each with its free tier limits: requests per minute, tokens per minute and requests per day (`backend/.env.example` has the list and the format). The fast Flash-Lite models with the highest limits come first.
+- **When a model can't answer, the next one is asked** (`apps/ai/model_limits.py` keeps the counts in the shared cache):
+  - A model at one of its limits by our own count is skipped. Daily counts start again at midnight Pacific time, when Google resets its daily limits.
+  - When Google says a model is at a limit (429), the model rests until the minute is over, or until midnight Pacific time for a daily limit.
+  - A missing model (404) rests for an hour. One that errors or times out rests for a minute.
+  - A refused API key (401, 403) stops at once: every model uses the same key.
+  - A refusal, a cut-off answer or broken JSON is not sent to another model: it counts as "AI error" in the table above.
+- Each model gets a **timeout** of 10 seconds (`AI_TIMEOUT_SECONDS`), and one question at most 15 seconds across every model it tries (`AI_TOTAL_TIMEOUT_SECONDS`). The SDK never retries by itself.
+- Calls run before or after database transactions, never inside them.
+- Gemini 2.5 models get a thinking budget, newer models a thinking level: low for checks, medium for the prediction helper.
 - **Every AI call is counted** in `AIUsage` (per user, per feature, per Manila day): `prediction_helper`, `coin_check`, `text_moderation`. The daily limit applies to `prediction_helper`; the other two are limited by the rate limits of the actions that trigger them.
 - No Celery in V1 (free hosting), AI runs inside the request.
 - AI never decides prediction results.
@@ -421,8 +429,8 @@ The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` e
 | `FRONTEND_URL` | `https://oinkcast.com` (also the only allowed WebSocket origin) |
 | `COOKIE_DOMAIN` | `.oinkcast.com` in production, empty locally |
 | `DJANGO_ADMIN_PATH` | Secret path for Django Admin, e.g. `backstage-7f3k2/` |
-| `AI_API_KEY` | Anthropic API key (empty = AI acts as unavailable) |
-| `AI_MODEL` | Claude model id, a small Haiku model |
+| `AI_API_KEY` | Google AI Studio API key, from a project without billing so it stays on the free tier (empty = AI acts as unavailable) |
+| `AI_MODELS` | The free Gemini models to try, in order, with their limits, e.g. `gemini-3.5-flash-lite rpm=15 tpm=250000 rpd=500`, one per line or comma-separated (empty = AI acts as unavailable; a typo stops the server at startup) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_SECRET` | Google login |
 | `DISCORD_CLIENT_ID` / `DISCORD_SECRET` | Discord login |
 | `BREVO_API_KEY` | Brevo API key for sending emails |
@@ -522,5 +530,6 @@ DEFAULT_FROM_EMAIL = os.environ["DEFAULT_FROM_EMAIL"]
   - admin metrics (5 minutes)
   - the landing page's numbers (10 seconds)
   - rate limits (`apps/common/rate_limits.py`, a simple counter per time window)
+  - each AI model's requests and tokens per minute, requests per Google day, and rests (`apps/ai/model_limits.py`)
 - Local development without Redis uses Django's in-memory cache and channel layer. That only works with one server process, which is fine on a laptop.
 - The free Key Value is wiped on restart. That's fine: everything in the cache can be rebuilt, and coins and picks are never stored in Redis.

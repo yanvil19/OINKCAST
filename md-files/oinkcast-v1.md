@@ -148,7 +148,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
 | Cache and rate limits | **Redis** (the same Render Key Value) through Django's cache |
 | Background jobs | None in V1 (AI checks run in the request, forgotten predictions are refunded when someone opens them, plus a manual command). Celery comes in V2. |
 | Admin | **Oinkcast Admin dashboard** (React) + **Django Admin** (Super Admin backup) |
-| AI | **Claude** (Anthropic Python SDK), called only from the server |
+| AI | **Gemini** (Google AI Studio free tier, google-genai Python SDK), called only from the server |
 | Server | **Uvicorn** (ASGI) |
 | Frontend hosting | **Cloudflare Pages** (free) |
 | Backend hosting | **Render** free web service + free Key Value |
@@ -186,7 +186,7 @@ See `oinkcast-v2.md`.
 - [x] Full room: "Room is full.", no waitlist
 - [x] Public room coin designs appear right away unless the AI checker flags them (or can't check them)
 - [x] Anti-cheat for new accounts: up to **50 coins per prediction** for the first **3 days**
-- [x] AI provider: **Claude**. Only `backend/apps/ai/client.py` talks to the provider, so switching later touches one file.
+- [x] AI provider: **Gemini** on Google AI Studio's free tier. The free models are tried in order (`AI_MODELS`), and a model at its limit or down hands over to the next. Only `backend/apps/ai/client.py` talks to the provider, so switching later touches one file.
 - [x] Default values for each system setting: see DATABASE.md section 10
 - [x] "Today" means a day in **Asia/Manila** time (AI daily limits, metrics)
 - [x] Forgotten predictions: refunded **7 days** after they lock

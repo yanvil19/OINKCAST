@@ -224,8 +224,10 @@ Cloudflare's free protections also help in front of the frontend.
   - AI output is only a **suggestion** shown to the user, who edits and submits it like normal input (and it passes normal validation).
 - **AI never decides results** or moves coins.
 - **Coin checker fails safe:** error or timeout → `pending_review`, never auto-approve.
-- **Daily limits per user** so nobody runs up the bill. Set a monthly spending limit in the AI provider's dashboard too.
-- Don't send emails or other personal data to the AI. Send only what the feature needs.
+- **Daily limits per user**, so one player can't use up the free models' daily limits for everyone.
+- The AI uses Google AI Studio's **free tier**. Keep its Google project **without billing**, so the AI can't cost money: at a limit, Google answers 429 and the next model is tried (BACKEND.md section 7).
+- Don't send emails or other personal data to the AI. Send only what the feature needs. On the free tier, Google may use what's sent to improve its products, and human reviewers may read it (Gemini API Additional Terms).
+- Google's terms also say: the free tier can't serve users in the European Economic Area, Switzerland or the UK, and the Gemini API can't be used in an app for people under 18 (Oinkcast's minimum age is 18).
 
 ### AI Coin Starter 🔵 V2
 - AI output must pass the same coin design validation (size, palette).

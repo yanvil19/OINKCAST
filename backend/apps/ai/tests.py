@@ -41,7 +41,7 @@ def test_helper_suggests_a_cleaned_up_prediction(make_room, fake_ai, api_client)
         "uses_left": 4,
     }
     # The idea is sent wrapped as user text, never mixed into the instructions.
-    assert "cook-off friday who wins" in calls[0]["user_content"][0]["text"]
+    assert "cook-off friday who wins" in calls[0]["text"]
     assert "cook-off friday who wins" not in calls[0]["system_prompt"]
 
 
