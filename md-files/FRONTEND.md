@@ -493,3 +493,5 @@ The live updates socket uses the same host as `VITE_API_URL`. A build on Cloudfl
 Anything starting with `VITE_` is public. Never put secrets in the frontend.
 
 **Preview deployments** on `*.pages.dev` can't log in to the real API, because the login cookie belongs to `oinkcast.com`. Use them for looking at pages, not for testing login.
+
+**Phones and browsers:** iPhones and iPads with iOS 16.4 or newer (every browser there uses Safari's engine), Android with Chrome 111 or newer, and the same versions on computers. Older ones don't understand the CSS that Tailwind v4 makes. Layouts are checked from 320px wide.

@@ -95,7 +95,22 @@ Stays the same in 🔵 V2.
      ```
      uvicorn config.asgi:application --host 0.0.0.0 --port $PORT
      ```
-3. Environment variables: see BACKEND.md section 9.
+   - Health check path (under Advanced): `/api/health`
+3. Environment variables: see BACKEND.md section 9. Render sets `RENDER_EXTERNAL_HOSTNAME`, `PORT` and `FORWARDED_ALLOW_IPS` by itself.
+
+**No shell on the free plan.** Run management commands from a laptop against the production database instead. In Command Prompt (the quotes matter: the address has a `&` in it):
+```
+cd backend
+.venv\Scripts\activate
+set "DATABASE_URL=<the Neon connection string>"
+python manage.py createsuperuser
+set "DATABASE_URL="
+```
+
+**After the first deploy, check on the live site:**
+- Log in with an email account. If every login answers 403, the `CLIENT_IP_HEADER` header isn't reaching Django (SECURITY.md section 7).
+- Type a wrong password 6 times in a minute: the last one must be refused as too many tries.
+- Open a room on two phones, leave both alone for a minute, then pick on one: the other must show it.
 
 **Handling the sleep**
 - Frontend shows *"Piggy is waking up..."* on slow requests.
@@ -159,9 +174,14 @@ Buy **oinkcast.com** early and manage DNS in Cloudflare.
 | Address | Points to |
 |---|---|
 | `oinkcast.com` | Cloudflare Pages custom domain |
-| `api.oinkcast.com` | Render web service (CNAME + custom domain in Render) |
+| `www.oinkcast.com` | Redirect to `oinkcast.com` (a Cloudflare redirect rule): the API only answers pages on `oinkcast.com` |
+| `api.oinkcast.com` | Render web service (CNAME + custom domain in Render), **DNS only** (gray cloud) |
 
-Same main domain → login cookies work simply. Without a domain (`pages.dev` + `onrender.com`), cookies are cross-site and often blocked.
+- Turn on **Always Use HTTPS** in Cloudflare (SSL/TLS → Edge Certificates). A page opened on `http://` isn't the address the API allows, so nothing on it would load.
+- Same main domain → login cookies work simply. Without a domain (`pages.dev` + `onrender.com`), cookies are cross-site. **iPhones always block those, so nobody could log in on one.**
+- Google and Discord login: register these exact callback addresses, with the slash at the end:
+  - `https://api.oinkcast.com/accounts/google/login/callback/`
+  - `https://api.oinkcast.com/accounts/discord/login/callback/`
 
 ```python
 CORS_ALLOWED_ORIGINS = [os.environ["FRONTEND_URL"]]
@@ -204,7 +224,7 @@ CSRF_COOKIE_SECURE = True
 - AI checks run inside the request with a timeout. On failure → `pending_review` (coins) or the review queue (text).
 - Prediction locking uses `locks_at`, no background job needed.
 - Daily gift uses `last_gift_at`, no background job needed.
-- Forgotten predictions are refunded when someone opens the room or their piggy bank. To sweep everything, run `python manage.py refund_overdue_predictions` from the Render shell (or from an outside scheduler later).
+- Forgotten predictions are refunded when someone opens the room or their piggy bank. To sweep everything, run `python manage.py refund_overdue_predictions` from a laptop with the production `DATABASE_URL` (section 4), or from an outside scheduler later.
 
 ## 10. Upgrading Hosting 🔵 V2
 
@@ -253,17 +273,19 @@ Upgrade when:
 - [ ] Create Neon project, copy pooled `DATABASE_URL`
 - [ ] Create Render Key Value (Free, Singapore), copy internal `REDIS_URL`
 - [ ] Create Render web service (Free, Singapore, root `backend`)
-- [ ] Add backend environment variables (including `DJANGO_ADMIN_PATH`, `COOKIE_DOMAIN`, `AI_API_KEY`, `AI_MODELS`)
+- [ ] Add backend environment variables (including `DJANGO_ADMIN_PATH`, `COOKIE_DOMAIN`, `CLIENT_IP_HEADER`, `AI_API_KEY`, `AI_MODELS`)
+- [ ] Set the health check path to `/api/health`
 - [ ] Create the Google AI Studio API key in a Google project **without billing**, so it stays on the free tier
 - [ ] Create Cloudflare Pages project (root `frontend`, output `dist`)
-- [ ] Buy domain, point `oinkcast.com` and `api.oinkcast.com`
+- [ ] Buy domain, point `oinkcast.com` and `api.oinkcast.com` (DNS only), redirect `www`, turn on Always Use HTTPS
 - [ ] Set CORS, CSRF and cookie settings
 - [ ] Brevo account with 2FA, domain verified (DKIM, DMARC), sender created
 - [ ] Add `BREVO_API_KEY`, `DEFAULT_FROM_EMAIL`, `BREVO_DAILY_LIMIT` to Render
 - [ ] Test sign-up, forgot password, change password and change email emails
 - [ ] Create your Super Admin account and turn on 2FA
 - [ ] Add wake-up loader and WebSocket auto-reconnect
-- [ ] Test the full flow with two accounts
+- [ ] Test the full flow with two accounts, one on an iPhone and one on an Android phone
+- [ ] Do the checks after the first deploy (section 4)
 
 ### 🔵 V2
 - [ ] Upgrade backend to an always-on paid instance (Render or Railway)
