@@ -313,6 +313,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 - **Isometric piggy bank:** the landing page's big piggy, 67x61 pixels in Ink (outlines, eye, nostrils, coin slot), Page (lit), Line (half shade and its ground shadow) and Line Strong (shade), drawn at 4x on phones and 6x from `sm`. Made by `scripts/make_landing_piggy.py` from simple 3D shapes at the 2:1 pixel isometric angle. In the dark theme the shades turn lighter than the body, like a rim light.
 - **World map pixels:** outline squares in Line Strong, solid squares in Ink, both with 1px strokes at any size (FRONTEND.md section 3, "Landing page").
 - **Logo:** the piggy's face (`PiggyFace` at 2x, in Ink) sits on the left of the "Oinkcast" wordmark in the top bar.
+- **Site icons:** the same face in Ink on a Page square for browser tabs (`favicon.svg`, `favicon.png`) and phone home screens (`apple-touch-icon.png`), made by `scripts/make_site_icons.py`. The same in both themes, so they show on light and dark tab bars.
 - Piggy states:
   - **Idle:** the piggy bank on the player home blinks every 4 seconds while it has coins (section 10)
   - **Bounce:** when coins are collected
