@@ -247,6 +247,10 @@ ACCOUNT_REAUTHENTICATION_TIMEOUT = 300
 # Confirm it's you (password, 2FA code, or an emailed code for Google/Discord-only
 # accounts) before changing email, password or 2FA (SECURITY.md section 23).
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
+# The header in which the host sends the visitor's real IP address, for the "/ip" limits below.
+# Without it, anyone could get around them: Render keeps the X-Forwarded-For header a visitor
+# sends, so a made-up address there would count as a new visitor (SECURITY.md section 7).
+ALLAUTH_TRUSTED_CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "") or None
 ACCOUNT_RATE_LIMITS = {
     "login": "5/m/ip",
     "login_failed": "10/m/ip,5/5m/key",

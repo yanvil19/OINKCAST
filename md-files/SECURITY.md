@@ -165,6 +165,8 @@ Login, sign-up, password reset and email sending use allauth's `ACCOUNT_RATE_LIM
 | AI prediction helper | Daily limit per user (`AIUsage` table) |
 | WebSocket connections | A few per user at once |
 
+**Which IP address counts:** the per-IP limits use the address in `CLIENT_IP_HEADER` (`CF-Connecting-IP` on Render, which Cloudflare always writes itself). Not `X-Forwarded-For`: Render keeps whatever a visitor puts there, so a new made-up address for every try would never reach a limit. When the header is set up but missing from a request, allauth refuses the request (403) instead of guessing.
+
 Cloudflare's free protections also help in front of the frontend.
 
 ## 8. Input Validation 🟢 V1

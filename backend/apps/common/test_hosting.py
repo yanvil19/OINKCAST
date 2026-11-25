@@ -3,11 +3,16 @@ Tests for what only matters on the real host: two domains, a proxy in front, a s
 a small server (HOSTING.md). On a laptop none of this shows up.
 """
 
+from typing import Any
+
+from allauth.account.adapter import get_adapter
 from django.core.cache.backends.redis import RedisCache
-from django.test import Client
+from django.test import Client, RequestFactory
 
 FRONTEND_URL = "http://localhost:5173"
 REDIS_URL = "redis://redis.example.com:6379/0"
+REAL_IP = "203.0.113.7"
+MADE_UP_IP = "198.51.100.1"
 
 
 # --- Two domains: the frontend on one, the API on another ---------------------
@@ -27,6 +32,21 @@ def test_browser_may_send_the_password_reset_key_from_the_frontend() -> None:
     allowed_headers = response.headers["Access-Control-Allow-Headers"].split(", ")
     assert "x-password-reset-key" in allowed_headers
     assert "x-csrftoken" in allowed_headers
+
+
+# --- The proxy in front --------------------------------------------------------
+
+
+def test_rate_limits_use_the_ip_address_the_host_reports(settings: Any) -> None:
+    settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "CF-Connecting-IP"
+    request = RequestFactory().post(
+        "/_allauth/browser/v1/auth/login",
+        headers={"cf-connecting-ip": REAL_IP, "x-forwarded-for": f"{MADE_UP_IP}, {REAL_IP}"},
+        # Uvicorn takes this from X-Forwarded-For on the host, so a visitor can make it up.
+        REMOTE_ADDR=MADE_UP_IP,
+    )
+
+    assert get_adapter().get_client_ip(request) == REAL_IP
 
 
 # --- A small Redis -------------------------------------------------------------
