@@ -5,12 +5,14 @@ a small server (HOSTING.md). On a laptop none of this shows up.
 
 from typing import Any
 
+import pytest
 from allauth.account.adapter import get_adapter
 from django.contrib.auth.hashers import check_password, identify_hasher, make_password
 from django.core.cache.backends.redis import RedisCache
 from django.test import Client, RequestFactory
 
 from apps.accounts.models import User
+from apps.common.checks import check_hosting_settings
 
 FRONTEND_URL = "http://localhost:5173"
 REDIS_URL = "redis://redis.example.com:6379/0"
@@ -21,6 +23,62 @@ ARGON2_FIRST = [
     "apps.accounts.hashers.OinkcastArgon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
+
+
+@pytest.fixture
+def production_settings(settings: Any) -> Any:
+    """Every setting the deploy check looks at, filled in like on the real host."""
+    settings.DATABASE_URL = "postgres://user:password@db.example.com/oinkcast"
+    settings.REDIS_URL = REDIS_URL
+    settings.FRONTEND_URL = "https://oinkcast.com"
+    settings.COOKIE_DOMAIN = ".oinkcast.com"
+    settings.ALLOWED_HOSTS = ["api.oinkcast.com", "oinkcast-api.onrender.com"]
+    settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "CF-Connecting-IP"
+    return settings
+
+
+def error_ids() -> list[str]:
+    return [error.id for error in check_hosting_settings(None)]
+
+
+# --- The deploy check --------------------------------------------------------
+
+
+def test_deploy_check_passes_with_every_production_setting(production_settings: Any) -> None:
+    assert error_ids() == []
+
+
+@pytest.mark.parametrize(
+    ("setting_name", "laptop_value", "expected_error_id"),
+    [
+        ("DATABASE_URL", "", "oinkcast.E001"),
+        ("REDIS_URL", "", "oinkcast.E002"),
+        ("FRONTEND_URL", "http://oinkcast.com", "oinkcast.E003"),
+        ("COOKIE_DOMAIN", "", "oinkcast.E004"),
+        ("ALLAUTH_TRUSTED_CLIENT_IP_HEADER", None, "oinkcast.E005"),
+    ],
+)
+def test_deploy_check_stops_the_build_when_a_setting_is_missing(
+    production_settings: Any, setting_name: str, laptop_value: str | None, expected_error_id: str
+) -> None:
+    setattr(production_settings, setting_name, laptop_value)
+
+    assert error_ids() == [expected_error_id]
+
+
+@pytest.mark.parametrize("frontend_url", ["https://oinkcast.pages.dev", "https://notoinkcast.com"])
+def test_deploy_check_refuses_a_frontend_outside_the_cookie_domain(
+    production_settings: Any, frontend_url: str
+) -> None:
+    production_settings.FRONTEND_URL = frontend_url
+
+    assert error_ids() == ["oinkcast.E004"]
+
+
+def test_deploy_check_refuses_an_api_outside_the_cookie_domain(production_settings: Any) -> None:
+    production_settings.ALLOWED_HOSTS = ["oinkcast-api.onrender.com"]
+
+    assert error_ids() == ["oinkcast.E004"]
 
 
 # --- Two domains: the frontend on one, the API on another ---------------------

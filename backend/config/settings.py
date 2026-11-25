@@ -344,7 +344,8 @@ CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
 
 # ".oinkcast.com" in production so the React app can read the CSRF cookie.
 # The session cookie stays on the API's own domain.
-CSRF_COOKIE_DOMAIN = os.environ.get("COOKIE_DOMAIN", "") or None
+COOKIE_DOMAIN = os.environ.get("COOKIE_DOMAIN", "")
+CSRF_COOKIE_DOMAIN = COOKIE_DOMAIN or None
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = not DEBUG

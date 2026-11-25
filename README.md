@@ -80,6 +80,7 @@ uvicorn config.asgi:application --reload    # http://localhost:8000
 - API docs (only with `DEBUG=true`): http://localhost:8000/api/docs
 - Refund forgotten predictions (run every hour in production):
   `python manage.py refund_overdue_predictions`
+- Is everything set for production? `python manage.py check --deploy` (HOSTING.md section 4)
 - First Super Admin: `python manage.py createsuperuser`, log in, finish the welcome step,
   then turn on 2FA in the app. The admin area needs a login with 2FA.
 

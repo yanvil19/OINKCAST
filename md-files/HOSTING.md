@@ -88,8 +88,9 @@ Stays the same in 🔵 V2.
    - Instance type: **Free**
    - Build command:
      ```
-     pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+     pip install -r requirements.txt && python manage.py check --deploy && python manage.py collectstatic --noinput && python manage.py migrate
      ```
+     `check --deploy` stops the build when a production setting is missing (`apps/common/checks.py`), before anything touches the database. Without it the site would start anyway on a laptop default, for example keeping everyone's coins in a SQLite file that Render deletes on restart. Its two HSTS warnings (W005, W021) are fine.
    - Start command:
      ```
      uvicorn config.asgi:application --host 0.0.0.0 --port $PORT

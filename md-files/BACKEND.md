@@ -487,7 +487,7 @@ The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` e
 | `BREVO_DAILY_LIMIT` | `300` (free plan) |
 | `PAYMONGO_SECRET_KEY` / `PAYMONGO_WEBHOOK_SECRET` | 🔵 V2 payments |
 
-Cookie and CORS settings are in HOSTING.md.
+Cookie and CORS settings are in HOSTING.md. `python manage.py check --deploy` fails when production misses `DATABASE_URL`, `REDIS_URL`, an `https://` `FRONTEND_URL`, `COOKIE_DOMAIN`, `CLIENT_IP_HEADER` or `BREVO_API_KEY`; the build on the host runs it (HOSTING.md section 4).
 
 ## 10. Testing 🟢 V1
 

@@ -6,3 +6,7 @@ class CommonConfig(AppConfig):
 
     name = "apps.common"
     label = "common"
+
+    def ready(self) -> None:
+        # Importing it registers the production settings checks with Django.
+        from apps.common import checks  # noqa: F401
