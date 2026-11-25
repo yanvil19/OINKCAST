@@ -165,6 +165,7 @@ Same main domain → login cookies work simply. Without a domain (`pages.dev` + 
 ```python
 CORS_ALLOWED_ORIGINS = [os.environ["FRONTEND_URL"]]
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "x-password-reset-key")  # the reset password page sends it
 CSRF_TRUSTED_ORIGINS = [os.environ["FRONTEND_URL"]]
 CSRF_COOKIE_DOMAIN = os.environ["COOKIE_DOMAIN"]  # ".oinkcast.com"
 SESSION_COOKIE_SECURE = True

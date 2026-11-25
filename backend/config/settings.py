@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -320,6 +321,9 @@ SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "support@oinkcast.com")
 
 CORS_ALLOWED_ORIGINS = [FRONTEND_URL]
 CORS_ALLOW_CREDENTIALS = True
+# The reset password page sends allauth its key in this header. Browsers ask first before sending
+# a header that isn't on this list to another domain, and give up when the answer is no.
+CORS_ALLOW_HEADERS = (*default_headers, "x-password-reset-key")
 CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
 
 # ".oinkcast.com" in production so the React app can read the CSRF cookie.
