@@ -56,6 +56,11 @@ if not SECRET_KEY:
         raise ImproperlyConfigured("SECRET_KEY must be set when DEBUG is off.")
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", default="localhost,127.0.0.1")
+# Render sets this to the service's own onrender.com address. Its health check asks for that
+# address until our own domain is verified, and a refused health check stops the deploy.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 # The React app's address. Used for CORS, CSRF, links in emails and the only
 # allowed WebSocket origin (BACKEND.md section 6).

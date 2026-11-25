@@ -20,6 +20,7 @@ os.environ["DJANGO_ADMIN_PATH"] = "backstage-test"
 # Fixed values, so a developer's backend/.env can't change what the tests expect.
 os.environ["COOKIE_DOMAIN"] = ""
 os.environ["CLIENT_IP_HEADER"] = ""
+os.environ["RENDER_EXTERNAL_HOSTNAME"] = ""
 os.environ["BREVO_DAILY_LIMIT"] = "300"
 os.environ["SUPPORT_EMAIL"] = "support@oinkcast.com"
 # Two small models, so tests can check that a busy model hands over to the next one.

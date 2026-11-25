@@ -476,6 +476,7 @@ The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` e
 | `FRONTEND_URL` | `https://oinkcast.com` (also the only allowed WebSocket origin) |
 | `COOKIE_DOMAIN` | `.oinkcast.com` in production, empty locally |
 | `CLIENT_IP_HEADER` | `CF-Connecting-IP` on Render, empty locally: where the visitor's real IP address is (SECURITY.md section 7) |
+| `RENDER_EXTERNAL_HOSTNAME` | Set by Render itself. Added to `ALLOWED_HOSTS`, because Render's health check uses that address |
 | `DJANGO_ADMIN_PATH` | Secret path for Django Admin, e.g. `backstage-7f3k2/` |
 | `AI_API_KEY` | Google AI Studio API key, from a project without billing so it stays on the free tier (empty = AI acts as unavailable) |
 | `AI_MODELS` | The free Gemini models to try, in order, with their limits, e.g. `gemini-3.5-flash-lite rpm=15 tpm=250000 rpd=500`, one per line or comma-separated (empty = AI acts as unavailable; a typo stops the server at startup) |
