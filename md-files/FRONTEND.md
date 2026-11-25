@@ -52,7 +52,7 @@ frontend/
 │   │   ├── billing/        # 🔵 V2
 │   │   └── sounds/         # 🔵 V2
 │   ├── pages/
-│   ├── hooks/              # shared query hooks: useMe, useSiteConfig
+│   ├── hooks/              # shared query hooks: useMe, useSiteConfig, usePagedQuery
 │   ├── styles/
 │   │   └── index.css       # Tailwind v4 import + @theme tokens (no tailwind.config.js)
 │   ├── test/
@@ -124,6 +124,17 @@ What visitors see at `/` (`features/landing/LandingPage`), from top to bottom:
 - **About Oinkcast** (a short explanation, the free coins note, and *"Make an account"* / *"I already have an account"* buttons) and **About the developer** (a placeholder for now: *"I am still a student, please bear with me. Thank you so much! :>"*), side by side from `md`.
 - The page title (*"Welcome to Oinkcast"*) is for screen readers only.
 - **Online** comes from the server (BACKEND.md section 4, "Landing"). Every page of a logged-in player who finished the welcome step says "I'm here" (`POST /api/me/presence`) every 45 seconds while the tab is showing (`PresenceHeartbeat` in `AppLayout`).
+
+### Lists show one page at a time
+
+However long a list is, only the page on screen is loaded, and only that page loads again after a change. So 10,000 cancelled predictions cost no more than 10.
+
+- `usePagedQuery` loads one page, and `PagedList` shows it with the `Pagination` controls under it (STYLES.md section 7). Never stack pages with "Show more": every refresh would load all of them again.
+- **10 a page** in players' lists (coin history, my rooms, Explore, members, past predictions), **20 a page** in the admin area (`SHORT_PAGE_SIZE` and `LONG_PAGE_SIZE` in `api/pagination.ts`).
+- While another page loads, the last one stays, faded and not clickable, and the list moves back to its top. If a page can't be loaded there's "Try again"; if only refreshing it fails, the page stays with the error above it.
+- **A screen's main list** keeps its page in the address (`?page=3`, `usePageInAddress`), next to its search and filters, so "Back" and a reload open the same page: the coin history, my rooms, Explore, the admin users and the audit log. **A list that's one part of its screen** (members, past predictions, the moderation queues) remembers it only while it's open (`usePageNumber`).
+- A new search or filter starts at page 1.
+- The deck of active predictions is the one exception: see section 9.
 
 ## 4. Theme 🟢 V1
 
@@ -220,11 +231,11 @@ The emails are sent by the backend through Brevo. The frontend provides the page
 
 - **Create room:** name, private or public, member limit (2–30 in V1), then design the coin.
   - `/rooms/new` has two steps: the details ("Next: design the coin"), then the coin designer with "Save coin" or "Skip, use the default coin". A coin waiting for an admin shows *"An Oinkcast admin will take a quick look at your coin first."* with "Go to your room".
-- Each account can own up to 3 rooms. Hide or disable "Create room" at 3. (The home page's "Create room" button counts the owned rooms it has loaded; the server checks the real number.)
+- Each account can own up to 3 rooms. Hide or disable "Create room" at 3. (The home page's "Create room" button uses the server's `owned_room_count`, since the rooms I own can be on any page.)
 - **Join:** invite link or room code (e.g. `BUNNY-7KQ2MX`), or from Explore for public rooms.
   - The invite link (`/join/<code>`) shows the code and a "Join room" button. Visitors see "You're invited!" with "Log in" and "Make an account": the browser remembers the code (localStorage), and after logging in, signing up or the welcome step they land back on the invite. The welcome step doesn't send invite links away before they're remembered.
   - **Have a room code?** on the player home: type the code and join.
-- **My rooms:** the player home lists rooms I own or joined (newest first, "Show more" for older ones), each with its coin, name, private or public, members ("4 / 10") and my role badge, plus an "Explore" button.
+- **My rooms:** the player home lists rooms I own or joined (newest first, 10 a page), each with its coin, name, private or public, members ("4 / 10") and my role badge, plus an "Explore" button.
 - **Room page:** active predictions, past predictions, member list, room coin shown everywhere.
   - Desktop: predictions in the middle, the invite box (owner and mods) and members on the side. Phones: a "Predictions | Members" switch.
   - Visitors of a public room see "Join room" ("Room is full." when there's no space). Private rooms I'm not in show "Room not found", like rooms that don't exist.
@@ -251,8 +262,8 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - Swipe the card left for the next prediction and right for the one before, like a dating app, with a finger, a pen or a mouse. The card follows the drag and tilts (up to 12 degrees). Let go after 80px and it swings out to the side, then tucks in under the new top card, like moving the top card to the bottom of the deck; less, and it springs back. With a single prediction the drag only follows a little (a rubber band) and springs back.
   - A drag starts only after 10px sideways (more sideways than up or down), so taps on answers and page scrolling still work, and a press on the "Coins" field selects text instead. The click at the end of a drag doesn't count.
   - Under the deck: Previous and Next arrow buttons (they loop around too), the place in the deck ("2 of 5", read out when it changes) and *"Swipe the card to see more."* With one prediction there are no controls.
-  - The deck loads every page of active predictions right away, since looping back from the first card needs the last one. Until then the deck doesn't loop, so it never skips a prediction. The deck remembers which prediction is on top through live updates; if that one leaves the list (it got its result), the card that takes its place is on top. A new search starts over at the first card.
-  - Past predictions stay a list with "Show more".
+  - The deck loads only the pages (20 predictions each) around its top card: the page the card is on, and the ones right before and after it (`deckPages.ts`). At most 3 pages, whether the room has 5 active predictions or 10,000. Since the deck loops, the first page's neighbor is the last page. Swiping onto another page loads that page's neighbors, and a card that's still loading can't be swiped to yet. The deck remembers which prediction is on top through live updates; if that one leaves the list (it got its result), the card that takes its place is on top. A new search starts over at the first card.
+  - Past predictions stay a list, 10 a page with page numbers under it.
 - **Search:** a "Search predictions" box above the list finds predictions by their question (any letter case) in the list that's showing, Active or Past (`search` on `GET /rooms/{id}/predictions`). It searches 0.3s after typing stops and keeps the last results on screen while the new ones load. No match: *"No active predictions match "dragons"."*
 - **Pick:** choose an answer, enter coin amount, confirm. Show the most you can still put in: the smaller of your balance and the per-prediction limit minus what you already put in.
   - Members choose by tapping an answer on the card: each answer row of an open prediction is a radio choice, with a pixel radio (`PixelRadio`) next to its totals. The chosen row gets a clear highlight: an Ink border and ring on Surface. Arrow keys move between answers.
@@ -406,7 +417,7 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - User page: balance, coin history, rooms, reports, login method, email verified, joined, last active
   - Actions: ban or unban (reason), adjust coins (reason required, shows before and after), resend verification, send password reset, reset username (reason), delete account (reason)
   - Dangerous actions use a confirm dialog that asks the admin to type the username
-  - **List (`/admin/users`):** a search box (username, email or id, sent 0.3s after typing stops) and the filters All, Banned, Unverified, New, Deleted. A table of user (with Super Admin, Admin, Banned and Deleted badges), email, coins, joined and last active, "Show more" for the next page. On phones the table scrolls sideways inside its frame.
+  - **List (`/admin/users`):** a search box (username, email or id, sent 0.3s after typing stops) and the filters All, Banned, Unverified, New, Deleted. A table of user (with Super Admin, Admin, Banned and Deleted badges), email, coins, joined and last active, 20 a page, with *"Showing 21 to 40 of 1,312."* above it. On phones the table scrolls sideways inside its frame.
   - **User page (`/admin/users/:userId`):** the facts (email, verified, login method, 2FA, coins, last gift, rooms, picks, joined, last active), the ban reason, the rooms they own (links, deleted ones greyed), the newest 20 coin changes (adjustments say which admin and why) and the newest 20 admin actions on them.
   - **Actions card:** "Resend verification email" (only when not verified), "Send password reset", "Reset username"; then Rose "Ban" (or "Unban"), "Adjust coins" and "Delete account". Every action except the two emails asks for a reason (saved in the audit log); ban, adjust coins and delete also ask to type the username. "Adjust coins" shows the balance now and after, refuses to go below 0, and allows up to 10,000 coins at once (the Super Admin up to 1,000,000). Deleting needs "confirm it's you" within 5 minutes. A success notice says what happened.
   - The actions are replaced by a short note on the admin's own page, other admins' pages and deleted accounts (the server refuses those too).
@@ -423,11 +434,11 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - Saving needs a login or "confirm it's you" in the last 5 minutes (the server answers `reauthentication_required`): the page asks to confirm it's you, then saves the same changes.
   - **Oinkcast Admins:** the same groups as a list to read, with *"Only the Super Admin can change these settings."*
 - **Audit log:** list of admin actions with filters (admin, action, user, date).
-  - `/admin/audit-log`: an "Action" drop-down (All actions, or one), "From" and "To" dates (days in Asia/Manila), then a table of when, admin, action (with what changed: "+50 coins (150 to 200)", one line per changed setting, "Handled" or "Dismissed"), about (the user, room or prediction) and reason. "Show more" loads older entries.
+  - `/admin/audit-log`: an "Action" drop-down (All actions, or one), "From" and "To" dates (days in Asia/Manila), then a table of when, admin, action (with what changed: "+50 coins (150 to 200)", one line per changed setting, "Handled" or "Dismissed"), about (the user, room or prediction) and reason, 20 a page. Changing a filter goes back to page 1.
   - Picking an admin's or user's name in the table shows only their entries, as an "Admin: name" or "About: name" chip with an X to remove it.
   - Every filter lives in the address (`?admin=&action=&user=&from=&to=`). A user's admin page links to "Full history in the audit log" (`?user=`).
 - **Admins (Super Admin only):** add or remove Oinkcast Admins.
-  - `/admin/admins`: a table of the Super Admin and every Oinkcast Admin (name linking to their user page, email, and whether 2FA is on: "Off, can't open the admin area yet"). Each Oinkcast Admin has a "Remove" button; the Super Admin has none. "Show more" loads the next page.
+  - `/admin/admins`: a table of the Super Admin and every Oinkcast Admin (name linking to their user page, email, and whether 2FA is on: "Off, can't open the admin area yet"). Each Oinkcast Admin has a "Remove" button; the Super Admin has none. 20 a page.
   - **Add an admin:** search players by username, email or id (the same search as `/admin/users`, first page only). Each result has "Make admin", except admins, banned and deleted accounts (the server refuses those).
   - Adding and removing open a confirm dialog that says what changes ("They need 2FA before the admin area opens for them", or "Their past actions stay in the audit log"). Both need a login or "confirm it's you" in the last 5 minutes: the dialog asks to confirm it's you, then makes the same change.
   - Only the Super Admin sees "Admins" in the admin menu, and the dashboard home's "add or remove admins" links here. An Oinkcast Admin who opens the address sees *"Only the Super Admin can add or remove admins."*

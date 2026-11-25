@@ -1,7 +1,8 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { nextPageNumber } from "../../api/pagination";
 import { fetchRoomPredictions, type PredictionListState } from "../../api/predictions";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
+import { fetchDeckPages } from "./deckPages";
 
 /** Every list of predictions starts with this key, so admins can refresh them all at once. */
 export const PREDICTIONS_QUERY_KEY = ["predictions"];
@@ -16,17 +17,28 @@ export function predictionListQueryKey(roomId: number, state: PredictionListStat
 }
 
 /**
- * A room's active or past predictions, one page at a time ("Show more"). With a search, only
- * the ones whose question contains it. The search is last in the key, so refreshing a list
- * refreshes every search of it too.
+ * One page of a room's active or past predictions. With a search, only the ones whose question
+ * contains it.
  */
-export function useRoomPredictions(roomId: number, state: PredictionListState, search = "") {
-  return useInfiniteQuery({
-    queryKey: [...predictionListQueryKey(roomId, state), search],
-    queryFn: ({ pageParam }) => fetchRoomPredictions(roomId, state, search, pageParam),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
-    // While a new search loads, keep showing the last results instead of an empty list.
+export function useRoomPredictions(roomId: number, state: PredictionListState, search: string, page: number) {
+  return usePagedQuery({
+    listKey: [...predictionListQueryKey(roomId, state), "list", search],
+    page,
+    fetchPage: (pageToFetch) => fetchRoomPredictions(roomId, state, search, pageToFetch),
+  });
+}
+
+/**
+ * The room's active predictions around the deck's top card, which is on `topPage`. While other
+ * pages or a new search load, the last ones stay on screen.
+ */
+export function useDeckPages(roomId: number, search: string, topPage: number) {
+  return useQuery({
+    queryKey: [...predictionListQueryKey(roomId, "active"), "deck", search, topPage],
+    queryFn: () => fetchDeckPages(roomId, search, topPage),
     placeholderData: keepPreviousData,
+    // Pages the deck left aren't kept. After a live update an old copy would have the top card
+    // in another place, on another page, and the deck would go back and forth between the two.
+    gcTime: 0,
   });
 }

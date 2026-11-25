@@ -9,6 +9,7 @@ from apps.accounts.models import User
 from apps.coins import services as coin_services
 from apps.coins.schemas import CoinDesignView, CoinView, build_coin_design_view
 from apps.common import clock
+from apps.common.pagination import Page
 from apps.common.schemas import UserSummary, user_summary
 from apps.rooms import services as room_services
 from apps.rooms.models import (
@@ -50,6 +51,12 @@ class RoomCard(Schema):
     my_role: str | None
     coin: CoinView | None
     created_at: datetime
+
+
+class MyRoomsPage(Page[RoomCard]):
+    """One page of my rooms, and how many rooms I own on every page together."""
+
+    owned_room_count: int
 
 
 class RoomDetail(Schema):

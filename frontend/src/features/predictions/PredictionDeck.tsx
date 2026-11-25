@@ -5,6 +5,7 @@ import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
 import { ArrowLeftIcon, ArrowRightIcon } from "../../components/Icons";
 import { joinClassNames } from "../../components/joinClassNames";
+import type { DeckPredictions } from "./deckPages";
 import { PredictionCard } from "./PredictionCard";
 import type { SwipeDirection } from "./swipeMath";
 import { useCardSwipe, type CardUnderneath } from "./useCardSwipe";
@@ -25,13 +26,12 @@ const UNDER_CARD_SHOWN_CLASSES: Record<CardUnderneath, string> = {
 };
 
 type Props = {
-  /** The active predictions loaded so far, newest first. */
-  predictions: Prediction[];
+  /** The active predictions loaded so far. */
+  predictions: DeckPredictions;
   /** How many there are in all, loaded or not. */
   totalCount: number;
-  hasMore: boolean;
-  isLoadingMore: boolean;
-  onLoadMore: () => void;
+  /** Told where the top card is in the whole deck, so the pages around it get loaded. */
+  onTopIndexChange: (topIndex: number) => void;
   room: RoomDetail;
   /** The server's clock right now, in milliseconds (useServerNow). */
   serverNow: number;
@@ -62,35 +62,32 @@ type DeckCard = {
 export function PredictionDeck({
   predictions,
   totalCount,
-  hasMore,
-  isLoadingMore,
-  onLoadMore,
+  onTopIndexChange,
   room,
   serverNow,
   canManage,
 }: Props) {
-  const [topCard, setTopCard] = useState<TopCard>({ predictionId: predictions[0]?.id ?? null, index: 0 });
-  const topIndex = findTopIndex(predictions, topCard);
-  const lastIndex = predictions.length - 1;
-  // Going around from the last card to the first (or back) waits until every page is loaded,
-  // so the loop never skips predictions.
-  const canLoopAround = !hasMore;
+  const [topCard, setTopCard] = useState<TopCard>({
+    predictionId: predictions.get(0)?.id ?? null,
+    index: 0,
+  });
+  const topIndex = findTopIndex(predictions, totalCount, topCard);
+  const topPrediction = predictions.get(topIndex);
+  if (topPrediction !== undefined && topPrediction.id !== topCard.predictionId) {
+    // Another card got on top without a swipe: the last one left the list, or this one was
+    // still loading. From now on it's the one that stays on top, whatever is posted.
+    setTopCard({ predictionId: topPrediction.id, index: topIndex });
+  }
 
-  /** The card a swipe brings, or null when there's no other card to go to. */
+  /** The card a swipe brings, or null when there's no other card, or it's still loading. */
   function indexBroughtBy(direction: SwipeDirection): number | null {
-    if (predictions.length < 2) {
+    if (totalCount < 2) {
       return null;
     }
-    if (direction === "left") {
-      if (topIndex < lastIndex) {
-        return topIndex + 1;
-      }
-      return canLoopAround ? 0 : null;
-    }
-    if (topIndex > 0) {
-      return topIndex - 1;
-    }
-    return canLoopAround ? lastIndex : null;
+    const step = direction === "left" ? 1 : -1;
+    // Adding the total first keeps the card before the first one (-1) in the deck: it's the last.
+    const index = (topIndex + step + totalCount) % totalCount;
+    return predictions.has(index) ? index : null;
   }
 
   function canGo(direction: SwipeDirection): boolean {
@@ -102,7 +99,7 @@ export function PredictionDeck({
     if (index === null) {
       return;
     }
-    const prediction = predictions[index];
+    const prediction = predictions.get(index);
     if (prediction !== undefined) {
       setTopCard({ predictionId: prediction.id, index });
     }
@@ -113,16 +110,11 @@ export function PredictionDeck({
     onSwiped: showCardBroughtBy,
   });
 
-  // The deck loops, so it needs every card: the one before the first is the very last.
-  const shouldLoadMore = hasMore && !isLoadingMore;
-  useEffect(() => {
-    if (shouldLoadMore) {
-      onLoadMore();
-    }
-  }, [shouldLoadMore, onLoadMore]);
+  // Swipes move the top card, and so do live updates (a new prediction pushes it down).
+  useEffect(() => onTopIndexChange(topIndex), [topIndex, onTopIndexChange]);
 
-  if (predictions[topIndex] === undefined) {
-    return null;
+  if (topPrediction === undefined) {
+    return <p className="text-ink-soft">Loading...</p>;
   }
   const position = `${topIndex + 1} of ${totalCount}`;
   const deckCards = cardsAround(predictions, topIndex, {
@@ -221,13 +213,13 @@ type IndexesUnderneath = Record<CardUnderneath, number | null>;
  * same card, so it's listed once.
  */
 function cardsAround(
-  predictions: Prediction[],
+  predictions: DeckPredictions,
   topIndex: number,
   indexesUnderneath: IndexesUnderneath,
 ): DeckCard[] {
   const deckCardsByIndex = new Map<number, DeckCard>();
 
-  const topPrediction = predictions[topIndex];
+  const topPrediction = predictions.get(topIndex);
   if (topPrediction !== undefined) {
     deckCardsByIndex.set(topIndex, {
       prediction: topPrediction,
@@ -248,7 +240,7 @@ function cardsAround(
       alreadyListed.broughtBy.push(cardUnderneath);
       continue;
     }
-    const prediction = predictions[index];
+    const prediction = predictions.get(index);
     if (prediction !== undefined) {
       deckCardsByIndex.set(index, { prediction, index, isTop: false, broughtBy: [cardUnderneath] });
     }
@@ -261,10 +253,11 @@ function cardsAround(
  * The top card's place in the list. Live updates can move it (a new prediction on top) or take
  * it away (it got its result): then the card that took its place is on top.
  */
-function findTopIndex(predictions: Prediction[], topCard: TopCard): number {
-  const currentIndex = predictions.findIndex((prediction) => prediction.id === topCard.predictionId);
-  if (currentIndex !== -1) {
-    return currentIndex;
+function findTopIndex(predictions: DeckPredictions, totalCount: number, topCard: TopCard): number {
+  for (const [index, prediction] of predictions) {
+    if (prediction.id === topCard.predictionId) {
+      return index;
+    }
   }
-  return Math.max(0, Math.min(topCard.index, predictions.length - 1));
+  return Math.max(0, Math.min(topCard.index, totalCount - 1));
 }

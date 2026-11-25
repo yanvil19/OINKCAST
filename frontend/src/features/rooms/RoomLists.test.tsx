@@ -71,6 +71,45 @@ describe("ExplorePage", () => {
     expect(searches.map((request) => request.query.get("search"))).toEqual([null, "film"]);
   });
 
+  it("pages through the public rooms, and starts over for a new search", async () => {
+    fakeApi({
+      "GET /api/me": PLAYER_ANSWER,
+      "GET /api/rooms/public": (request) => {
+        const page = Number(request.query.get("page"));
+        const search = request.query.get("search") ?? "all";
+        const room = sampleRoomCard({ id: page, name: `Room ${search} ${page}`, my_role: null });
+        return { status: 200, body: samplePage([room], { page, page_size: 10, count: 25 }) };
+      },
+    });
+    const { user, router } = renderApp("/explore");
+    await screen.findByText("Room all 1");
+
+    await user.click(screen.getByRole("button", { name: "Page 3" }));
+    expect(await screen.findByText("Room all 3")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?page=3");
+    await user.type(screen.getByLabelText("Search rooms"), "film");
+
+    expect(await screen.findByText("Room film 1")).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+  });
+
+  it("opens the page and the search in the address", async () => {
+    fakeApi({
+      "GET /api/me": PLAYER_ANSWER,
+      "GET /api/rooms/public": (request) => {
+        const page = Number(request.query.get("page"));
+        const search = request.query.get("search") ?? "all";
+        const room = sampleRoomCard({ id: page, name: `Room ${search} ${page}`, my_role: null });
+        return { status: 200, body: samplePage([room], { page, page_size: 10, count: 25 }) };
+      },
+    });
+
+    renderApp("/explore?search=film&page=2");
+
+    expect(await screen.findByText("Room film 2")).toBeInTheDocument();
+    expect(screen.getByLabelText("Search rooms")).toHaveValue("film");
+  });
+
   it("joins a public room and opens it", async () => {
     const sentRequests = fakeApi({
       "GET /api/me": PLAYER_ANSWER,

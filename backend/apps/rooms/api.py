@@ -17,6 +17,7 @@ from apps.rooms.schemas import (
     CreateRoomRequest,
     InviteCodeResponse,
     MemberView,
+    MyRoomsPage,
     RoomCard,
     RoomDetail,
     UpdateRoomRequest,
@@ -49,7 +50,7 @@ def get_viewable_room(request: HttpRequest, room_id: int) -> Room:
     return room
 
 
-@router.get("/rooms/mine", response=Page[RoomCard])
+@router.get("/rooms/mine", response=MyRoomsPage)
 def list_my_rooms(request: HttpRequest, page_params: Query[PageParams]) -> dict[str, Any]:
     """Rooms I own or joined, newest first."""
     memberships = room_services.my_memberships(request.user)
@@ -59,7 +60,11 @@ def list_my_rooms(request: HttpRequest, page_params: Query[PageParams]) -> dict[
         build_room_card(membership.room, my_role=membership.role, system_settings=system_settings)
         for membership in page.items
     ]
-    return {"items": items, **page.info()}
+    return {
+        "items": items,
+        "owned_room_count": room_services.count_owned_rooms(request.user),
+        **page.info(),
+    }
 
 
 @router.get("/rooms/public", response=Page[RoomCard])

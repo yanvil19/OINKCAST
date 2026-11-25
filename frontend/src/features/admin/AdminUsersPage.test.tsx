@@ -82,6 +82,45 @@ describe("AdminUsersPage", () => {
     expect(within(adminMenu).getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("shows one page of users, and which ones they are", async () => {
+    const sentRequests = fakeApi({
+      "GET /api/me": ADMIN_ANSWER,
+      "GET /api/admin/users": (request) => {
+        const page = Number(request.query.get("page"));
+        const user = sampleUserRow({ id: page, username: `player_${page}` });
+        return { status: 200, body: samplePage([user], { page, count: 1_312 }) };
+      },
+    });
+    const { user } = renderApp("/admin/users");
+    await screen.findByText("player_1");
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+
+    expect(await screen.findByText("player_2")).toBeInTheDocument();
+    expect(screen.queryByText("player_1")).not.toBeInTheDocument();
+    expect(screen.getByText("Showing 21 to 21 of 1,312.")).toBeInTheDocument();
+    const userRequests = sentRequests.filter((request) => request.path === "/api/admin/users");
+    expect(userRequests.map((request) => request.query.get("page"))).toEqual(["1", "2"]);
+  });
+
+  it("opens the search, filter and page in the address", async () => {
+    const sentRequests = fakeApi({
+      "GET /api/me": ADMIN_ANSWER,
+      "GET /api/admin/users": {
+        status: 200,
+        body: samplePage([sampleUserRow()], { page: 3, count: 60 }),
+      },
+    });
+
+    renderApp("/admin/users?search=sunny&filter=banned&page=3");
+
+    expect(await screen.findByText("Page 3 of 3")).toBeInTheDocument();
+    expect(screen.getByLabelText("Search by username, email or id")).toHaveValue("sunny");
+    const request = sentRequests.find((sentRequest) => sentRequest.path === "/api/admin/users");
+    expect(request?.query.get("filter")).toBe("banned");
+    expect(request?.query.get("page")).toBe("3");
+  });
+
   it("searches and filters on the server", async () => {
     const sentRequests = fakeApi({
       "GET /api/me": ADMIN_ANSWER,

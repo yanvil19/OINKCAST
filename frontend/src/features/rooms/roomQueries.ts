@@ -1,7 +1,7 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import { nextPageNumber } from "../../api/pagination";
 import { fetchMembers, fetchMyRooms, fetchPublicRooms, fetchRoom } from "../../api/rooms";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 /**
  * Query keys for rooms. Everything about rooms starts with "rooms", so joining, leaving or
@@ -22,23 +22,17 @@ export function membersQueryKey(roomId: number) {
   return ["rooms", "members", roomId];
 }
 
-/** Rooms I own or joined, one page at a time ("Show more"). */
-export function useMyRooms() {
-  return useInfiniteQuery({
-    queryKey: MY_ROOMS_QUERY_KEY,
-    queryFn: ({ pageParam }) => fetchMyRooms(pageParam),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
-  });
+/** One page of the rooms I own or joined, newest first. */
+export function useMyRooms(page: number) {
+  return usePagedQuery({ listKey: MY_ROOMS_QUERY_KEY, page, fetchPage: fetchMyRooms });
 }
 
-/** Public rooms whose name contains `search` (all of them when it's empty). */
-export function usePublicRooms(search: string) {
-  return useInfiniteQuery({
-    queryKey: publicRoomsQueryKey(search),
-    queryFn: ({ pageParam }) => fetchPublicRooms(pageParam, search),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
+/** One page of the public rooms whose name contains `search` (all of them when it's empty). */
+export function usePublicRooms(search: string, page: number) {
+  return usePagedQuery({
+    listKey: publicRoomsQueryKey(search),
+    page,
+    fetchPage: (pageToFetch) => fetchPublicRooms(pageToFetch, search),
   });
 }
 
@@ -50,12 +44,11 @@ export function useRoom(roomId: number) {
   });
 }
 
-/** A room's members (owner first, then mods), one page at a time ("Show more"). */
-export function useMembers(roomId: number) {
-  return useInfiniteQuery({
-    queryKey: membersQueryKey(roomId),
-    queryFn: ({ pageParam }) => fetchMembers(roomId, pageParam),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
+/** One page of a room's members: the owner first, then mods, then members. */
+export function useMembers(roomId: number, page: number) {
+  return usePagedQuery({
+    listKey: membersQueryKey(roomId),
+    page,
+    fetchPage: (pageToFetch) => fetchMembers(roomId, pageToFetch),
   });
 }

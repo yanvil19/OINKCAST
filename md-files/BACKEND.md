@@ -101,6 +101,8 @@ Our endpoints are under `/api/`. Auth uses session cookies from allauth, whose o
 
 Every `/api/` endpoint needs a logged-in user who finished the welcome step, except `/health`, `/config`, `/landing`, `/me`, `/me/onboarding` and `/me/delete`. Others get `403` with code `onboarding_required`.
 
+Every list is **paginated** (`apps/common/pagination.py`): `?page=` (from 1) and `page_size=` (20 unless given, at most 100). The answer has `items`, `count` (the whole list), `page`, `page_size` and `server_time`. A page past the end gives the **last page**, so a list that got shorter never looks empty.
+
 ### Site 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
@@ -138,7 +140,7 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 ### Rooms 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/rooms/mine` | Rooms I own or joined |
+| GET | `/rooms/mine` | Rooms I own or joined (paginated), with `owned_room_count`: how many I own on every page together |
 | GET | `/rooms/public?search=` | Browse public rooms (paginated) |
 | POST | `/rooms` | Create room (max 3 owned, limit 2–30 in V1) |
 | GET | `/rooms/{id}` | Room details, my role, invite code (owner and mods only) |
@@ -157,6 +159,7 @@ Every `/api/` endpoint needs a logged-in user who finished the welcome step, exc
 |---|---|---|
 | GET | `/rooms/{id}/predictions?state=active\|past&search=` | Active or past predictions (paginated), with my pick and server time. `search` (up to 200 characters) keeps the questions that contain it, in any letter case. Plays the room's due minigame rounds first |
 | POST | `/rooms/{id}/predictions` | Create (owner or mod) |
+| GET | `/predictions/{id}` | One prediction with my pick, for anyone who can see its room. The app asks for it when a result arrives for a prediction that isn't on screen |
 | POST | `/predictions/{id}/picks` | Make a pick, or add coins to my pick |
 | POST | `/predictions/{id}/lock` | Lock now, before the timer ends (owner or mod) |
 | POST | `/predictions/{id}/resolve` | Pick correct answer (owner or mod), locks first if still open |

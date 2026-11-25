@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import { pageQuery, type Page } from "./pagination";
+import { pageQuery, SHORT_PAGE_SIZE, type Page } from "./pagination";
 
 // Field names match the server's JSON (BACKEND.md section 4, "Piggy Bank").
 
@@ -28,7 +28,7 @@ export type CoinHistoryPrediction = {
 
 /** My coin history, newest first. */
 export function fetchCoinHistory(page: number): Promise<Page<CoinHistoryEntry>> {
-  return apiRequest<Page<CoinHistoryEntry>>(`/api/piggybank/history?${pageQuery(page)}`);
+  return apiRequest<Page<CoinHistoryEntry>>(`/api/piggybank/history?${pageQuery(page, SHORT_PAGE_SIZE)}`);
 }
 
 /** The piggy bank after opening the daily gift (POST /api/piggybank/gift). */

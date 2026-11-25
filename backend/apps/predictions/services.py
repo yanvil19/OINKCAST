@@ -50,7 +50,7 @@ from apps.predictions.rewards import PickAmount, calculate_resolve_outcome
 from apps.realtime import broadcast
 from apps.rooms.errors import RoomNotFoundError
 from apps.rooms.models import Room
-from apps.rooms.permissions import Role, require_room_role
+from apps.rooms.permissions import Role, can_view_room, require_room_role
 from apps.sitesettings.models import SystemSettings
 from apps.sitesettings.services import ensure_not_in_maintenance, get_system_settings
 
@@ -87,6 +87,17 @@ def get_visible_prediction(prediction_id: int) -> Prediction:
     )
     if prediction is None:
         raise PredictionNotFoundError()
+    return prediction
+
+
+def get_viewable_prediction(*, user: User, prediction_id: int, viewer_is_admin: bool) -> Prediction:
+    """
+    A prediction this user may look at: anyone who can see its room. Private rooms answer
+    "not found" to outsiders, like the room's list of predictions.
+    """
+    prediction = get_visible_prediction(prediction_id)
+    if not can_view_room(user, prediction.room, viewer_is_admin=viewer_is_admin):
+        raise RoomNotFoundError()
     return prediction
 
 

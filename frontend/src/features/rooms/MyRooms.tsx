@@ -1,16 +1,15 @@
-import { describeApiError } from "../../api/client";
-import type { RoomCard } from "../../api/rooms";
 import { Button, ButtonLink } from "../../components/Button";
 import { PlusIcon, SearchIcon } from "../../components/Icons";
-import { Notice } from "../../components/Notice";
+import { PagedList } from "../../components/PagedList";
+import { usePageInAddress } from "../../hooks/usePageInAddress";
 import { useSiteConfig } from "../../hooks/useSiteConfig";
 import { RoomCardLink } from "./RoomCardLink";
 import { useMyRooms } from "./roomQueries";
 
 /** "Your rooms" on the player home (FRONTEND.md section 3): rooms I own or joined, newest first. */
 export function MyRooms() {
-  const myRooms = useMyRooms();
-  const rooms = myRooms.data?.pages.flatMap((page) => page.items) ?? [];
+  const [page, goToPage] = usePageInAddress();
+  const myRooms = useMyRooms(page);
 
   return (
     <section aria-labelledby="my-rooms-heading" className="space-y-4">
@@ -23,53 +22,45 @@ export function MyRooms() {
             <SearchIcon />
             Explore
           </ButtonLink>
-          <CreateRoomButton rooms={rooms} />
+          <CreateRoomButton ownedRoomCount={myRooms.data?.owned_room_count ?? 0} />
         </div>
       </div>
 
-      {myRooms.error && <Notice tone="error">{describeApiError(myRooms.error)}</Notice>}
-
-      {myRooms.isSuccess && rooms.length === 0 && (
-        <p className="text-ink-soft">
-          You're not in any rooms yet. Make one for your friends, join one with an invite code, or explore the
-          public rooms.
-        </p>
-      )}
-
-      {rooms.length > 0 && (
-        <ul aria-label="Your rooms" className="space-y-3">
-          {rooms.map((room) => (
-            <RoomCardLink key={room.id} room={room} />
-          ))}
-        </ul>
-      )}
-
-      {myRooms.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={myRooms.isFetchingNextPage}
-          onClick={() => void myRooms.fetchNextPage()}
-        >
-          {myRooms.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
-      )}
+      <PagedList
+        list={myRooms}
+        page={page}
+        onPageChange={goToPage}
+        label="Your rooms"
+        empty={
+          <p className="text-ink-soft">
+            You're not in any rooms yet. Make one for your friends, join one with an invite code, or explore
+            the public rooms.
+          </p>
+        }
+      >
+        {(roomsPage) => (
+          <ul aria-label="Your rooms" className="space-y-3">
+            {roomsPage.items.map((room) => (
+              <RoomCardLink key={room.id} room={room} />
+            ))}
+          </ul>
+        )}
+      </PagedList>
     </section>
   );
 }
 
 type CreateRoomButtonProps = {
-  rooms: RoomCard[];
+  ownedRoomCount: number;
 };
 
 /**
  * "Create room", disabled once I own the most rooms allowed (FRONTEND.md section 8). Only a
- * convenience: it counts the rooms loaded so far, and the server checks the real number.
+ * convenience: the server checks the number again.
  */
-function CreateRoomButton({ rooms }: CreateRoomButtonProps) {
+function CreateRoomButton({ ownedRoomCount }: CreateRoomButtonProps) {
   const siteConfig = useSiteConfig();
   const maxOwnedRooms = siteConfig.data?.limits.max_owned_rooms;
-  const ownedRoomCount = rooms.filter((room) => room.my_role === "owner").length;
 
   if (maxOwnedRooms !== undefined && ownedRoomCount >= maxOwnedRooms) {
     return (

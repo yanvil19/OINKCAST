@@ -4,7 +4,7 @@
  * removing need a login or "confirm it's you" in the last 5 minutes (`reauthentication_required`).
  */
 import { apiRequest } from "./client";
-import { pageQuery, type Page } from "./pagination";
+import { LONG_PAGE_SIZE, pageQuery, type Page } from "./pagination";
 
 export type AdminTeamMember = {
   id: number;
@@ -16,7 +16,7 @@ export type AdminTeamMember = {
 };
 
 export function fetchAdminTeam(page: number): Promise<Page<AdminTeamMember>> {
-  return apiRequest<Page<AdminTeamMember>>(`/api/admin/admins?${pageQuery(page)}`);
+  return apiRequest<Page<AdminTeamMember>>(`/api/admin/admins?${pageQuery(page, LONG_PAGE_SIZE)}`);
 }
 
 /** Errors: `already_admin`, `cannot_act_on_admin` (deleted or banned accounts), `user_not_found`. */

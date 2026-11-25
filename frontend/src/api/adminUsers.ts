@@ -4,7 +4,7 @@
  * answers `cannot_act_on_admin`.
  */
 import { apiRequest } from "./client";
-import { pageQuery, type Page } from "./pagination";
+import { LONG_PAGE_SIZE, pageQuery, type Page } from "./pagination";
 import type { CoinChangeReason } from "./piggyBank";
 import type { UserSummary } from "./rooms";
 
@@ -99,7 +99,7 @@ export function fetchAdminUsers(page: number, { search, filter }: UserSearch): P
   if (filter !== null) {
     filters.filter = filter;
   }
-  return apiRequest<Page<AdminUserRow>>(`/api/admin/users?${pageQuery(page, filters)}`);
+  return apiRequest<Page<AdminUserRow>>(`/api/admin/users?${pageQuery(page, LONG_PAGE_SIZE, filters)}`);
 }
 
 export function fetchAdminUser(userId: number): Promise<AdminUserDetail> {

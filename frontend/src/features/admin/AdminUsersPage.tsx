@@ -1,15 +1,16 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 
 import type { AdminUserRow, UserFilter } from "../../api/adminUsers";
-import { describeApiError } from "../../api/client";
-import { Button } from "../../components/Button";
+import type { Page } from "../../api/pagination";
 import { formatDate } from "../../components/formatDate";
 import { SearchIcon } from "../../components/Icons";
-import { Notice } from "../../components/Notice";
+import { PagedList } from "../../components/PagedList";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { TextInput } from "../../components/TextInput";
 import { TextLink } from "../../components/TextLink";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { usePageInAddress } from "../../hooks/usePageInAddress";
 import {
   ADMIN_TABLE_BODY_CLASSES,
   ADMIN_TABLE_CELL_CLASSES,
@@ -39,8 +40,10 @@ const NUMBER_FORMAT = new Intl.NumberFormat("en");
 
 /** /admin/users (FRONTEND.md section 20): search users by username, email or id, with filters. */
 export function AdminUsersPage() {
-  const [typedSearch, setTypedSearch] = useState("");
-  const [filterChoice, setFilterChoice] = useState<FilterChoice>("all");
+  const [searchParams] = useSearchParams();
+  // "Back" from a user's page opens the page it was on, with its search and filter.
+  const [typedSearch, setTypedSearch] = useState(searchParams.get("search") ?? "");
+  const [filterChoice, setFilterChoice] = useState(readFilterChoice(searchParams.get("filter")));
   const search = useDebouncedValue(typedSearch.trim(), SEARCH_DELAY_MS);
 
   let filter: UserFilter | null = null;
@@ -76,33 +79,39 @@ export function AdminUsersPage() {
   );
 }
 
+/** The filter in the address, or all users. */
+function readFilterChoice(text: string | null): FilterChoice {
+  const option = FILTER_OPTIONS.find(({ value }) => value === text);
+  return option?.value ?? "all";
+}
+
 function UserResults({ search, filter }: { search: string; filter: UserFilter | null }) {
-  const users = useAdminUsers(search, filter);
+  const [page, goToPage] = usePageInAddress({ search, filter: filter ?? "" });
+  const users = useAdminUsers(search, filter, page);
 
-  if (users.isPending) {
-    return <p className="text-ink-soft">Loading users...</p>;
-  }
+  return (
+    <PagedList
+      list={users}
+      page={page}
+      onPageChange={goToPage}
+      label="Users"
+      loadingText="Loading users..."
+      empty={<p className="text-ink-soft">No users match.</p>}
+    >
+      {(usersPage) => <UserTable usersPage={usersPage} />}
+    </PagedList>
+  );
+}
 
-  if (users.isError) {
-    return (
-      <div className="space-y-4">
-        <Notice tone="error">{describeApiError(users.error)}</Notice>
-        <Button onClick={() => void users.refetch()}>Try again</Button>
-      </div>
-    );
-  }
-
-  const allUsers = users.data.pages.flatMap((page) => page.items);
-  if (allUsers.length === 0) {
-    return <p className="text-ink-soft">No users match.</p>;
-  }
-  // Every page carries the same total, so any page will do.
-  const totalCount = users.data.pages[0]?.count ?? allUsers.length;
+function UserTable({ usersPage }: { usersPage: Page<AdminUserRow> }) {
+  const firstPlace = (usersPage.page - 1) * usersPage.page_size + 1;
+  const lastPlace = firstPlace + usersPage.items.length - 1;
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-soft">
-        Showing {NUMBER_FORMAT.format(allUsers.length)} of {NUMBER_FORMAT.format(totalCount)}.
+        Showing {NUMBER_FORMAT.format(firstPlace)} to {NUMBER_FORMAT.format(lastPlace)} of{" "}
+        {NUMBER_FORMAT.format(usersPage.count)}.
       </p>
       <div className={ADMIN_TABLE_FRAME_CLASSES}>
         <table className="w-full min-w-xl text-left">
@@ -126,22 +135,12 @@ function UserResults({ search, filter }: { search: string; filter: UserFilter | 
             </tr>
           </thead>
           <tbody className={ADMIN_TABLE_BODY_CLASSES}>
-            {allUsers.map((user) => (
+            {usersPage.items.map((user) => (
               <UserRow key={user.id} user={user} />
             ))}
           </tbody>
         </table>
       </div>
-      {users.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={users.isFetchingNextPage}
-          onClick={() => void users.fetchNextPage()}
-        >
-          {users.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
-      )}
     </div>
   );
 }

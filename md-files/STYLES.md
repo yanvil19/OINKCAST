@@ -277,6 +277,8 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel to the answer's share of the players who picked; above it the label and the votes ("3 votes [75%]", pixel font), below it the answer's coins (`mono-label`). The text sits above and below the track, never on the fill, so it reads well in both themes |
 | `SegmentedControl` | A row of buttons in a `rounded-full` Line-bordered pill where one is chosen (Ink with Page text), e.g. "Active / Past" predictions |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
+| `PagedList` | A list that shows one page at a time (FRONTEND.md section 3), with `Pagination` under it. While another page loads, the page showing fades to 60% and can't be clicked |
+| `Pagination` | Under a list: Previous and Next arrow buttons (Secondary) and the page numbers between them, 44px each to tap. The page showing is Ink with Page text, the others Ink Soft (Surface on hover), and "..." stands for the pages left out. At most 7 places, so the buttons stay put from page to page. Where the list is narrow (under 512px: phones, the members on the side), `mono-label` *"Page 2 of 9"* takes the numbers' place. Not shown for a single page |
 | `RoomCardLink` | A room in a list: a Card-like row with the room's coin on Surface, the name, `mono-label` details (private or public, members) and the role badge. Lifts on hover |
 | `CoinIcon` | The room's coin design, or the default coin |
 | `PiggyBank` | Pixel piggy sprite with the balance below it |

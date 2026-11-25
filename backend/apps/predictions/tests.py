@@ -26,6 +26,7 @@ from conftest import (
     change_settings,
     make_pick,
     move_lock_time_to_the_past,
+    owner_of,
     run_at_the_same_time,
 )
 
@@ -462,6 +463,59 @@ def test_private_room_predictions_are_not_found_for_outsiders(make_user, make_ro
 
     assert response.status_code == 404
     assert response.json()["code"] == "room_not_found"
+
+
+def test_one_prediction_shows_my_pick(make_user, make_room, make_prediction, api_client) -> None:
+    member = make_user()
+    room = make_room(members=(member,))
+    prediction = make_prediction(room=room)
+    make_pick(member, prediction, answer_index=0, amount=80)
+
+    response = api_client(member).get(f"/api/predictions/{prediction.pk}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == prediction.pk
+    assert response.json()["my_pick"]["amount"] == 80
+
+
+def test_one_prediction_in_a_private_room_is_not_found_for_outsiders(
+    make_user, make_room, make_prediction, api_client
+) -> None:
+    outsider = make_user()
+    prediction = make_prediction(room=make_room())
+
+    response = api_client(outsider).get(f"/api/predictions/{prediction.pk}")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "room_not_found"
+
+
+def test_one_removed_prediction_is_not_found(make_user, make_room, make_prediction, api_client) -> None:
+    member = make_user()
+    prediction = make_prediction(room=make_room(members=(member,)))
+    Prediction.objects.filter(pk=prediction.pk).update(removed_at=clock.now())
+
+    response = api_client(member).get(f"/api/predictions/{prediction.pk}")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "prediction_not_found"
+
+
+def test_past_predictions_only_send_the_page_asked_for(
+    make_user, make_room, make_prediction, api_client
+) -> None:
+    member = make_user()
+    room = make_room(members=(member,))
+    for number in range(5):
+        prediction = make_prediction(room=room, question=f"Question number {number}?")
+        prediction_services.cancel_prediction(user=owner_of(room), prediction_id=prediction.pk)
+
+    response = api_client(member).get(f"/api/rooms/{room.pk}/predictions?state=past&page=2&page_size=2")
+
+    assert response.status_code == 200
+    questions = [prediction["question"] for prediction in response.json()["items"]]
+    assert questions == ["Question number 2?", "Question number 1?"]
+    assert response.json()["count"] == 5
 
 
 # --- Two requests at the same time (PostgreSQL only) ------------------------

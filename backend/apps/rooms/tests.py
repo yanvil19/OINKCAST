@@ -237,6 +237,19 @@ def test_deleting_a_room_refunds_its_open_predictions(make_user, make_room, make
     assert CoinLedger.objects.filter(prediction=prediction, reason="refund").count() == 2
 
 
+def test_my_rooms_count_the_rooms_i_own_on_every_page(make_user, make_room, api_client) -> None:
+    player = make_user()
+    make_room(owner=player, name="My first room")
+    make_room(owner=player, name="My second room")
+    make_room(members=(player,), name="Someone else's room")
+
+    first_page = api_client(player).get("/api/rooms/mine?page=1&page_size=1").json()
+
+    assert len(first_page["items"]) == 1
+    assert first_page["count"] == 3
+    assert first_page["owned_room_count"] == 2
+
+
 def test_deleted_rooms_are_gone_for_everyone(make_user, make_room, api_client) -> None:
     member = make_user()
     room = make_room(members=(member,))

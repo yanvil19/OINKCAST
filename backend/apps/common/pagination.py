@@ -7,6 +7,7 @@ Usage in an endpoint:
     return {"items": [...from page.items...], **page.info()}
 """
 
+import math
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -55,14 +56,21 @@ class PageResult:
 
 
 def paginate(queryset: QuerySet, page_params: PageParams) -> PageResult:
-    """Cut one page out of an ordered queryset."""
+    """
+    Cut one page out of an ordered queryset. A page past the end gives the last page instead,
+    so a list that got shorter while someone was on its last page doesn't look empty.
+    """
     total_count = queryset.count()
-    start_index = (page_params.page - 1) * page_params.page_size
+    # An empty list still has one (empty) page.
+    last_page = max(1, math.ceil(total_count / page_params.page_size))
+    page_number = min(page_params.page, last_page)
+
+    start_index = (page_number - 1) * page_params.page_size
     end_index = start_index + page_params.page_size
     items = list(queryset[start_index:end_index])
     return PageResult(
         items=items,
         count=total_count,
-        page=page_params.page,
+        page=page_number,
         page_size=page_params.page_size,
     )

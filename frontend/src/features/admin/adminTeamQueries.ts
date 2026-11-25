@@ -1,16 +1,9 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-
 import { fetchAdminTeam } from "../../api/adminTeam";
-import { nextPageNumber } from "../../api/pagination";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 export const ADMIN_TEAM_QUERY_KEY = ["admin-team"];
 
-/** The Super Admin and every Oinkcast Admin, one page at a time ("Show more"). */
-export function useAdminTeam() {
-  return useInfiniteQuery({
-    queryKey: ADMIN_TEAM_QUERY_KEY,
-    queryFn: ({ pageParam }) => fetchAdminTeam(pageParam),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
-  });
+/** One page of the Super Admin and every Oinkcast Admin. */
+export function useAdminTeam(page: number) {
+  return usePagedQuery({ listKey: ADMIN_TEAM_QUERY_KEY, page, fetchPage: fetchAdminTeam });
 }

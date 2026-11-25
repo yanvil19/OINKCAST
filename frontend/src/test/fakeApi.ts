@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { sampleLandingStats, samplePage, sampleSiteConfig } from "./sampleData";
+import { sampleLandingStats, sampleMyRoomsPage, sampleSiteConfig } from "./sampleData";
 
 /** One answer from the fake backend: an HTTP status and a JSON body. */
 export type FakeAnswer = {
@@ -50,7 +50,7 @@ const DEFAULT_ANSWERS: FakeAnswers = {
   "GET /api/me": NOT_LOGGED_IN_ANSWER,
   "GET /api/config": { status: 200, body: sampleSiteConfig() },
   "GET /_allauth/browser/v1/auth/session": NO_LOGIN_STEP_ANSWER,
-  "GET /api/rooms/mine": { status: 200, body: samplePage([]) },
+  "GET /api/rooms/mine": { status: 200, body: sampleMyRoomsPage() },
   "GET /api/landing": { status: 200, body: sampleLandingStats() },
   "POST /api/me/presence": { status: 200, body: { ok: true } },
 };

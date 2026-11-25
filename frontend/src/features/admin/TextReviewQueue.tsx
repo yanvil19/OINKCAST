@@ -13,6 +13,7 @@ import { Card } from "../../components/Card";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
+import { usePageNumber } from "../../hooks/usePageNumber";
 import { DeleteRoomAsAdmin } from "./DeleteRoomAsAdmin";
 import { FLAGGED_KIND_LABELS } from "./moderationLabels";
 import { MODERATION_QUERY_KEY, useFlaggedContent } from "./moderationQueries";
@@ -32,13 +33,16 @@ type QueueProps = {
  */
 export function TextReviewQueue({ onDone }: QueueProps) {
   const [status, setStatus] = useState<ReviewStatus>("open");
-  const flaggedContent = useFlaggedContent(status);
+  const [page, goToPage] = usePageNumber(status);
+  const flaggedContent = useFlaggedContent(status, page);
 
   return (
     <div className="space-y-4">
       <ReviewStatusFilter label="Show text" value={status} onChange={setStatus} />
       <QueueList
         list={flaggedContent}
+        page={page}
+        onPageChange={goToPage}
         label="Text waiting for review"
         emptyText="No text here."
         renderItem={(item) => <TextReviewCard item={item} onDone={onDone} />}

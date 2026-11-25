@@ -76,9 +76,10 @@ export function AddAdminSearch({ me, onAdded }: Props) {
 }
 
 function SearchResults({ search, onChoose }: { search: string; onChoose: (user: AdminUserRow) => void }) {
-  const users = useAdminUsers(search, null);
+  const users = useAdminUsers(search, null, 1);
 
-  if (users.isPending) {
+  // Never the last search's players: the buttons make people admins.
+  if (users.isPending || users.isPlaceholderData) {
     return <p className="text-ink-soft">Looking...</p>;
   }
   if (users.isError) {
@@ -86,7 +87,7 @@ function SearchResults({ search, onChoose }: { search: string; onChoose: (user: 
   }
 
   // Only the first page: the Super Admin narrows the search instead of scrolling.
-  const foundUsers = users.data.pages[0]?.items ?? [];
+  const foundUsers = users.data.items;
   if (foundUsers.length === 0) {
     return <p className="text-ink-soft">No players match.</p>;
   }

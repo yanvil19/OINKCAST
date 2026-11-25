@@ -7,6 +7,7 @@ import { Card } from "../../components/Card";
 import { CoinIcon } from "../../components/CoinIcon";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
+import { usePageNumber } from "../../hooks/usePageNumber";
 import { MODERATION_QUERY_KEY, usePendingCoinDesigns } from "./moderationQueries";
 import { QueueList } from "./QueueList";
 import { RoomName } from "./RoomName";
@@ -18,11 +19,14 @@ type QueueProps = {
 
 /** Coin designs waiting for review, oldest first (FRONTEND.md section 20, "Moderation"). */
 export function CoinReviewQueue({ onDone }: QueueProps) {
-  const coinDesigns = usePendingCoinDesigns();
+  const [page, goToPage] = usePageNumber();
+  const coinDesigns = usePendingCoinDesigns(page);
 
   return (
     <QueueList
       list={coinDesigns}
+      page={page}
+      onPageChange={goToPage}
       label="Coins waiting for review"
       emptyText="No coins are waiting for review."
       renderItem={(coinDesign) => <CoinReviewCard coinDesign={coinDesign} onDone={onDone} />}

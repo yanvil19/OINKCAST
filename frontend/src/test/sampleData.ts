@@ -3,7 +3,7 @@ import type { LandingStats } from "../api/landing";
 import type { Me } from "../api/me";
 import type { Page } from "../api/pagination";
 import type { Prediction } from "../api/predictions";
-import type { Member, RoomCard, RoomDetail } from "../api/rooms";
+import type { Member, MyRoomsPage, RoomCard, RoomDetail } from "../api/rooms";
 import type { SiteConfig } from "../api/siteConfig";
 
 const SAMPLE_SERVER_TIME = "2026-11-20T12:00:00Z";
@@ -123,6 +123,12 @@ export function samplePage<Item>(items: Item[], overrides: Partial<Page<Item>> =
     server_time: SAMPLE_SERVER_TIME,
     ...overrides,
   };
+}
+
+/** One page of my rooms, holding all of them. I own the ones where my role is owner. */
+export function sampleMyRoomsPage(rooms: RoomCard[] = []): MyRoomsPage {
+  const ownedRooms = rooms.filter((room) => room.my_role === "owner");
+  return { ...samplePage(rooms), owned_room_count: ownedRooms.length };
 }
 
 /** A private room with the default coin, as room lists show it. */

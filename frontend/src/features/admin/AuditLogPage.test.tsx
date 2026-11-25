@@ -86,6 +86,23 @@ describe("AuditLogPage", () => {
     await waitFor(() => expect(lastAuditLogRequest(sentRequests)?.query.get("admin")).toBeNull());
   });
 
+  it("goes back to the first page when a filter changes", async () => {
+    const sentRequests = fakeApi({
+      ...auditLogAnswers(),
+      "GET /api/admin/audit-log": (request) => {
+        const page = Number(request.query.get("page"));
+        return { status: 200, body: samplePage([coinAdjustment], { page, count: 60 }) };
+      },
+    });
+    const { user } = renderApp("/admin/audit-log?page=3");
+    await screen.findByText("Page 3 of 3");
+
+    await user.selectOptions(screen.getByLabelText("Action"), "Adjusted coins");
+
+    expect(await screen.findByText("Page 1 of 3")).toBeInTheDocument();
+    expect(lastAuditLogRequest(sentRequests)?.query.get("page")).toBe("1");
+  });
+
   it("opens with a user's history from the address", async () => {
     const sentRequests = fakeApi(auditLogAnswers());
 

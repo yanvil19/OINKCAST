@@ -1,17 +1,16 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 
 import { fetchAuditActions, fetchAuditLog, type AuditLogFilters } from "../../api/adminAuditLog";
 import type { AuditLogEntry } from "../../api/adminUsers";
-import { describeApiError } from "../../api/client";
-import { nextPageNumber } from "../../api/pagination";
-import { Button } from "../../components/Button";
 import { formatDateTime } from "../../components/formatDate";
 import { CloseIcon } from "../../components/Icons";
-import { Notice } from "../../components/Notice";
+import { PagedList } from "../../components/PagedList";
 import { SelectField } from "../../components/SelectField";
 import { TextButton } from "../../components/TextButton";
 import { TextInput } from "../../components/TextInput";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
+import { usePageInAddress } from "../../hooks/usePageInAddress";
 import {
   ADMIN_TABLE_BODY_CLASSES,
   ADMIN_TABLE_CELL_CLASSES,
@@ -45,6 +44,8 @@ export function AuditLogPage() {
     } else {
       nextParams.set(filterName, value);
     }
+    // Other filters make another list, which starts at its first page.
+    nextParams.delete("page");
     setSearchParams(nextParams, { replace: true });
   }
 
@@ -99,47 +100,34 @@ function FilterFields({ filters, onChange }: { filters: AuditLogFilters; onChang
 }
 
 function AuditLogResults({ filters, onChange }: { filters: AuditLogFilters; onChange: ChangeFilter }) {
-  const auditLog = useInfiniteQuery({
-    queryKey: [...AUDIT_LOG_QUERY_KEY, "entries", filters],
-    queryFn: ({ pageParam }) => fetchAuditLog(pageParam, filters),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
+  const [page, goToPage] = usePageInAddress();
+  const auditLog = usePagedQuery({
+    listKey: [...AUDIT_LOG_QUERY_KEY, "entries", filters],
+    page,
+    fetchPage: (pageToFetch) => fetchAuditLog(pageToFetch, filters),
   });
 
-  if (auditLog.isPending) {
-    return <p className="text-ink-soft">Loading the audit log...</p>;
-  }
-
-  if (auditLog.isError) {
-    return (
-      <div className="space-y-4">
-        <Notice tone="error">{describeApiError(auditLog.error)}</Notice>
-        <Button onClick={() => void auditLog.refetch()}>Try again</Button>
-      </div>
-    );
-  }
-
-  const entries = auditLog.data.pages.flatMap((page) => page.items);
-
   return (
-    <div className="space-y-4">
-      <PersonFilters filters={filters} entries={entries} onChange={onChange} />
-      {entries.length === 0 ? (
-        <p className="text-ink-soft">No admin actions match.</p>
-      ) : (
-        <AuditLogTable entries={entries} onChange={onChange} />
+    <PagedList
+      list={auditLog}
+      page={page}
+      onPageChange={goToPage}
+      label="Audit log"
+      loadingText="Loading the audit log..."
+      empty={
+        <div className="space-y-4">
+          <PersonFilters filters={filters} entries={[]} onChange={onChange} />
+          <p className="text-ink-soft">No admin actions match.</p>
+        </div>
+      }
+    >
+      {(entriesPage) => (
+        <div className="space-y-4">
+          <PersonFilters filters={filters} entries={entriesPage.items} onChange={onChange} />
+          <AuditLogTable entries={entriesPage.items} onChange={onChange} />
+        </div>
       )}
-      {auditLog.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={auditLog.isFetchingNextPage}
-          onClick={() => void auditLog.fetchNextPage()}
-        >
-          {auditLog.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
-      )}
-    </div>
+    </PagedList>
   );
 }
 

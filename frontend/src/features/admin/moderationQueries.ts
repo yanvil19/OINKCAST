@@ -1,42 +1,37 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-
 import {
   fetchFlaggedContent,
   fetchPendingCoinDesigns,
   fetchReports,
   type ReviewStatus,
 } from "../../api/adminModeration";
-import { nextPageNumber } from "../../api/pagination";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 /** Every moderation list starts with this key, so one action can refresh them all. */
 export const MODERATION_QUERY_KEY = ["admin-moderation"];
 
-/** Coin reports with this status, newest first, one page at a time ("Show more"). */
-export function useReports(status: ReviewStatus) {
-  return useInfiniteQuery({
-    queryKey: [...MODERATION_QUERY_KEY, "reports", status],
-    queryFn: ({ pageParam }) => fetchReports(pageParam, status),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
+/** One page of the reports with this status, newest first. */
+export function useReports(status: ReviewStatus, page: number) {
+  return usePagedQuery({
+    listKey: [...MODERATION_QUERY_KEY, "reports", status],
+    page,
+    fetchPage: (pageToFetch) => fetchReports(pageToFetch, status),
   });
 }
 
-/** Coin designs waiting for review, oldest first. */
-export function usePendingCoinDesigns() {
-  return useInfiniteQuery({
-    queryKey: [...MODERATION_QUERY_KEY, "coin-designs"],
-    queryFn: ({ pageParam }) => fetchPendingCoinDesigns(pageParam),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
+/** One page of the coin designs waiting for review, oldest first. */
+export function usePendingCoinDesigns(page: number) {
+  return usePagedQuery({
+    listKey: [...MODERATION_QUERY_KEY, "coin-designs"],
+    page,
+    fetchPage: fetchPendingCoinDesigns,
   });
 }
 
-/** Text saved while the AI was unavailable, with this status. */
-export function useFlaggedContent(status: ReviewStatus) {
-  return useInfiniteQuery({
-    queryKey: [...MODERATION_QUERY_KEY, "flagged-content", status],
-    queryFn: ({ pageParam }) => fetchFlaggedContent(pageParam, status),
-    initialPageParam: 1,
-    getNextPageParam: nextPageNumber,
+/** One page of the text saved while the AI was unavailable, with this status. */
+export function useFlaggedContent(status: ReviewStatus, page: number) {
+  return usePagedQuery({
+    listKey: [...MODERATION_QUERY_KEY, "flagged-content", status],
+    page,
+    fetchPage: (pageToFetch) => fetchFlaggedContent(pageToFetch, status),
   });
 }

@@ -5,7 +5,7 @@
  */
 import type { RoomReference } from "./adminUsers";
 import { apiRequest } from "./client";
-import { pageQuery, type Page } from "./pagination";
+import { LONG_PAGE_SIZE, pageQuery, type Page } from "./pagination";
 import type { ReportReason } from "./reports";
 import type { UserSummary } from "./rooms";
 
@@ -58,7 +58,7 @@ export type FlaggedContentItem = {
 };
 
 export function fetchReports(page: number, status: ReviewStatus): Promise<Page<AdminReport>> {
-  return apiRequest<Page<AdminReport>>(`/api/admin/reports?${pageQuery(page, { status })}`);
+  return apiRequest<Page<AdminReport>>(`/api/admin/reports?${pageQuery(page, LONG_PAGE_SIZE, { status })}`);
 }
 
 /** Errors: `already_reviewed`. */
@@ -68,7 +68,9 @@ export async function resolveReport(reportId: number, status: ReviewOutcome): Pr
 
 /** Coin designs waiting for review, oldest first. */
 export function fetchPendingCoinDesigns(page: number): Promise<Page<PendingCoinDesign>> {
-  return apiRequest<Page<PendingCoinDesign>>(`/api/admin/coin-designs/pending?${pageQuery(page)}`);
+  return apiRequest<Page<PendingCoinDesign>>(
+    `/api/admin/coin-designs/pending?${pageQuery(page, LONG_PAGE_SIZE)}`,
+  );
 }
 
 /** Errors: `coin_design_already_reviewed`, `coin_design_not_found`. */
@@ -82,7 +84,9 @@ export async function rejectCoinDesign(coinDesignId: number): Promise<void> {
 }
 
 export function fetchFlaggedContent(page: number, status: ReviewStatus): Promise<Page<FlaggedContentItem>> {
-  return apiRequest<Page<FlaggedContentItem>>(`/api/admin/flagged-content?${pageQuery(page, { status })}`);
+  return apiRequest<Page<FlaggedContentItem>>(
+    `/api/admin/flagged-content?${pageQuery(page, LONG_PAGE_SIZE, { status })}`,
+  );
 }
 
 /** Errors: `already_reviewed`. */

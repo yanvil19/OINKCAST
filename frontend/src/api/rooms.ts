@@ -5,7 +5,7 @@
  */
 import type { CoinPixels } from "../components/coinArt";
 import { apiRequest } from "./client";
-import { pageQuery, type Page } from "./pagination";
+import { pageQuery, SHORT_PAGE_SIZE, type Page } from "./pagination";
 
 export type RoomVisibility = "private" | "public";
 export type RoomRole = "owner" | "mod" | "member";
@@ -67,6 +67,12 @@ export type RoomDetail = {
   server_time: string;
 };
 
+/** One page of my rooms. */
+export type MyRoomsPage = Page<RoomCard> & {
+  /** How many rooms I own, on every page together. */
+  owned_room_count: number;
+};
+
 export type Member = {
   user: UserSummary;
   role: RoomRole;
@@ -86,8 +92,8 @@ export type NewRoom = {
 };
 
 /** Rooms I own or joined, newest first. */
-export function fetchMyRooms(page: number): Promise<Page<RoomCard>> {
-  return apiRequest<Page<RoomCard>>(`/api/rooms/mine?${pageQuery(page)}`);
+export function fetchMyRooms(page: number): Promise<MyRoomsPage> {
+  return apiRequest<MyRoomsPage>(`/api/rooms/mine?${pageQuery(page, SHORT_PAGE_SIZE)}`);
 }
 
 /** Public rooms, newest first, optionally only names containing `search`. */
@@ -96,7 +102,7 @@ export function fetchPublicRooms(page: number, search: string): Promise<Page<Roo
   if (search !== "") {
     filters.search = search;
   }
-  return apiRequest<Page<RoomCard>>(`/api/rooms/public?${pageQuery(page, filters)}`);
+  return apiRequest<Page<RoomCard>>(`/api/rooms/public?${pageQuery(page, SHORT_PAGE_SIZE, filters)}`);
 }
 
 export function fetchRoom(roomId: number): Promise<RoomDetail> {
@@ -105,7 +111,7 @@ export function fetchRoom(roomId: number): Promise<RoomDetail> {
 
 /** Members with their roles: the owner first, then mods, then members. */
 export function fetchMembers(roomId: number, page: number): Promise<Page<Member>> {
-  return apiRequest<Page<Member>>(`/api/rooms/${roomId}/members?${pageQuery(page)}`);
+  return apiRequest<Page<Member>>(`/api/rooms/${roomId}/members?${pageQuery(page, SHORT_PAGE_SIZE)}`);
 }
 
 /** Make a room. I become its owner. Throws `too_many_rooms` at the owned rooms limit. */

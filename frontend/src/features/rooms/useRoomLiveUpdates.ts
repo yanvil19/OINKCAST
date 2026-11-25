@@ -2,7 +2,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import type { Me } from "../../api/me";
-import type { Prediction } from "../../api/predictions";
+import { fetchPrediction, type Prediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
 import type { AnswerTotalsUpdate, RoomEvent } from "../../realtime/roomEvents";
@@ -52,7 +52,7 @@ export function useRoomLiveUpdates(
           return;
         }
         // Read my pick before the lists load again: the event itself says nothing about me.
-        const myResult = findMyResult(queryClient, room.id, event);
+        const myResult = await findMyResult(queryClient, room.id, event);
         if (myResult !== null) {
           onMyResult(myResult);
         }
@@ -109,13 +109,19 @@ export function useRoomLiveUpdates(
 }
 
 /** Win or lose for a prediction I picked on. Null if I didn't pick, or everyone got their coins back. */
-function findMyResult(
+async function findMyResult(
   queryClient: QueryClient,
   roomId: number,
   event: { prediction_id: number; correct_answer_id: number; was_refunded: boolean },
-): MyResult | null {
-  const prediction = findPredictionInLists(queryClient, roomId, event.prediction_id);
-  if (prediction === undefined || prediction.my_pick === null || event.was_refunded) {
+): Promise<MyResult | null> {
+  if (event.was_refunded) {
+    return null;
+  }
+  // Only the pages on screen are loaded, so my pick can be on a prediction that isn't here.
+  const prediction =
+    findPredictionInLists(queryClient, roomId, event.prediction_id) ??
+    (await askForPrediction(event.prediction_id));
+  if (prediction === null || prediction.my_pick === null) {
     return null;
   }
   return {
@@ -123,6 +129,15 @@ function findMyResult(
     question: prediction.question,
     isWin: prediction.my_pick.answer_id === event.correct_answer_id,
   };
+}
+
+async function askForPrediction(predictionId: number): Promise<Prediction | null> {
+  try {
+    return await fetchPrediction(predictionId);
+  } catch {
+    // Only the result moment is missed: the past list and the balance load the result too.
+    return null;
+  }
 }
 
 /** The prediction with each answer's new totals, and the coin pool they add up to. */

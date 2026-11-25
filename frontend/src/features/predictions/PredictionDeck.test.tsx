@@ -2,7 +2,8 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Prediction } from "../../api/predictions";
-import { fakeApi, type FakeAnswers } from "../../test/fakeApi";
+import { fakeApi, type FakeAnswer, type FakeAnswers, type SentRequest } from "../../test/fakeApi";
+import { latestSocket } from "../../test/fakeWebSocket";
 import { renderApp } from "../../test/renderApp";
 import {
   sampleMe,
@@ -15,6 +16,8 @@ import {
 const FIRST = samplePrediction({ id: 31, question: "Will the movie start on time?" });
 const SECOND = samplePrediction({ id: 32, question: "Which snack runs out first?" });
 const THIRD = samplePrediction({ id: 33, question: "Who falls asleep first?" });
+const FOURTH = samplePrediction({ id: 34, question: "Will anyone cry?" });
+const SERVER_TIME = "2026-11-20T12:00:00Z";
 
 /** A member of room 7 with these active (and past) predictions. */
 function deckAnswers(activePredictions: Prediction[], pastPredictions: Prediction[] = []): FakeAnswers {
@@ -43,6 +46,22 @@ function cancelledPrediction(id: number, question: string): Prediction {
   });
 }
 
+/** 1,000 active predictions, two on each page: "Question 1?" and "Question 2?" on the first. */
+function pageOfManyPredictions(request: SentRequest): FakeAnswer {
+  const page = Number(request.query.get("page"));
+  const firstId = (page - 1) * 2 + 1;
+  const predictions = [firstId, firstId + 1].map((id) =>
+    samplePrediction({ id, question: `Question ${id}?` }),
+  );
+  return { status: 200, body: samplePage(predictions, { page, page_size: 2, count: 1_000 }) };
+}
+
+function pagesAskedFor(sentRequests: SentRequest[]): (string | null)[] {
+  return sentRequests
+    .filter((request) => request.path === "/api/rooms/7/predictions")
+    .map((request) => request.query.get("page"));
+}
+
 /** Drag the top card sideways by `distanceX` pixels with a finger, then let go. */
 function dragTopCard(distanceX: number) {
   const card = screen.getByRole("group", { name: / of / });
@@ -63,7 +82,11 @@ function cardUnderneathWith(question: string): HTMLElement {
   return match;
 }
 
-describe("PredictionDeck", () => {
+// Swipes move in real time, so a test with several of them needs longer than the usual 5 seconds
+// on a busy computer.
+const SEVERAL_SWIPES_TIMEOUT_MS = 20_000;
+
+describe("PredictionDeck", { timeout: SEVERAL_SWIPES_TIMEOUT_MS }, () => {
   it("shows one active prediction at a time, newest first", async () => {
     fakeApi(deckAnswers([FIRST, SECOND, THIRD]));
 
@@ -192,8 +215,8 @@ describe("PredictionDeck", () => {
     expect(screen.getByRole("group", { name: "1 of 2" })).toBeInTheDocument();
   });
 
-  it("loads every page, so going back from the first card reaches the very last", async () => {
-    const sentRequests = fakeApi({
+  it("loads the last page too, so going back from the first card reaches the very last", async () => {
+    fakeApi({
       ...deckAnswers([]),
       "GET /api/rooms/7/predictions": (request) => {
         if (request.query.get("page") === "2") {
@@ -204,14 +227,98 @@ describe("PredictionDeck", () => {
     });
     const { user } = renderApp("/rooms/7");
     await screen.findByRole("article", { name: FIRST.question });
-    await waitFor(() => {
-      expect(sentRequests.some((request) => request.query.get("page") === "2")).toBe(true);
-    });
 
     await user.click(screen.getByRole("button", { name: "Previous prediction" }));
 
     expect(await screen.findByRole("article", { name: THIRD.question })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "3 of 3" })).toBeInTheDocument();
+  });
+
+  it("only loads the pages around the top card, and the next one as it gets close", async () => {
+    const sentRequests = fakeApi({
+      ...deckAnswers([]),
+      "GET /api/rooms/7/predictions": pageOfManyPredictions,
+    });
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: "Question 1?" });
+    const pagesAtFirst = pagesAskedFor(sentRequests);
+
+    // Two predictions on each page: the third card is on page 2.
+    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    await screen.findByRole("article", { name: "Question 2?" });
+    await user.click(screen.getByRole("button", { name: "Next prediction" }));
+    await screen.findByRole("article", { name: "Question 3?" });
+
+    expect(pagesAtFirst).toEqual(["1", "500", "2"]);
+    await waitFor(() => expect(pagesAskedFor(sentRequests).slice(3)).toEqual(["2", "1", "3"]));
+    expect(screen.getByRole("group", { name: "3 of 1000" })).toBeInTheDocument();
+  });
+
+  it("keeps the card that took the top card's place, whatever is posted after that", async () => {
+    let activePredictions = [FIRST, SECOND, THIRD];
+    fakeApi({
+      ...deckAnswers([]),
+      "GET /api/rooms/7/predictions": () => ({ status: 200, body: samplePage(activePredictions) }),
+    });
+    renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+    const socket = latestSocket();
+    socket.open();
+
+    activePredictions = [SECOND, THIRD];
+    socket.receive({ type: "prediction_cancelled", prediction_id: FIRST.id, server_time: SERVER_TIME });
+    await screen.findByRole("group", { name: "1 of 2" });
+    activePredictions = [FOURTH, SECOND, THIRD];
+    socket.receive({ type: "prediction_created", prediction_id: FOURTH.id, server_time: SERVER_TIME });
+
+    expect(await screen.findByRole("group", { name: "2 of 3" })).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: SECOND.question })).toBeInTheDocument();
+  });
+
+  it("offers to try again when the predictions can't be loaded", async () => {
+    let isServerDown = true;
+    fakeApi({
+      ...deckAnswers([]),
+      "GET /api/rooms/7/predictions": () => {
+        if (isServerDown) {
+          return { status: 500, body: { code: "server_error", message: "Oops.", details: {} } };
+        }
+        return { status: 200, body: samplePage([FIRST]) };
+      },
+    });
+    const { user } = renderApp("/rooms/7");
+    const tryAgainButton = await screen.findByRole("button", { name: "Try again" });
+    isServerDown = false;
+
+    await user.click(tryAgainButton);
+
+    expect(await screen.findByRole("article", { name: FIRST.question })).toBeInTheDocument();
+  });
+
+  it("shows past predictions one page at a time", async () => {
+    const sentRequests = fakeApi({
+      ...deckAnswers([FIRST]),
+      "GET /api/rooms/7/predictions": (request) => {
+        if (request.query.get("state") === "active") {
+          return { status: 200, body: samplePage([FIRST]) };
+        }
+        const page = Number(request.query.get("page"));
+        const prediction = cancelledPrediction(40 + page, `Cancelled question ${page}?`);
+        return { status: 200, body: samplePage([prediction], { page, page_size: 10, count: 10_000 }) };
+      },
+    });
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: FIRST.question });
+
+    await user.click(screen.getByRole("button", { name: "Past" }));
+    await screen.findByRole("article", { name: "Cancelled question 1?" });
+    await user.click(screen.getByRole("button", { name: "Page 1,000" }));
+
+    expect(await screen.findByRole("article", { name: "Cancelled question 1000?" })).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    const pastRequests = sentRequests.filter((request) => request.query.get("state") === "past");
+    expect(pagesAskedFor(pastRequests)).toEqual(["1", "1000"]);
+    expect(pastRequests[0]?.query.get("page_size")).toBe("10");
   });
 
   it("keeps past predictions as a list", async () => {

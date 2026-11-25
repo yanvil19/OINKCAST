@@ -1,15 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { describeApiError } from "../../api/client";
 import { joinPublicRoom, type RoomCard } from "../../api/rooms";
 import { BackLink } from "../../components/BackLink";
 import { Button } from "../../components/Button";
 import { SearchIcon } from "../../components/Icons";
-import { Notice } from "../../components/Notice";
+import { PagedList } from "../../components/PagedList";
 import { TextInput } from "../../components/TextInput";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { usePageInAddress } from "../../hooks/usePageInAddress";
 import { RoomCardLink } from "./RoomCardLink";
 import { MY_ROOMS_QUERY_KEY, roomQueryKey, usePublicRooms } from "./roomQueries";
 
@@ -20,10 +21,12 @@ const ROOM_NAME_MAX_LENGTH = 40;
 
 /** /explore (FRONTEND.md section 3): browse and join public rooms. Private rooms never show here. */
 export function ExplorePage() {
-  const [typedSearch, setTypedSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  // "Back" from a room opens the page it was on, with its search.
+  const [typedSearch, setTypedSearch] = useState(searchParams.get("search") ?? "");
   const search = useDebouncedValue(typedSearch.trim(), SEARCH_DELAY_MS);
-  const publicRooms = usePublicRooms(search);
-  const rooms = publicRooms.data?.pages.flatMap((page) => page.items) ?? [];
+  const [page, goToPage] = usePageInAddress({ search });
+  const publicRooms = usePublicRooms(search, page);
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
@@ -44,28 +47,21 @@ export function ExplorePage() {
         onChange={(event) => setTypedSearch(event.target.value)}
       />
 
-      {publicRooms.error && <Notice tone="error">{describeApiError(publicRooms.error)}</Notice>}
-
-      {publicRooms.isSuccess && rooms.length === 0 && <NoRoomsFound search={search} />}
-
-      {rooms.length > 0 && (
-        <ul aria-label="Public rooms" className="space-y-3">
-          {rooms.map((room) => (
-            <RoomCardLink key={room.id} room={room} action={<JoinButton room={room} />} />
-          ))}
-        </ul>
-      )}
-
-      {publicRooms.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={publicRooms.isFetchingNextPage}
-          onClick={() => void publicRooms.fetchNextPage()}
-        >
-          {publicRooms.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
-      )}
+      <PagedList
+        list={publicRooms}
+        page={page}
+        onPageChange={goToPage}
+        label="Public rooms"
+        empty={<NoRoomsFound search={search} />}
+      >
+        {(roomsPage) => (
+          <ul aria-label="Public rooms" className="space-y-3">
+            {roomsPage.items.map((room) => (
+              <RoomCardLink key={room.id} room={room} action={<JoinButton room={room} />} />
+            ))}
+          </ul>
+        )}
+      </PagedList>
     </div>
   );
 }

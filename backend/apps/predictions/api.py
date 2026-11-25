@@ -99,6 +99,18 @@ def create_prediction(request: HttpRequest, room_id: int, payload: CreatePredict
     return prediction_response(request, prediction.pk)
 
 
+@router.get("/predictions/{int:prediction_id}", response=PredictionView)
+def get_prediction(request: HttpRequest, prediction_id: int) -> dict[str, Any]:
+    """
+    One prediction with my pick, for anyone who can see its room. A room page only has the
+    pages of predictions it shows, so it asks for the others one by one (e.g. for a live result).
+    """
+    prediction = prediction_services.get_viewable_prediction(
+        user=request.user, prediction_id=prediction_id, viewer_is_admin=is_admin_session(request)
+    )
+    return prediction_response(request, prediction.pk)
+
+
 @router.post("/predictions/{int:prediction_id}/picks", response=PickResponse)
 def make_pick(request: HttpRequest, prediction_id: int, payload: MakePickRequest) -> dict[str, Any]:
     """Place a pick, or add coins to my pick."""

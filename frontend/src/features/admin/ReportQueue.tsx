@@ -14,6 +14,7 @@ import { Card } from "../../components/Card";
 import { CoinIcon } from "../../components/CoinIcon";
 import { formatDateTime } from "../../components/formatDate";
 import { Notice } from "../../components/Notice";
+import { usePageNumber } from "../../hooks/usePageNumber";
 import { DeleteRoomAsAdmin } from "./DeleteRoomAsAdmin";
 import { COIN_STATUS_LABELS, REPORT_REASON_LABELS } from "./moderationLabels";
 import { MODERATION_QUERY_KEY, useReports } from "./moderationQueries";
@@ -29,13 +30,16 @@ type QueueProps = {
 /** Reported coins (FRONTEND.md section 20, "Moderation"). */
 export function ReportQueue({ onDone }: QueueProps) {
   const [status, setStatus] = useState<ReviewStatus>("open");
-  const reports = useReports(status);
+  const [page, goToPage] = usePageNumber(status);
+  const reports = useReports(status, page);
 
   return (
     <div className="space-y-4">
       <ReviewStatusFilter label="Show reports" value={status} onChange={setStatus} />
       <QueueList
         list={reports}
+        page={page}
+        onPageChange={goToPage}
         label="Reports"
         emptyText="No reports here."
         renderItem={(report) => <ReportCard report={report} onDone={onDone} />}

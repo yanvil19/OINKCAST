@@ -1,20 +1,23 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import { describeApiError } from "../../api/client";
+import { LONG_PAGE_SIZE } from "../../api/pagination";
 import { QUESTION_MAX_LENGTH, type PredictionListState } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
 import { FlagIcon, PlusIcon, SearchIcon } from "../../components/Icons";
-import { Notice } from "../../components/Notice";
+import { LoadError } from "../../components/LoadError";
+import { PagedList } from "../../components/PagedList";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { TextInput } from "../../components/TextInput";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { usePageNumber } from "../../hooks/usePageNumber";
 import { useServerNow } from "../../hooks/useServerNow";
 import { StartMinigameForm } from "../minigames/StartMinigameForm";
 import { CreatePredictionForm } from "./CreatePredictionForm";
+import { pageOfCard, placeInDeck } from "./deckPages";
 import { PredictionCard } from "./PredictionCard";
 import { PredictionDeck } from "./PredictionDeck";
-import { useRoomPredictions } from "./predictionQueries";
+import { useDeckPages, useRoomPredictions } from "./predictionQueries";
 
 // Wait until the player stops typing before searching.
 const SEARCH_DELAY_MS = 300;
@@ -98,90 +101,101 @@ export function RoomPredictions({ room }: Props) {
         value={typedSearch}
         onChange={(event) => setTypedSearch(event.target.value)}
       />
-      {/* A new list for each choice, so each keeps its own pages and clock. */}
-      <PredictionList
-        key={listState}
-        room={room}
-        listState={listState}
-        search={search}
-        deckStartKey={`${search}-${postedCount}`}
-        canManage={canManage}
-      />
+      {listState === "active" ? (
+        <ActivePredictions
+          room={room}
+          search={search}
+          deckStartKey={`${search}-${postedCount}`}
+          canManage={canManage}
+        />
+      ) : (
+        <PastPredictions room={room} search={search} canManage={canManage} />
+      )}
     </section>
   );
 }
 
 type ListProps = {
   room: RoomDetail;
-  listState: PredictionListState;
   /** Only questions containing this, or "" for all. */
   search: string;
-  /** Changes when the deck should start over at its first card (a new search or prediction). */
-  deckStartKey: string;
   canManage: boolean;
 };
 
-/** Active predictions as a swipeable deck; past ones as a list with "Show more". */
-function PredictionList({ room, listState, search, deckStartKey, canManage }: ListProps) {
-  const predictions = useRoomPredictions(room.id, listState, search);
-  const firstPage = predictions.data?.pages[0];
-  // Before the first answer, the room's own server time keeps the clock correct.
-  const serverNow = useServerNow(firstPage?.server_time ?? room.server_time, predictions.dataUpdatedAt);
-  const { fetchNextPage } = predictions;
-  const loadMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+type ActiveProps = ListProps & {
+  /** Changes when the deck should start over at its first card (a new search or prediction). */
+  deckStartKey: string;
+};
 
-  if (predictions.error) {
-    return <Notice tone="error">{describeApiError(predictions.error)}</Notice>;
+/** Active predictions as a swipeable deck, which loads only the pages around its top card. */
+function ActivePredictions({ room, search, deckStartKey, canManage }: ActiveProps) {
+  const [topPage, setTopPage] = usePageNumber(deckStartKey);
+  const deck = useDeckPages(room.id, search, topPage);
+  const pageOfTopCard = deck.data?.[0];
+  // Before the first answer, the room's own server time keeps the clock correct.
+  const serverNow = useServerNow(pageOfTopCard?.server_time ?? room.server_time, deck.dataUpdatedAt);
+  const predictions = useMemo(() => placeInDeck(deck.data ?? []), [deck.data]);
+  const pageSize = pageOfTopCard?.page_size ?? LONG_PAGE_SIZE;
+  const loadPagesAround = useCallback(
+    (topIndex: number) => setTopPage(pageOfCard(topIndex, pageSize)),
+    [setTopPage, pageSize],
+  );
+
+  if (deck.isLoadingError) {
+    return <LoadError error={deck.error} onTryAgain={() => void deck.refetch()} />;
   }
-  if (!predictions.data) {
+  if (pageOfTopCard === undefined) {
     return null;
   }
-
-  const allPredictions = predictions.data.pages.flatMap((page) => page.items);
-  if (allPredictions.length === 0) {
-    return <NoPredictions listState={listState} search={search} />;
-  }
-
-  if (listState === "active") {
-    return (
-      <PredictionDeck
-        key={deckStartKey}
-        predictions={allPredictions}
-        totalCount={firstPage?.count ?? allPredictions.length}
-        hasMore={predictions.hasNextPage}
-        isLoadingMore={predictions.isFetchingNextPage}
-        onLoadMore={loadMore}
-        room={room}
-        serverNow={serverNow}
-        canManage={canManage}
-      />
-    );
+  if (pageOfTopCard.count === 0) {
+    return <NoPredictions listState="active" search={search} />;
   }
 
   return (
-    <div className="space-y-4">
-      {allPredictions.map((prediction) => (
-        <PredictionCard
-          key={prediction.id}
-          prediction={prediction}
-          coin={room.coin}
-          serverNow={serverNow}
-          canPick={room.my_role !== null}
-          canManage={canManage}
-        />
-      ))}
+    <PredictionDeck
+      key={deckStartKey}
+      predictions={predictions}
+      totalCount={pageOfTopCard.count}
+      onTopIndexChange={loadPagesAround}
+      room={room}
+      serverNow={serverNow}
+      canManage={canManage}
+    />
+  );
+}
 
-      {predictions.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={predictions.isFetchingNextPage}
-          onClick={loadMore}
-        >
-          {predictions.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
+/** Past predictions with their results, one page at a time. */
+function PastPredictions({ room, search, canManage }: ListProps) {
+  const [page, goToPage] = usePageNumber(search);
+  const predictions = useRoomPredictions(room.id, "past", search, page);
+  const serverNow = useServerNow(
+    predictions.data?.server_time ?? room.server_time,
+    predictions.dataUpdatedAt,
+  );
+
+  return (
+    <PagedList
+      list={predictions}
+      page={page}
+      onPageChange={goToPage}
+      label="Past predictions"
+      empty={<NoPredictions listState="past" search={search} />}
+    >
+      {(predictionsPage) => (
+        <div className="space-y-4">
+          {predictionsPage.items.map((prediction) => (
+            <PredictionCard
+              key={prediction.id}
+              prediction={prediction}
+              coin={room.coin}
+              serverNow={serverNow}
+              canPick={room.my_role !== null}
+              canManage={canManage}
+            />
+          ))}
+        </div>
       )}
-    </div>
+    </PagedList>
   );
 }
 

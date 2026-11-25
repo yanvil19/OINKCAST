@@ -5,7 +5,7 @@
  */
 import { apiRequest } from "./client";
 import type { MinigameRound } from "./minigames";
-import { pageQuery, type Page } from "./pagination";
+import { LONG_PAGE_SIZE, pageQuery, SHORT_PAGE_SIZE, type Page } from "./pagination";
 import type { UserSummary } from "./rooms";
 
 /** "open" includes locked predictions (open, but past `locks_at`). */
@@ -78,7 +78,15 @@ export function fetchRoomPredictions(
   if (search !== "") {
     filters.search = search;
   }
-  return apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${pageQuery(page, filters)}`);
+  // Past predictions are a list of tall cards. Active ones are a deck that shows one at a time.
+  const pageSize = state === "past" ? SHORT_PAGE_SIZE : LONG_PAGE_SIZE;
+  const query = pageQuery(page, pageSize, filters);
+  return apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${query}`);
+}
+
+/** One prediction with my pick, for anyone who can see its room. */
+export function fetchPrediction(predictionId: number): Promise<Prediction> {
+  return apiRequest<Prediction>(`/api/predictions/${predictionId}`);
 }
 
 /** The prediction after my pick, and my new balance. */

@@ -6,9 +6,11 @@ import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Notice } from "../../components/Notice";
+import { PagedList } from "../../components/PagedList";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { TextInput } from "../../components/TextInput";
 import { TextLink } from "../../components/TextLink";
+import { usePageNumber } from "../../hooks/usePageNumber";
 import { useRoomPredictions } from "../predictions/predictionQueries";
 import { useRoom } from "../rooms/roomQueries";
 import { DeleteRoomAsAdmin } from "./DeleteRoomAsAdmin";
@@ -124,8 +126,8 @@ function RoomSummary({ room, onDeleted }: { room: RoomDetail; onDeleted: () => v
 
 function RoomPredictionList({ roomId, onDone }: { roomId: number } & Props) {
   const [listState, setListState] = useState<PredictionListState>("active");
-  const predictions = useRoomPredictions(roomId, listState);
-  const allPredictions = predictions.data?.pages.flatMap((page) => page.items) ?? [];
+  const [page, goToPage] = usePageNumber(listState);
+  const predictions = useRoomPredictions(roomId, listState, "", page);
 
   return (
     <section aria-label="Predictions in this room" className="space-y-4">
@@ -139,39 +141,35 @@ function RoomPredictionList({ roomId, onDone }: { roomId: number } & Props) {
         />
       </div>
 
-      {predictions.error && <Notice tone="error">{describeApiError(predictions.error)}</Notice>}
-      {predictions.isSuccess && allPredictions.length === 0 && <p className="text-ink-soft">None here.</p>}
-
-      <ul className="divide-y divide-line">
-        {allPredictions.map((prediction) => (
-          <li key={prediction.id} className="space-y-3 py-4">
-            <div className="space-y-1">
-              <p className="mono-label text-ink-faint">
-                Prediction {prediction.id}, {STATUS_LABELS[prediction.status]}
-              </p>
-              <p className="break-words text-ink">{prediction.question}</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <PredictionAdminActions
-                predictionId={prediction.id}
-                isOpen={prediction.status === "open"}
-                onDone={onDone}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {predictions.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={predictions.isFetchingNextPage}
-          onClick={() => void predictions.fetchNextPage()}
-        >
-          {predictions.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
-      )}
+      <PagedList
+        list={predictions}
+        page={page}
+        onPageChange={goToPage}
+        label="Predictions"
+        empty={<p className="text-ink-soft">None here.</p>}
+      >
+        {(predictionsPage) => (
+          <ul className="divide-y divide-line">
+            {predictionsPage.items.map((prediction) => (
+              <li key={prediction.id} className="space-y-3 py-4">
+                <div className="space-y-1">
+                  <p className="mono-label text-ink-faint">
+                    Prediction {prediction.id}, {STATUS_LABELS[prediction.status]}
+                  </p>
+                  <p className="break-words text-ink">{prediction.question}</p>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <PredictionAdminActions
+                    predictionId={prediction.id}
+                    isOpen={prediction.status === "open"}
+                    onDone={onDone}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PagedList>
     </section>
   );
 }

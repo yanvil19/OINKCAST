@@ -4,7 +4,7 @@
  */
 import type { AuditLogEntry } from "./adminUsers";
 import { apiRequest } from "./client";
-import { pageQuery, type Page } from "./pagination";
+import { LONG_PAGE_SIZE, pageQuery, type Page } from "./pagination";
 
 /** Only the filters that are set are sent. */
 export type AuditLogFilters = {
@@ -32,7 +32,7 @@ export function fetchAuditLog(page: number, filters: AuditLogFilters): Promise<P
   if (filters.toDate !== null) {
     query.to = filters.toDate;
   }
-  return apiRequest<Page<AuditLogEntry>>(`/api/admin/audit-log?${pageQuery(page, query)}`);
+  return apiRequest<Page<AuditLogEntry>>(`/api/admin/audit-log?${pageQuery(page, LONG_PAGE_SIZE, query)}`);
 }
 
 /** Every action name, for the filter. */

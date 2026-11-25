@@ -2,13 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { removeAdmin, type AdminTeamMember } from "../../api/adminTeam";
-import { describeApiError } from "../../api/client";
 import type { Me } from "../../api/me";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
+import { PagedList } from "../../components/PagedList";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
+import { usePageNumber } from "../../hooks/usePageNumber";
 import { useConfirmedMutation } from "../account/useConfirmedMutation";
 import { AddAdminSearch } from "./AddAdminSearch";
 import {
@@ -57,7 +58,8 @@ export function AdminTeamPage() {
 
 function AdminList({ me, onRemoved }: { me: Me; onRemoved: (message: string) => void }) {
   const queryClient = useQueryClient();
-  const team = useAdminTeam();
+  const [page, goToPage] = usePageNumber();
+  const team = useAdminTeam(page);
   const [adminToRemove, setAdminToRemove] = useState<AdminTeamMember | null>(null);
 
   const removal = useConfirmedMutation({
@@ -70,57 +72,44 @@ function AdminList({ me, onRemoved }: { me: Me; onRemoved: (message: string) => 
     },
   });
 
-  if (team.isPending) {
-    return <p className="text-ink-soft">Loading admins...</p>;
-  }
-  if (team.isError) {
-    return (
-      <div className="space-y-4">
-        <Notice tone="error">{describeApiError(team.error)}</Notice>
-        <Button onClick={() => void team.refetch()}>Try again</Button>
-      </div>
-    );
-  }
-
-  const admins = team.data.pages.flatMap((page) => page.items);
-
   return (
     <div className="space-y-4">
-      <div className={ADMIN_TABLE_FRAME_CLASSES}>
-        <table className="w-full min-w-xl text-left">
-          <thead className="bg-surface">
-            <tr>
-              <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
-                Admin
-              </th>
-              <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
-                Email
-              </th>
-              <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
-                2FA
-              </th>
-              <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className={ADMIN_TABLE_BODY_CLASSES}>
-            {admins.map((admin) => (
-              <AdminRow key={admin.id} admin={admin} onRemove={() => setAdminToRemove(admin)} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {team.hasNextPage && (
-        <Button
-          variant="secondary"
-          className="w-full"
-          disabled={team.isFetchingNextPage}
-          onClick={() => void team.fetchNextPage()}
-        >
-          {team.isFetchingNextPage ? "Loading..." : "Show more"}
-        </Button>
-      )}
+      <PagedList
+        list={team}
+        page={page}
+        onPageChange={goToPage}
+        label="Admins"
+        loadingText="Loading admins..."
+        empty={null}
+      >
+        {(teamPage) => (
+          <div className={ADMIN_TABLE_FRAME_CLASSES}>
+            <table className="w-full min-w-xl text-left">
+              <thead className="bg-surface">
+                <tr>
+                  <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
+                    Admin
+                  </th>
+                  <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
+                    Email
+                  </th>
+                  <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
+                    2FA
+                  </th>
+                  <th scope="col" className={ADMIN_TABLE_HEADER_CELL_CLASSES}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={ADMIN_TABLE_BODY_CLASSES}>
+                {teamPage.items.map((admin) => (
+                  <AdminRow key={admin.id} admin={admin} onRemove={() => setAdminToRemove(admin)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </PagedList>
 
       {adminToRemove !== null && (
         <TeamChangeDialog
