@@ -165,18 +165,33 @@ else:
 # --- Cache and Channels (Redis) ---------------------------------------------
 
 REDIS_URL = os.environ.get("REDIS_URL", "")
+# Render's free Key Value allows 50 connections. This leaves room for the channel layer, and for
+# the old and the new server that both run for a moment during a deploy.
+REDIS_CACHE_MAX_CONNECTIONS = 15
+# How long a request waits for a free connection before it fails.
+REDIS_CACHE_WAIT_SECONDS = 5
+# The channel layer asks Redis to wait up to 5 seconds for the next live update. redis-py gives up
+# on an answer after 5 seconds too, so every quiet connection would crash. Let it wait longer.
+REDIS_CHANNEL_TIMEOUT_SECONDS = 15
 if REDIS_URL:
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": REDIS_URL,
             "KEY_PREFIX": "cache",
+            "OPTIONS": {
+                "pool_class": "apps.common.redis_pool.SharedRedisPool",
+                "max_connections": REDIS_CACHE_MAX_CONNECTIONS,
+                "timeout": REDIS_CACHE_WAIT_SECONDS,
+            },
         }
     }
     CHANNEL_LAYERS = {
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
-            "CONFIG": {"hosts": [REDIS_URL]},
+            "CONFIG": {
+                "hosts": [{"address": REDIS_URL, "socket_timeout": REDIS_CHANNEL_TIMEOUT_SECONDS}],
+            },
         }
     }
 else:

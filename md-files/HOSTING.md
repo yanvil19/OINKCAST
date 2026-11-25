@@ -102,7 +102,7 @@ Stays the same in 🔵 V2.
 
 ## 5. Redis: Render Free Key Value 🟢 V1
 
-**Free plan:** memory only, wiped on restart.
+**Free plan:** memory only, wiped on restart, at most **50 connections**.
 
 - Used as the Channels message board for live totals, and as Django's cache (system settings, admin metrics, rate limits). That data is temporary, so losing it is fine.
 - **Never store coins or picks in Redis.**
@@ -115,10 +115,14 @@ Stays the same in 🔵 V2.
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [os.environ["REDIS_URL"]]},
+        "CONFIG": {"hosts": [{"address": os.environ["REDIS_URL"], "socket_timeout": 15}]},
     }
 }
 ```
+
+Two settings keep Redis working in production (`config/settings.py`, both have tests):
+- **`socket_timeout` longer than 5 seconds.** The channel layer lets Redis wait 5 seconds for the next update, and redis-py 8 stops listening after 5 seconds by default, so every quiet room's connection crashed.
+- **One shared pool of 15 connections for the cache** (`apps/common/redis_pool.py`). Under ASGI, Django opens new Redis connections for every request and never closes them, which fills the 50 after a short burst of visitors.
 
 ## 6. Database: Neon Free 🟢 V1
 

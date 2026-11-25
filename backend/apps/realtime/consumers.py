@@ -41,11 +41,24 @@ def socket_count_key(user_id: int) -> str:
 
 
 class RoomConsumer(AsyncJsonWebsocketConsumer):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.holds_socket_slot = False
+        self.joined_groups: list[str] = []
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        """
+        Run the connection. `disconnect` isn't called when it crashes (e.g. Redis was away for a
+        moment), so give back its slot here: a player whose slots are gone gets no live updates.
+        """
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self.give_everything_back()
+
     async def connect(self) -> None:
         self.room_id = int(self.scope["url_route"]["kwargs"]["room_id"])
         self.user = self.scope.get("user")
-        self.holds_socket_slot = False
-        self.joined_groups: list[str] = []
 
         await self.accept()
 
@@ -68,11 +81,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         )
 
     async def disconnect(self, code: int) -> None:
-        for group_name in self.joined_groups:
-            await self.channel_layer.group_discard(group_name, self.channel_name)
-        self.joined_groups = []
-        if self.holds_socket_slot:
-            await self.give_back_socket_slot()
+        await self.give_everything_back()
 
     async def receive(
         self, text_data: str | None = None, bytes_data: bytes | None = None, **kwargs: Any
@@ -124,6 +133,16 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             return False
         self.holds_socket_slot = True
         return True
+
+    async def give_everything_back(self) -> None:
+        """Leave the groups and give back the slot. Nothing happens the second time."""
+        # The slot first: it's the part that would lock the player out of live updates.
+        if self.holds_socket_slot:
+            await self.give_back_socket_slot()
+        groups_to_leave = self.joined_groups
+        self.joined_groups = []
+        for group_name in groups_to_leave:
+            await self.channel_layer.group_discard(group_name, self.channel_name)
 
     async def give_back_socket_slot(self) -> None:
         self.holds_socket_slot = False

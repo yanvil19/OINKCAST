@@ -11,12 +11,15 @@ from typing import Any
 
 import pytest
 from asgiref.sync import async_to_sync, sync_to_async
-from channels.layers import channel_layers
+from channels.layers import channel_layers, get_channel_layer
 from channels.testing import WebsocketCommunicator
+from channels_redis.core import RedisChannelLayer
+from channels_redis.utils import create_pool
 from django.conf import settings
 from django.test import Client
 
 from apps.adminpanel import services as admin_services
+from apps.realtime.broadcast import room_group_name
 from apps.realtime.consumers import (
     CLOSE_LEFT_ROOM,
     CLOSE_NOT_ALLOWED,
@@ -24,6 +27,7 @@ from apps.realtime.consumers import (
     CLOSE_SESSION_ENDED,
     CLOSE_TOO_MANY_CONNECTIONS,
     MAX_SOCKETS_PER_USER,
+    RoomConsumer,
 )
 from apps.rooms import services as room_services
 from config.asgi import application
@@ -148,6 +152,55 @@ def test_too_many_sockets_for_one_user_are_refused(make_user, make_room) -> None
         return close_code
 
     assert run(scenario) == CLOSE_TOO_MANY_CONNECTIONS
+
+
+def test_crashed_connections_give_their_slot_back(make_user, make_room, monkeypatch) -> None:
+    member = make_user()
+    room = make_room(members=(member,))
+    headers = browser_headers(member)
+
+    async def crash(consumer: RoomConsumer, event: dict[str, Any]) -> None:
+        raise ConnectionError("Redis was away for a moment")
+
+    monkeypatch.setattr(RoomConsumer, "room_event", crash)
+
+    async def scenario() -> None:
+        for _ in range(MAX_SOCKETS_PER_USER):
+            socket = room_socket(room.pk, headers)
+            await socket.connect()
+            await socket.receive_json_from()
+            await get_channel_layer().group_send(
+                room_group_name(room.pk), {"type": "room.event", "payload": {}}
+            )
+            with pytest.raises(ConnectionError):
+                await socket.wait(timeout=EVENT_TIMEOUT_SECONDS)
+
+        next_socket = room_socket(room.pk, headers)
+        await next_socket.connect()
+        first_message = await next_socket.receive_json_from()
+        await next_socket.disconnect()
+        assert first_message["type"] == "connected"
+
+    run(scenario)
+
+
+def test_redis_may_wait_longer_than_the_channel_layer_asks_it_to() -> None:
+    """
+    The channel layer lets Redis wait `brpop_timeout` seconds for the next update. If redis-py
+    gave up first, every connection in a quiet room would crash (it did, with redis-py 8).
+    """
+    layer = RedisChannelLayer(
+        hosts=[
+            {
+                "address": "redis://redis.example.com:6379/0",
+                "socket_timeout": settings.REDIS_CHANNEL_TIMEOUT_SECONDS,
+            }
+        ]
+    )
+
+    seconds_until_redis_py_gives_up = create_pool(layer.hosts[0]).connection_kwargs["socket_timeout"]
+
+    assert seconds_until_redis_py_gives_up > layer.brpop_timeout
 
 
 # --- Live events ------------------------------------------------------------

@@ -215,6 +215,7 @@ Cloudflare's free protections also help in front of the frontend.
 - WebSockets are **receive-only** for clients in V1. Picks and actions go through the normal API (which has the permission checks and rate limits). Ignore messages sent by clients.
 - Only send room events to that room's group.
 - Don't include private data (emails, balances of others) in broadcast events.
+- A few connections per user at once. A connection that crashes gives its slot back too, otherwise a short Redis problem would lock players out of live updates.
 
 ## 12. AI Security 🟢 V1
 
