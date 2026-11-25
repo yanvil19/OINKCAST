@@ -7,8 +7,9 @@
  */
 
 // Empty on your laptop: Vite forwards /api and /_allauth to Django (vite.config.ts).
-// In production: https://api.oinkcast.com
-export const API_URL = import.meta.env.VITE_API_URL ?? "";
+// In production: https://api.oinkcast.com. A slash at the end is dropped, so `${API_URL}/api/me`
+// never gets two.
+export const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
 export const CSRF_COOKIE_NAME = "csrftoken";
 const CSRF_HEADER_NAME = "X-CSRFToken";

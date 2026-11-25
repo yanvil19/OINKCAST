@@ -67,7 +67,7 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
    - Root directory: `frontend`
    - Build command: `npm run build`
    - Output directory: `dist`
-4. Environment variables: `VITE_API_URL`, `VITE_WS_URL`.
+4. Environment variable: `VITE_API_URL` = `https://api.oinkcast.com`. The build stops with a clear message when it's missing. `frontend/.node-version` already picks Node 24.
 5. Push to `main` deploys automatically. Other branches get preview URLs.
 
 React routes work automatically (Pages serves `index.html` for unknown paths when there's no `404.html`).

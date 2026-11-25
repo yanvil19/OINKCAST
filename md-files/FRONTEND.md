@@ -486,7 +486,8 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
 | Name | Example |
 |---|---|
 | `VITE_API_URL` | `https://api.oinkcast.com` (leave empty locally: Vite forwards `/api`, `/_allauth` and `/ws` to Django) |
-| `VITE_WS_URL` | `wss://api.oinkcast.com/ws` (leave empty locally) |
+
+The live updates socket uses the same host as `VITE_API_URL`. A build on Cloudflare Pages without an `https://` `VITE_API_URL` stops with an error (`vite.config.ts`).
 
 Anything starting with `VITE_` is public. Never put secrets in the frontend.
 

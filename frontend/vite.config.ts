@@ -7,6 +7,18 @@ import { defineConfig } from "vite";
 // browser sees one origin: no CORS setup, and the session and CSRF cookies just work.
 const DJANGO_URL = "http://localhost:8000";
 
+// Cloudflare Pages sets CF_PAGES while it builds. Without VITE_API_URL the live site would ask
+// itself for /api and get its own home page back, so stop the build instead.
+function ensureApiUrlForCloudflare() {
+  const isCloudflareBuild = process.env.CF_PAGES === "1";
+  const apiUrl = process.env.VITE_API_URL ?? "";
+  if (isCloudflareBuild && !apiUrl.startsWith("https://")) {
+    throw new Error("Set VITE_API_URL (https://api.oinkcast.com) in the Cloudflare Pages settings.");
+  }
+}
+
+ensureApiUrlForCloudflare();
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
