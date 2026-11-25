@@ -8,10 +8,14 @@ const FIRST_RETRY_DELAY_MILLISECONDS = 1_000;
 const LONGEST_RETRY_DELAY_MILLISECONDS = 30_000;
 // A little randomness, so everyone in a room doesn't reconnect at the same moment.
 const MOST_RETRY_JITTER_MILLISECONDS = 500;
+// Phones freeze a page that isn't on screen, and its connection can end without the page ever
+// hearing about it. After this long in the background, don't trust it anymore.
+const MAYBE_DEAD_AFTER_HIDDEN_MILLISECONDS = 30_000;
 
 // The server's "don't try again" close codes (backend/apps/realtime/consumers.py): not logged
 // in, not a member, left the room or it was deleted, session ended, too many open tabs.
-const CLOSE_CODES_THAT_STOP_RETRYING = new Set([4401, 4403, 4404, 4410, 4429]);
+const TOO_MANY_OPEN_TABS = 4429;
+const CLOSE_CODES_THAT_STOP_RETRYING = new Set([4401, 4403, 4404, 4410, TOO_MANY_OPEN_TABS]);
 
 /** "connecting" at first, "live" while connected, "reconnecting" after losing the connection. */
 export type RoomSocketStatus = "connecting" | "live" | "reconnecting" | "stopped";
@@ -38,7 +42,8 @@ export function roomSocketUrl(roomId: number): string {
 /**
  * Live updates for a room (FRONTEND.md section 13). The socket only receives: every action
  * goes through the normal API. When the connection drops, it tries again with a growing wait,
- * and loads the room again once it's back.
+ * and loads the room again once it's back. Coming back to the page (a phone waking up) or back
+ * online doesn't wait for the next try.
  */
 export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Options): RoomSocketStatus {
   const [status, setStatus] = useState<RoomSocketStatus>("connecting");
@@ -55,9 +60,11 @@ export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Optio
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let failedTries = 0;
     let hasBeenLive = false;
-    let isClosedByPage = false;
+    let isRefusedByServer = false;
+    let hiddenSince: number | null = null;
 
     function connect() {
+      retryTimer = null;
       socket = new WebSocket(roomSocketUrl(roomId));
 
       socket.onopen = () => {
@@ -80,10 +87,10 @@ export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Optio
       };
 
       socket.onclose = (closeEvent: CloseEvent) => {
-        if (isClosedByPage) {
-          return;
-        }
         if (CLOSE_CODES_THAT_STOP_RETRYING.has(closeEvent.code)) {
+          // Too many tabs passes: the player closes one, or the server notices that a phone's old
+          // connections are gone. So that one may try again when they come back to the page.
+          isRefusedByServer = closeEvent.code !== TOO_MANY_OPEN_TABS;
           setStatus("stopped");
           return;
         }
@@ -93,14 +100,48 @@ export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Optio
       };
     }
 
-    connect();
-
-    return () => {
-      isClosedByPage = true;
+    /** Drop the connection and any waiting try. */
+    function disconnect() {
       if (retryTimer !== null) {
         clearTimeout(retryTimer);
+        retryTimer = null;
       }
       closeQuietly(socket);
+    }
+
+    function reconnectNow() {
+      if (isRefusedByServer) {
+        return;
+      }
+      disconnect();
+      failedTries = 0;
+      connect();
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        hiddenSince = Date.now();
+        return;
+      }
+
+      const isWaitingToRetry = retryTimer !== null;
+      const mayBeDead =
+        hiddenSince !== null && Date.now() - hiddenSince >= MAYBE_DEAD_AFTER_HIDDEN_MILLISECONDS;
+      hiddenSince = null;
+      if (isWaitingToRetry || mayBeDead) {
+        reconnectNow();
+      }
+    }
+
+    connect();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    // Also when a phone switches between Wi-Fi and mobile data: the old connection is gone.
+    window.addEventListener("online", reconnectNow);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("online", reconnectNow);
+      disconnect();
     };
   }, [roomId, isEnabled]);
 
@@ -117,6 +158,7 @@ function closeQuietly(socket: WebSocket | null) {
     return;
   }
   socket.onmessage = null;
+  socket.onclose = null;
   if (socket.readyState === WebSocket.CONNECTING) {
     socket.onopen = () => socket.close();
     return;

@@ -359,9 +359,10 @@ How it works:
 - Events received: `prediction_created`, `pick_made` (new totals), `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `prediction_removed`, `member_joined`, `member_left`, `room_updated`, `room_deleted`.
 - Each event carries `server_time` for clock correction.
 - **Auto-reconnect** with backoff, then re-fetch the room's current state.
+- **Phones:** a phone that sleeps, switches apps or moves between Wi-Fi and mobile data can lose its connection without the page hearing about it. Coming back after 30 seconds or more, coming back while waiting for the next try, or getting online again reconnects right away.
 - The socket only receives. Every action goes through the normal API.
 - How it's built:
-  - `src/realtime/useRoomSocket.ts` opens the socket (`ws://` or `wss://` on the `VITE_API_URL` host, or this site's host on a laptop, where Vite forwards `/ws`). Retries wait 1s, 2s, 4s... up to 30s, plus a little randomness. The server's 44xx close codes (not logged in, not a member, left or deleted, session ended, too many tabs) stop the retries.
+  - `src/realtime/useRoomSocket.ts` opens the socket (`ws://` or `wss://` on the `VITE_API_URL` host, or this site's host on a laptop, where Vite forwards `/ws`). Retries wait 1s, 2s, 4s... up to 30s, plus a little randomness. The server's 44xx close codes (not logged in, not a member, left or deleted, session ended, too many tabs) stop the retries. Too many tabs passes by itself, so that one is tried again when the player comes back to the page.
   - `features/rooms/useRoomLiveUpdates.ts` turns each event into a cache change: `pick_made` and `prediction_locked` change the prediction in place; `member_joined`/`member_left` change the count and reload the member list; new, finished or removed predictions reload the lists (and `/api/me` after a result); `room_updated` reloads the room. A played minigame (`prediction_resolved` with `kind: "minigame"`) opens its replay first, and my result shows after it closes.
   - While reconnecting, the room shows *"Live updates paused. Trying to reconnect..."*.
   - A socket that is still connecting when the page leaves is closed once it opens. Stopping the handshake halfway left the next socket stuck behind Vite's proxy (React runs effects twice in development).

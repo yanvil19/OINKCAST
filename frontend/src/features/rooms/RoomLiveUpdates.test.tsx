@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Member, RoomDetail } from "../../api/rooms";
 import { fakeApi, type FakeAnswers, type SentRequest } from "../../test/fakeApi";
@@ -16,8 +16,11 @@ import {
 const SERVER_TIME = "2026-11-20T12:00:00Z";
 const LOST_CONNECTION = 1006;
 const NOT_A_MEMBER = 4403;
+const TOO_MANY_OPEN_TABS = 4429;
 // The first retry waits 1 to 1.5 seconds.
 const RETRY_WAIT = { timeout: 3_000 };
+const A_SHORT_WHILE_MILLISECONDS = 5_000;
+const A_LONG_WHILE_MILLISECONDS = 31_000;
 
 type Setup = {
   room?: RoomDetail;
@@ -44,6 +47,27 @@ function countRequests(sentRequests: SentRequest[], method: string, path: string
   return sentRequests.filter((request) => request.method === method && request.path === path).length;
 }
 
+function setPageVisibility(visibility: DocumentVisibilityState) {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(visibility);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+/** The player locks their phone or opens another app, and comes back later. */
+function leavePageFor(milliseconds: number) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  setPageVisibility("hidden");
+  vi.setSystemTime(Date.now() + milliseconds);
+  setPageVisibility("visible");
+}
+
+function comeBackOnline() {
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+}
+
 async function openRoomWithLiveUpdates() {
   const rendered = renderApp("/rooms/7");
   const card = await screen.findByRole("article", { name: "Will the movie start on time?" });
@@ -53,6 +77,10 @@ async function openRoomWithLiveUpdates() {
 }
 
 describe("Live room updates", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("connects members to the room's socket, but not visitors", async () => {
     fakeApi(roomAnswers());
     await openRoomWithLiveUpdates();
@@ -168,6 +196,62 @@ describe("Live room updates", () => {
     });
   });
 
+  it("connects again when a phone wakes up after a while, and loads the room again", async () => {
+    const sentRequests = fakeApi(roomAnswers());
+    const { socket } = await openRoomWithLiveUpdates();
+    const roomLoadsBefore = countRequests(sentRequests, "GET", "/api/rooms/7");
+
+    leavePageFor(A_LONG_WHILE_MILLISECONDS);
+
+    expect(socket.isClosedByPage).toBe(true);
+    expect(FakeWebSocket.createdSockets).toHaveLength(2);
+    latestSocket().open();
+    await waitFor(() => {
+      expect(countRequests(sentRequests, "GET", "/api/rooms/7")).toBeGreaterThan(roomLoadsBefore);
+    });
+  });
+
+  it("keeps the connection after a quick look at another app", async () => {
+    fakeApi(roomAnswers());
+    const { socket } = await openRoomWithLiveUpdates();
+
+    leavePageFor(A_SHORT_WHILE_MILLISECONDS);
+
+    expect(socket.isClosedByPage).toBe(false);
+    expect(FakeWebSocket.createdSockets).toHaveLength(1);
+  });
+
+  it("doesn't wait for the next try when the player comes back to the page", async () => {
+    fakeApi(roomAnswers());
+    const { socket } = await openRoomWithLiveUpdates();
+
+    socket.closeFromServer(LOST_CONNECTION);
+    leavePageFor(A_SHORT_WHILE_MILLISECONDS);
+
+    expect(FakeWebSocket.createdSockets).toHaveLength(2);
+  });
+
+  it("connects again when the phone is back online", async () => {
+    fakeApi(roomAnswers());
+    const { socket } = await openRoomWithLiveUpdates();
+
+    comeBackOnline();
+
+    expect(socket.isClosedByPage).toBe(true);
+    expect(FakeWebSocket.createdSockets).toHaveLength(2);
+  });
+
+  it("ignores the old connection ending after a new one started", async () => {
+    fakeApi(roomAnswers());
+    const { socket } = await openRoomWithLiveUpdates();
+
+    comeBackOnline();
+    latestSocket().open();
+    socket.closeFromServer(LOST_CONNECTION);
+
+    expect(screen.queryByText("Live updates paused. Trying to reconnect...")).not.toBeInTheDocument();
+  });
+
   it("closes the socket when leaving the room, once a socket still connecting opens", async () => {
     fakeApi(roomAnswers());
     const { router } = renderApp("/rooms/7");
@@ -181,6 +265,16 @@ describe("Live room updates", () => {
     expect(socket.isClosedByPage).toBe(true);
   });
 
+  it("tries again after too many open tabs, once the player comes back to the page", async () => {
+    fakeApi(roomAnswers());
+    const { socket } = await openRoomWithLiveUpdates();
+
+    socket.closeFromServer(TOO_MANY_OPEN_TABS);
+    leavePageFor(A_LONG_WHILE_MILLISECONDS);
+
+    expect(FakeWebSocket.createdSockets).toHaveLength(2);
+  });
+
   it("stops trying when the server says no", async () => {
     fakeApi(roomAnswers());
     const { socket } = await openRoomWithLiveUpdates();
@@ -189,6 +283,8 @@ describe("Live room updates", () => {
 
     expect(screen.queryByText("Live updates paused. Trying to reconnect...")).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 1_600));
+    comeBackOnline();
+    leavePageFor(A_LONG_WHILE_MILLISECONDS);
     expect(FakeWebSocket.createdSockets).toHaveLength(1);
   });
 });
