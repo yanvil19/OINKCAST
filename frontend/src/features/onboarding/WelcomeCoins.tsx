@@ -1,9 +1,10 @@
 import { ButtonLink } from "../../components/Button";
-import { DEFAULT_COIN_COLORS, DEFAULT_COIN_PIXELS } from "../../components/coinArt";
+import { DEFAULT_DESIGNS } from "../../components/defaultDesigns";
 import { PiggyFace } from "../../components/PiggyFace";
 import { PixelArt } from "../../components/PixelArt";
 
-const COIN_SCALE = 3;
+const DEFAULT_COIN = DEFAULT_DESIGNS.coin;
+const COIN_SCALE = 4;
 const PIGGY_SCALE = 8;
 
 // Three coins drop one after another (the drop itself is `animate-coin-drop` in index.css).
@@ -49,7 +50,7 @@ function CoinsIntoPiggy() {
           className="absolute inset-x-0 top-0 flex justify-center motion-safe:animate-coin-drop motion-reduce:hidden"
           style={{ animationDelay: `${delayMs}ms` }}
         >
-          <PixelArt pixels={DEFAULT_COIN_PIXELS} colors={DEFAULT_COIN_COLORS} scale={COIN_SCALE} />
+          <PixelArt pixels={DEFAULT_COIN.pixels} colors={DEFAULT_COIN.colors} scale={COIN_SCALE} />
         </div>
       ))}
 

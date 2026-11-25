@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminUserDetail, AdminUserRow } from "../../api/adminUsers";
 import { fakeApi, type FakeAnswers } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { samplePage, sampleReadyAdmin } from "../../test/sampleData";
+import { sampleDesign, samplePage, sampleReadyAdmin } from "../../test/sampleData";
 
 const ADMIN_ANSWER = { status: 200, body: sampleReadyAdmin() };
 
@@ -28,6 +28,8 @@ function sampleUserDetail(overrides: Partial<AdminUserDetail> = {}): AdminUserDe
   return {
     ...sampleUserRow(),
     avatar_url: null,
+    frame_id: null,
+    frame: null,
     email_verified: true,
     login_providers: [],
     has_two_factor: false,
@@ -248,6 +250,27 @@ describe("AdminUserPage", () => {
       { reason: "Asked by email" },
       { reason: "Asked by email" },
     ]);
+  });
+
+  it("rejects the player's frame, which brings the default one back", async () => {
+    let user = sampleUserDetail({ frame_id: 12, frame: sampleDesign() });
+    const sentRequests = fakeApi(
+      userPageAnswers({
+        "GET /api/admin/users/21": () => ({ status: 200, body: user }),
+        "POST /api/admin/frames/12/reject": () => {
+          user = sampleUserDetail({ frame_id: 12, frame: null });
+          return { status: 200, body: { ok: true } };
+        },
+      }),
+    );
+    const { user: admin } = renderApp("/admin/users/21");
+
+    await admin.click(await screen.findByRole("button", { name: "Reject frame" }));
+
+    expect(await screen.findByText("This player has the default frame.")).toBeInTheDocument();
+    expect(screen.getByText(/their new frames wait for an admin/)).toBeInTheDocument();
+    const rejection = sentRequests.find((request) => request.path === "/api/admin/frames/12/reject");
+    expect(rejection?.body).toEqual({ pixels: sampleDesign().pixels });
   });
 
   it("has no actions for other admins", async () => {

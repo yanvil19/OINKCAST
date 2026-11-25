@@ -43,8 +43,10 @@ backend/
 │   ├── piggybank/          # 🟢 V1 balances, daily gift, coin ledger
 │   ├── rooms/              # 🟢 V1 rooms, members, mods, invite codes
 │   ├── predictions/        # 🟢 V1 predictions, answers, picks, rewards
-│   ├── minigames/          # 🟢 V1 minigame rounds and their games (pig_race/), see MINIGAMES.md
-│   ├── coins/              # 🟢 V1 coin designs, templates
+│   ├── minigames/          # 🟢 V1 minigame rounds and their games (pig_race/, pig_splash/, and pigs/ for both), see MINIGAMES.md
+│   ├── cosmetics/          # 🟢 V1 pixel designs: frame sizes, palettes, templates, and the checks coins and frames share
+│   ├── coins/              # 🟢 V1 room coins (a pixel design)
+│   ├── frames/             # 🟢 V1 profile frames (a pixel design)
 │   ├── moderation/         # 🟢 V1 reports, flagged content
 │   ├── ai/                 # 🟢 V1 AI checker, moderation, helper
 │   ├── realtime/           # 🟢 V1 WebSocket consumers, broadcast helpers
@@ -75,6 +77,7 @@ All coin changes go through `piggybank/services.py` and follow these rules:
 5. Rewards and refunds for one prediction happen in **one transaction**, and only once (check status first).
 6. **A pick locks the prediction row first**, then re-checks `status` and `locks_at` while holding the lock. Without this, a pick could be saved just after a cancel or resolve read the picks, and its coins would never come back.
 7. **Lock order is always: prediction → room → piggy banks (sorted by user id).** Every service takes locks in this order, so two actions can never wait on each other forever (deadlock).
+   Pixel designs have no coins, but the same idea: a room's coin locks room → design, a profile frame locks user → frame, and closing a report locks the reported user before the report (deleting an account locks the user, then empties the reports' copies of the frame).
 8. Never call the AI or send email while holding row locks. Do slow work before or after the transaction.
 
 ### Reward formula 🟢 V1
@@ -122,7 +125,7 @@ Every list is **paginated** (`apps/common/pagination.py`): `?page=` (from 1) and
 ### Accounts 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, country, server time |
+| GET | `/me` | Current user, welcome-step status, balance, gift status, admin role, 2FA status, country, server time, `frame` (the one other players see) and `my_frame_design` (my newest one, with its review status) |
 | POST | `/me/onboarding` | Welcome step: age confirmation, Terms acceptance, and the username and optional country for Google and Discord accounts (gives welcome coins the first time) |
 | PATCH | `/me/username` | Change username (once every 30 days) |
 | POST | `/me/presence` | "I'm here": the open app sends it every 45 seconds, so the landing page counts the player online (saves `last_active_at`, at most once a minute) |
@@ -146,7 +149,7 @@ Every list is **paginated** (`apps/common/pagination.py`): `?page=` (from 1) and
 | GET | `/rooms/{id}` | Room details, my role, invite code (owner and mods only) |
 | PATCH | `/rooms/{id}` | Edit name, visibility or member limit (owner) |
 | DELETE | `/rooms/{id}` | Delete room (owner), cancels and refunds open predictions |
-| GET | `/rooms/{id}/members` | Member list with roles |
+| GET | `/rooms/{id}/members` | Member list with roles and each member's `frame` (null = the default one) |
 | POST | `/rooms/{id}/invite-code` | Make a new invite code (owner), old one stops working |
 | POST | `/rooms/join/{code}` | Join by invite code |
 | POST | `/rooms/{id}/join` | Join a public room |
@@ -176,17 +179,18 @@ See MINIGAMES.md.
 | POST | `/rooms/{id}/minigames` | Start a round (owner or mod): `game`, `entrant_count`, `timer_seconds`. Returns the new prediction. Shares the `create_prediction` rate limit |
 | GET | `/predictions/{id}/replay` | A played round's outcome (for the pig race: every pig's distance at each step, for the pig splash: every glass at each step) and the finished prediction for me. Anyone who can see the room. `minigame_not_played` before the round is played |
 
-### Coins 🟢 V1
+### Pixel designs 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/coins/palette` | The default palette colors |
-| GET | `/coins/templates` | Free starter templates |
-| PUT | `/rooms/{id}/coin` | Save coin design (owner), runs AI check |
+| GET | `/me/drawing-kit` | What I may draw with: frame `sizes`, `palettes` (id, name, colors) and the free starter `templates` |
+| PUT | `/rooms/{id}/coin` | Save the room's coin (owner): `size` and `pixels`. Runs the AI check. Until it's approved, the room keeps its last approved coin |
+| PUT | `/me/frame` | Save my own profile frame, the same way. Until it's approved, players see my last approved frame |
 
 ### Moderation 🟢 V1
 | Method | Path | What it does |
 |---|---|---|
-| POST | `/rooms/{id}/coin/report` | Report coin design |
+| POST | `/rooms/{id}/coin/report` | Report the coin the room shows (the report keeps a copy of it). `nothing_to_report` when that's the default coin |
+| POST | `/rooms/{id}/members/{user_id}/frame/report` | Report the frame of someone in a room I can see, the same way. `member_not_found` when they aren't in it |
 
 ### AI 🟢 V1
 | Method | Path | What it does |
@@ -196,7 +200,7 @@ See MINIGAMES.md.
 ### Store 🔵 V2
 | Method | Path | What it does |
 |---|---|---|
-| GET | `/store/items` | Grid sizes and palettes with prices |
+| GET | `/store/items` | Frame sizes and palettes with prices |
 | POST | `/store/items/{id}/buy` | Buy with coins |
 | GET | `/store/owned` | My owned items |
 
@@ -230,11 +234,13 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 | POST | `/admin/users/{id}/send-password-reset` | Send password reset email |
 | POST | `/admin/users/{id}/reset-username` | Replace an offensive username (reason required) |
 | POST | `/admin/users/{id}/delete` | Delete account (reason required, personal data removed) |
-| GET | `/admin/reports?status=` | Reports list |
+| GET | `/admin/reports?status=` | Reports list, coins and frames (`target`): the design as it was reported, where it is now (`design_state`: `shown`, `waiting`, `rejected`, `replaced`), and what's shown now. Frame reports say whose frame it is (`reported_user`) and in which room it was seen |
 | POST | `/admin/reports/{id}/resolve` | Mark reviewed or dismissed |
 | GET | `/admin/coin-designs/pending` | Coin designs waiting for review |
-| POST | `/admin/coin-designs/{id}/approve` | Approve |
-| POST | `/admin/coin-designs/{id}/reject` | Reject (default coin shown) |
+| POST | `/admin/coin-designs/{id}/approve` | Approve the design the admin saw (`pixels`): the room shows it. `409 design_changed` when the owner saved another one since |
+| POST | `/admin/coin-designs/{id}/reject` | Reject the design the admin saw (`pixels`), waiting, shown or already replaced: a shown one leaves the room (default coin), and the room's later designs wait for an admin |
+| GET | `/admin/frames/pending` | Profile frames waiting for review |
+| POST | `/admin/frames/{id}/approve`, `/admin/frames/{id}/reject` | The same as for coins. A rejected shown frame becomes the default one, and the player's later frames wait for an admin |
 | GET | `/admin/flagged-content?status=` | Text saved while the AI was unavailable |
 | POST | `/admin/flagged-content/{id}/resolve` | Mark reviewed or dismissed |
 | POST | `/admin/rooms/{id}/delete` | Delete room (reason required), cancels and refunds open predictions |
@@ -283,7 +289,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 - **Bans:** `is_banned` with a reason, and `is_active` is turned off, which ends every session (including WebSockets) right away. Unban turns both back.
 - **Deleting an account** (`POST /me/delete` or an admin): personal data is removed, but the account row stays so coin history and the audit log still add up.
   - Needs a recent re-login (allauth re-authentication, 5 minutes) and typing the username.
-  - Username becomes `deleted_<id>`. Email, avatar, password, social logins, email addresses, 2FA and sessions are removed. `is_active` off, `deleted_at` set.
+  - Username becomes `deleted_<id>`. Email, avatar, **profile frame**, password, social logins, email addresses, 2FA and sessions are removed. `is_active` off, `deleted_at` set. Reports about the frame keep their reason and decision, but lose their copy of the drawing.
   - **Rooms they own** are deleted, and their open predictions are cancelled and refunded.
   - **Memberships** in other rooms are removed, which frees those room spots.
   - **Their picks stay** so other people's coin pools don't change. Rewards for those picks go to the closed piggy bank, which is left out of "coins in circulation".
@@ -364,6 +370,7 @@ Full rules in MINIGAMES.md section 2.
 ### Store 🔵 V2
 - Anyone can buy, purchases are account-wide.
 - First coin design free, redesign costs coins.
+- An owned frame size or palette works for the player's profile frame and for the coins of every room they own: `drawing_kit_of(user)` (section 7) adds what they own. A drawing made with an item stays as it is even if the item is later taken off the store.
 
 ## 6. Live Updates (Channels) 🟢 V1
 
@@ -380,7 +387,7 @@ Full rules in MINIGAMES.md section 2.
 ## 7. AI Integration
 
 ### V1 Features 🟢 V1
-- **Coin design checker:** draws the coin as a PNG (each pixel scaled up 32×, on a cream background) and sends it to a Gemini model (every model in `AI_MODELS` can read images).
+- **Pixel design checker:** for room coins and profile frames. Draws the design as a PNG (each pixel scaled up 32×, the design twice: on cream, and on the dark theme's Page, because a White or Ink drawing hides on one of them) and sends it to a Gemini model (every model in `AI_MODELS` can read images).
 - **Text moderation:** checks usernames (everyone), and room names, questions, answers and result rules in public rooms.
 - **Prediction helper:** returns JSON `{question, answers, rules}`.
 
@@ -388,12 +395,22 @@ Full rules in MINIGAMES.md section 2.
 
 | Check | Allowed | Flagged | AI off, error or timeout |
 |---|---|---|---|
-| Coin design | `approved` | `pending_review` + reason, default coin shown | `pending_review` (never auto-approve) |
+| Pixel design (coin or frame) | `approved`, or `pending_review` when an admin rejected a design of this owner before | `pending_review` + reason | `pending_review` (never auto-approve) |
 | Text | Saved | Refused: `content_flagged`, "Piggy thinks this might break the Community Rules. Try rewording it?" | Saved, and a `FlaggedContent` row is added to the admin review queue |
 | Prediction helper | Suggestion shown | n/a | `ai_unavailable` error, the form still works by hand |
 
-- When an admin turns **AI features off**, the helper returns `ai_disabled`, and coin checks and text moderation act as "AI off" in the table above.
+- While a design is `pending_review` (or `rejected`), everyone sees the last approved one, or the default one. Saving the design that's already shown is always `approved`: there's nothing new to check.
+- When an admin turns **AI features off**, the helper returns `ai_disabled`, and design checks and text moderation act as "AI off" in the table above.
 - When a private room becomes public, its name is checked. Old predictions are not re-checked.
+
+### Pixel designs: one set of rules 🟢 V1
+
+Room coins and profile frames are drawn, checked, shown and reviewed the same way. The rules are written once, in `apps/cosmetics/services.py`. `coins/services.py` and `frames/services.py` only say who may save (the room's owner, or the player themselves), lock the rows, and tell people about the change.
+
+- **What a player draws with:** `drawing_kit_of(user)` gives their frame sizes and palettes. V1: the free 8×8 frame and the default palette, for everyone. It's **the one place the store plugs into** (🔵 V2): the designers show what's in the kit, and every save is checked against it.
+- **Any size and any palette already work** everywhere else: a design is saved with its size and its colors, so the checks, the AI picture, the icons and the admin review never assume 8×8 or the default palette. Sizes go from 6 to 16 (`catalog.py`): 6 for coins drawn before frames were 8×8, 16 because it still fits the smallest icon.
+- **A new kind of drawing** (another cosmetic later) is a new app with a `PixelDesign` model and its own "who may save" service. Checking, showing and reviewing come from `apps/cosmetics/`.
+- A coin drawn at 6×6 stays as it is until its owner edits it. The designer opens it in the middle of an 8×8 frame.
 
 ### V1 Rules 🟢 V1
 - AI is only called from the server. The API key lives in environment variables.
@@ -408,7 +425,7 @@ Full rules in MINIGAMES.md section 2.
 - Each model gets a **timeout** of 10 seconds (`AI_TIMEOUT_SECONDS`), and one question at most 15 seconds across every model it tries (`AI_TOTAL_TIMEOUT_SECONDS`). The SDK never retries by itself.
 - Calls run before or after database transactions, never inside them.
 - Gemini 2.5 models get a thinking budget, newer models a thinking level: low for checks, medium for the prediction helper.
-- **Every AI call is counted** in `AIUsage` (per user, per feature, per Manila day): `prediction_helper`, `coin_check`, `text_moderation`. The daily limit applies to `prediction_helper`; the other two are limited by the rate limits of the actions that trigger them.
+- **Every AI call is counted** in `AIUsage` (per user, per feature, per Manila day): `prediction_helper`, `coin_check`, `frame_check`, `text_moderation`. The daily limit applies to `prediction_helper`; the others are limited by the rate limits of the actions that trigger them.
 - No Celery in V1 (free hosting), AI runs inside the request.
 - AI never decides prediction results.
 
@@ -431,7 +448,7 @@ The main admin tool is the **Oinkcast Admin dashboard** (React + `/api/admin/` e
   - Users and balances (read-only balance, change only through a logged admin adjustment)
   - Rooms and members
   - Predictions (with admin cancel and refund action)
-  - Coin designs pending review (approve or reject actions)
+  - Coin designs and profile frames (reject action only: the lists have no pictures, and approving a design means seeing it, so that happens in the dashboard)
   - Reports and text waiting for review
   - AI usage, email log
 - `CoinLedger` and `AdminAuditLog` are **read-only** there too: no edit or delete.
@@ -492,6 +509,9 @@ Must-have tests before launch:
 - Deleting an account removes personal data, deletes owned rooms with refunds, keeps picks and ledger
 - Google/Discord login with a taken email only connects when both emails are verified
 - Non-admins get 404 on every `/api/admin/` endpoint; admins without a 2FA session get 403
+- An admin can't approve a coin or frame they haven't seen, and a rejected one needs an admin again however it's saved
+- A design can only use the frame sizes and palettes its player has
+- A frame that waits or was rejected is never sent to other players, and an account deletion removes the frame and the reports' copies of it
 - Admins can't change other admins or the Super Admin
 - Coin adjustments need a reason and create ledger + audit log rows
 - Settings changes are logged and take effect

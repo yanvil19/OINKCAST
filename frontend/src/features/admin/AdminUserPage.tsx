@@ -18,6 +18,7 @@ import { RoomName } from "./RoomName";
 import { describeAuditAction } from "./auditActions";
 import { UserActions } from "./UserActions";
 import { UserBadges } from "./UserBadges";
+import { UserFrame } from "./UserFrame";
 
 /** /admin/users/:userId (FRONTEND.md section 20): one player's facts, recent coins and admin actions. */
 export function AdminUserPage() {
@@ -66,6 +67,7 @@ function UserView({ user, me }: { user: AdminUserDetail; me: Me }) {
 
       <UserFacts user={user} />
       <UserActions user={user} me={me} />
+      <UserFrame user={user} />
       <OwnedRooms rooms={user.owned_rooms} />
       <RecentCoins entries={user.recent_ledger} />
       <RecentAdminActions userId={user.id} entries={user.recent_admin_actions} />

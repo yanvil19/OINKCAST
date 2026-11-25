@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent } from "react";
 import { createPortal } from "react-dom";
 
-import type { CoinPixels } from "../../components/coinArt";
 import { CoinIcon } from "../../components/CoinIcon";
 import { PiggyFace } from "../../components/PiggyFace";
+import type { PixelDesign } from "../../components/pixelDesign";
 
 /** A result that just came in for one of my picks. */
 export type MyResult = {
@@ -15,7 +15,7 @@ export type MyResult = {
 type Props = {
   result: MyResult;
   /** The room's coin, or null for the default coin. */
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
   onDone: () => void;
 };
 
@@ -109,7 +109,7 @@ function ResultMessage({ result }: { result: MyResult }) {
 }
 
 /** Decorative, and turned off for people who prefer less motion. */
-function FallingConfettiAndCoins({ coin }: { coin: CoinPixels | null }) {
+function FallingConfettiAndCoins({ coin }: { coin: PixelDesign | null }) {
   return (
     <div aria-hidden="true" className="motion-reduce:hidden">
       {CONFETTI_PIECES.map((piece, index) => (

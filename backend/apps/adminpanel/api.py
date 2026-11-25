@@ -32,6 +32,7 @@ from apps.adminpanel.schemas import (
     FlaggedContentView,
     MetricsOverview,
     PendingCoinDesignView,
+    PendingFrameView,
     ReasonRequest,
     ReportView,
     ResolveRequest,
@@ -43,6 +44,8 @@ from apps.adminpanel.schemas import (
     build_admin_user_row,
     build_audit_log_entry,
     build_flagged_content_view,
+    build_pending_coin_design,
+    build_pending_frame,
     build_report_view,
     build_room_reference,
     build_settings_view,
@@ -51,6 +54,8 @@ from apps.coins import services as coin_services
 from apps.common import rate_limits
 from apps.common.pagination import Page, PageParams, paginate
 from apps.common.schemas import OkResponse
+from apps.cosmetics.schemas import SeenDesignRequest
+from apps.frames import services as frame_services
 from apps.moderation import services as moderation_services
 from apps.piggybank import services as piggybank_services
 from apps.predictions.models import Pick
@@ -80,6 +85,7 @@ def user_detail_response(user_id: int) -> dict[str, Any]:
     """Everything the admin user page shows."""
     user = admin_services.get_user_or_404(user_id)
     piggy_bank = piggybank_services.get_piggy_bank(user)
+    frame = frame_services.frame_of(user)
     owned_rooms = Room.objects.filter(
         memberships__user=user, memberships__role=RoomMembership.Role.OWNER
     ).order_by("-created_at")
@@ -91,6 +97,8 @@ def user_detail_response(user_id: int) -> dict[str, Any]:
     return {
         **build_admin_user_row(user),
         "avatar_url": user.avatar_url,
+        "frame_id": frame.pk if frame is not None else None,
+        "frame": frame_services.visible_frame(user),
         "email_verified": EmailAddress.objects.filter(user=user, verified=True).exists(),
         "login_providers": login_providers(user),
         "has_two_factor": has_two_factor(user),
@@ -192,7 +200,7 @@ def delete_user(request: HttpRequest, user_id: int, payload: ReasonRequest) -> d
     return {"ok": True}
 
 
-# --- Reports, coin designs and flagged content ------------------------------
+# --- Reports, pixel designs and flagged content -----------------------------
 
 
 @router.get("/admin/reports", response=Page[ReportView])
@@ -216,32 +224,57 @@ def resolve_report(request: HttpRequest, report_id: int, payload: ResolveRequest
 def list_pending_coin_designs(request: HttpRequest, page_params: Query[PageParams]) -> dict[str, Any]:
     """Coin designs waiting for review, oldest first."""
     page = paginate(coin_services.coin_designs_waiting_for_review(), page_params)
-    items = [
-        {
-            "id": coin_design.pk,
-            "room": build_room_reference(coin_design.room),
-            "size": coin_design.size,
-            "pixels": coin_design.pixels,
-            "ai_flag_reason": coin_design.ai_flag_reason,
-            "updated_at": coin_design.updated_at,
-        }
-        for coin_design in page.items
-    ]
-    return {"items": items, **page.info()}
+    return {"items": [build_pending_coin_design(coin_design) for coin_design in page.items], **page.info()}
 
 
 @router.post("/admin/coin-designs/{int:coin_design_id}/approve", response=OkResponse)
-def approve_coin_design(request: HttpRequest, coin_design_id: int) -> dict[str, Any]:
+def approve_coin_design(
+    request: HttpRequest, coin_design_id: int, payload: SeenDesignRequest
+) -> dict[str, Any]:
+    """Approve the design the admin saw: the room shows it."""
     count_admin_write(request)
-    admin_services.review_coin_design(admin=request.user, coin_design_id=coin_design_id, approve=True)
+    admin_services.review_coin_design(
+        admin=request.user, coin_design_id=coin_design_id, seen_pixels=payload.pixels, approve=True
+    )
     return {"ok": True}
 
 
 @router.post("/admin/coin-designs/{int:coin_design_id}/reject", response=OkResponse)
-def reject_coin_design(request: HttpRequest, coin_design_id: int) -> dict[str, Any]:
-    """Reject: the room shows the default coin."""
+def reject_coin_design(
+    request: HttpRequest, coin_design_id: int, payload: SeenDesignRequest
+) -> dict[str, Any]:
+    """Reject the design the admin saw: it leaves the room, and the next ones wait for an admin."""
     count_admin_write(request)
-    admin_services.review_coin_design(admin=request.user, coin_design_id=coin_design_id, approve=False)
+    admin_services.review_coin_design(
+        admin=request.user, coin_design_id=coin_design_id, seen_pixels=payload.pixels, approve=False
+    )
+    return {"ok": True}
+
+
+@router.get("/admin/frames/pending", response=Page[PendingFrameView])
+def list_pending_frames(request: HttpRequest, page_params: Query[PageParams]) -> dict[str, Any]:
+    """Profile frames waiting for review, oldest first."""
+    page = paginate(frame_services.frames_waiting_for_review(), page_params)
+    return {"items": [build_pending_frame(frame) for frame in page.items], **page.info()}
+
+
+@router.post("/admin/frames/{int:frame_id}/approve", response=OkResponse)
+def approve_frame(request: HttpRequest, frame_id: int, payload: SeenDesignRequest) -> dict[str, Any]:
+    """Approve the frame the admin saw: everyone sees it."""
+    count_admin_write(request)
+    admin_services.review_frame(
+        admin=request.user, frame_id=frame_id, seen_pixels=payload.pixels, approve=True
+    )
+    return {"ok": True}
+
+
+@router.post("/admin/frames/{int:frame_id}/reject", response=OkResponse)
+def reject_frame(request: HttpRequest, frame_id: int, payload: SeenDesignRequest) -> dict[str, Any]:
+    """Reject the frame the admin saw: it goes away, and the player's next ones wait for an admin."""
+    count_admin_write(request)
+    admin_services.review_frame(
+        admin=request.user, frame_id=frame_id, seen_pixels=payload.pixels, approve=False
+    )
     return {"ok": True}
 
 

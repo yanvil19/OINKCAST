@@ -1,11 +1,11 @@
 """
-AI features for V1: coin design checker, text moderation and the prediction helper.
+AI features for V1: pixel design checker, text moderation and the prediction helper.
 
 What happens with each result (BACKEND.md section 7):
 
 | Check             | Allowed         | Flagged                       | AI off, error or timeout       |
 |-------------------|-----------------|-------------------------------|--------------------------------|
-| Coin design       | approved        | pending_review + reason       | pending_review (never approve) |
+| Pixel design      | approved        | pending_review + reason       | pending_review (never approve) |
 | Text              | saved           | refused (content_flagged)     | saved + admin review queue     |
 | Prediction helper | suggestion      | n/a                           | ai_unavailable error           |
 
@@ -97,21 +97,24 @@ def check_text(*, user: User, texts: list[str]) -> CheckResult:
     return read_check_answer(answer)
 
 
-# --- Coin design check ------------------------------------------------------
+# --- Pixel design check -----------------------------------------------------
 
 
-def check_coin_design(*, user: User, png_bytes: bytes) -> CheckResult:
-    """Look at a coin design image. Fails safe: no answer means pending review."""
+def check_pixel_design(*, user: User, png_bytes: bytes, feature: str) -> CheckResult:
+    """
+    Look at the picture of a room coin or a profile frame. Fails safe: no answer means pending
+    review. `feature` says which of the two to count.
+    """
     if not ai_features_enabled():
         return CheckResult(Verdict.UNAVAILABLE, "AI is off.")
 
-    count_ai_use(user, AIUsage.Feature.COIN_CHECK)
+    count_ai_use(user, feature)
     try:
         answer = client.ask_for_json(
-            system_prompt=prompts.COIN_CHECK_SYSTEM_PROMPT,
-            text="Check this coin design.",
+            system_prompt=prompts.DESIGN_CHECK_SYSTEM_PROMPT,
+            text="Check this design.",
             png_image=png_bytes,
-            json_schema=prompts.COIN_CHECK_SCHEMA,
+            json_schema=prompts.DESIGN_CHECK_SCHEMA,
         )
     except client.AIUnavailableError as error:
         return CheckResult(Verdict.UNAVAILABLE, str(error))

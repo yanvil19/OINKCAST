@@ -1,8 +1,8 @@
 import type { Answer, Prediction } from "../../api/predictions";
 import { AnswerBar } from "../../components/AnswerBar";
 import { Badge } from "../../components/Badge";
-import type { CoinPixels } from "../../components/coinArt";
 import { CheckIcon } from "../../components/Icons";
+import type { PixelDesign } from "../../components/pixelDesign";
 import { AnswerOption } from "./AnswerOption";
 import { countEveryonePicked, pickerPercent } from "./answerTotals";
 
@@ -15,7 +15,7 @@ export type AnswerChoosing = {
 type Props = {
   prediction: Prediction;
   /** The room's coin, or null for the default coin. */
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
   /** Set while I can pick: then each answer is a choice. Null shows only the totals. */
   choosing: AnswerChoosing | null;
 };
@@ -65,7 +65,7 @@ type TotalsProps = {
   prediction: Prediction;
   answer: Answer;
   answerIndex: number;
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
 };
 
 function AnswerTotals({ prediction, answer, answerIndex, coin }: TotalsProps) {

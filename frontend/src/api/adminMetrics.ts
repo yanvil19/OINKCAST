@@ -31,6 +31,7 @@ export type MetricsOverview = {
   ai: {
     prediction_helper_today: number;
     coin_checks_today: number;
+    frame_checks_today: number;
     text_checks_today: number;
   };
   emails: {
@@ -43,6 +44,7 @@ export type MetricsOverview = {
   needs_attention: {
     open_reports: number;
     pending_coin_designs: number;
+    pending_frames: number;
     open_flagged_content: number;
   };
   calculated_at: string;

@@ -4,6 +4,7 @@ import { describeApiError } from "../../api/client";
 import { setMod, type Member, type RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { FrameIcon } from "../../components/FrameIcon";
 import { Notice } from "../../components/Notice";
 import { PagedList } from "../../components/PagedList";
 import { usePageNumber } from "../../hooks/usePageNumber";
@@ -54,6 +55,7 @@ export function ModSettings({ room }: Props) {
                 return (
                   <li key={member.user.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
                     <span className="flex min-w-0 items-center gap-2">
+                      <FrameIcon frame={member.frame} size="small" className="shrink-0" />
                       <span className="truncate text-ink">{member.user.username}</span>
                       <RoleBadge role={member.role} />
                     </span>

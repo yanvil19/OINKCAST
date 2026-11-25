@@ -37,6 +37,7 @@ from apps.adminpanel.errors import (
 from apps.adminpanel.models import AdminAuditLog
 from apps.coins import services as coin_services
 from apps.common import clock
+from apps.frames import services as frame_services
 from apps.moderation import services as moderation_services
 from apps.piggybank import services as piggybank_services
 from apps.predictions import services as prediction_services
@@ -321,6 +322,7 @@ def resolve_report(*, admin: User, report_id: int, new_status: str) -> None:
             admin=admin,
             action=Action.RESOLVE_REPORT,
             target_room=report.room,
+            target_user=report.reported_user,
             details={"report_id": report.pk, "status": new_status},
         )
 
@@ -340,15 +342,39 @@ def resolve_flagged_content(*, admin: User, item_id: int, new_status: str) -> No
         )
 
 
-def review_coin_design(*, admin: User, coin_design_id: int, approve: bool) -> None:
-    """Approve, or reject (the default coin is shown instead)."""
+def review_coin_design(
+    *, admin: User, coin_design_id: int, seen_pixels: list[str | None], approve: bool
+) -> None:
+    """Approve or reject the design the admin was looking at (`seen_pixels`)."""
     with transaction.atomic():
-        coin_design = coin_services.set_coin_design_status(coin_design_id=coin_design_id, approve=approve)
+        if approve:
+            coin_design = coin_services.approve_coin_design(
+                coin_design_id=coin_design_id, seen_pixels=seen_pixels
+            )
+        else:
+            coin_design = coin_services.reject_coin_design(
+                coin_design_id=coin_design_id, seen_pixels=seen_pixels
+            )
         write_audit_log(
             admin=admin,
             action=Action.APPROVE_COIN if approve else Action.REJECT_COIN,
             target_room=coin_design.room,
             details={"coin_design_id": coin_design.pk},
+        )
+
+
+def review_frame(*, admin: User, frame_id: int, seen_pixels: list[str | None], approve: bool) -> None:
+    """Approve or reject the frame the admin was looking at (`seen_pixels`)."""
+    with transaction.atomic():
+        if approve:
+            frame = frame_services.approve_frame(frame_id=frame_id, seen_pixels=seen_pixels)
+        else:
+            frame = frame_services.reject_frame(frame_id=frame_id, seen_pixels=seen_pixels)
+        write_audit_log(
+            admin=admin,
+            action=Action.APPROVE_FRAME if approve else Action.REJECT_FRAME,
+            target_user=frame.user,
+            details={"frame_id": frame.pk},
         )
 
 

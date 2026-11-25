@@ -21,6 +21,8 @@ class AdminAuditLog(models.Model):
         SEND_PASSWORD_RESET = "send_password_reset"
         APPROVE_COIN = "approve_coin"
         REJECT_COIN = "reject_coin"
+        APPROVE_FRAME = "approve_frame"
+        REJECT_FRAME = "reject_frame"
         RESOLVE_REPORT = "resolve_report"
         RESOLVE_FLAGGED_CONTENT = "resolve_flagged_content"
         DELETE_ROOM = "delete_room"

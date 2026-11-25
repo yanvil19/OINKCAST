@@ -26,6 +26,8 @@ from apps.coins.api import router as coins_router
 from apps.common import clock
 from apps.common.auth import onboarded_user_auth
 from apps.common.errors import OinkcastError
+from apps.cosmetics.api import router as cosmetics_router
+from apps.frames.api import router as frames_router
 from apps.landing.api import router as landing_router
 from apps.minigames.api import router as minigames_router
 from apps.moderation.api import router as moderation_router
@@ -52,7 +54,9 @@ for app_router in (
     rooms_router,
     predictions_router,
     minigames_router,
+    cosmetics_router,
     coins_router,
+    frames_router,
     moderation_router,
     ai_router,
     admin_router,

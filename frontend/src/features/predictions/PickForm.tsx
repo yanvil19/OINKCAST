@@ -5,9 +5,9 @@ import { describeApiError } from "../../api/client";
 import type { Me } from "../../api/me";
 import { makePick, type Prediction } from "../../api/predictions";
 import { Button } from "../../components/Button";
-import type { CoinPixels } from "../../components/coinArt";
 import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
+import type { PixelDesign } from "../../components/pixelDesign";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
 import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
 import { CoinAmountField } from "./CoinAmountField";
@@ -20,7 +20,7 @@ type Props = {
   /** The answer tapped on the card (always my pick's answer after the first pick). */
   chosenAnswerId: number | null;
   /** The room's coin, or null for the default coin. */
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
 };
 
 type PickRequest = {

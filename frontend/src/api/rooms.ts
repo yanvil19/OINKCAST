@@ -3,8 +3,9 @@
  * Errors come back as an `ApiError` with the server's code, e.g. `room_full`,
  * `invalid_invite_code`, `too_many_rooms` or `owner_cannot_leave`.
  */
-import type { CoinPixels } from "../components/coinArt";
+import type { PixelDesign } from "../components/pixelDesign";
 import { apiRequest } from "./client";
+import type { OwnDesign } from "./designs";
 import { pageQuery, SHORT_PAGE_SIZE, type Page } from "./pagination";
 
 export type RoomVisibility = "private" | "public";
@@ -27,20 +28,9 @@ export type RoomCard = {
   member_limit: number;
   /** Null when I'm not a member. */
   my_role: RoomRole | null;
-  /** The room's approved coin design, or null for the default coin. */
-  coin: CoinPixels | null;
+  /** The room's last approved coin design, or null for the default coin. */
+  coin: PixelDesign | null;
   created_at: string;
-};
-
-/** "approved", or "pending_review" while the AI check flagged it, or "rejected" by an admin. */
-export type CoinDesignStatus = "approved" | "pending_review" | "rejected";
-
-/** The owner's own view of their coin design, with its review status. */
-export type MyCoinDesign = CoinPixels & {
-  id: number;
-  status: CoinDesignStatus;
-  ai_flag_reason: string | null;
-  updated_at: string;
 };
 
 /** Everything the room page shows about a room, for the logged-in player. */
@@ -58,9 +48,9 @@ export type RoomDetail = {
   my_role: RoomRole | null;
   /** Only the owner and mods get the invite code. */
   invite_code: string | null;
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
   /** Only the owner gets this. */
-  my_coin_design: MyCoinDesign | null;
+  my_coin_design: OwnDesign | null;
   /** An Oinkcast Admin looking at a room they're not in, for moderation (read only). */
   viewer_is_admin: boolean;
   created_at: string;
@@ -75,6 +65,8 @@ export type MyRoomsPage = Page<RoomCard> & {
 
 export type Member = {
   user: UserSummary;
+  /** The player's last approved frame, or null for the default frame. */
+  frame: PixelDesign | null;
   role: RoomRole;
   joined_at: string;
 };

@@ -55,6 +55,11 @@ function MetricGroups({ metrics }: { metrics: Metrics }) {
         />
         <MetricCard
           kind="attention"
+          label="Frames waiting for review"
+          value={metrics.needs_attention.pending_frames}
+        />
+        <MetricCard
+          kind="attention"
           label="Text waiting for review"
           value={metrics.needs_attention.open_flagged_content}
         />
@@ -103,6 +108,7 @@ function MetricGroups({ metrics }: { metrics: Metrics }) {
         />
         <MetricCard kind="limit" label="AI helps today" value={metrics.ai.prediction_helper_today} />
         <MetricCard kind="limit" label="AI coin checks today" value={metrics.ai.coin_checks_today} />
+        <MetricCard kind="limit" label="AI frame checks today" value={metrics.ai.frame_checks_today} />
         <MetricCard kind="limit" label="AI text checks today" value={metrics.ai.text_checks_today} />
       </MetricGroup>
     </div>

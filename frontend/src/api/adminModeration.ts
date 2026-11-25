@@ -1,8 +1,10 @@
 /**
- * Moderation in the admin dashboard (BACKEND.md section 4, "Oinkcast Admin"): reported coins,
- * coin designs waiting for review, text saved while the AI was unavailable, and deleting rooms
+ * Moderation in the admin dashboard (BACKEND.md section 4, "Oinkcast Admin"): reported coins and
+ * frames, designs waiting for review, text saved while the AI was unavailable, and deleting rooms
  * or cancelling and removing predictions. Field names match the server's JSON.
  */
+import type { DesignKind } from "../components/defaultDesigns";
+import type { PixelDesign } from "../components/pixelDesign";
 import type { RoomReference } from "./adminUsers";
 import { apiRequest } from "./client";
 import { LONG_PAGE_SIZE, pageQuery, type Page } from "./pagination";
@@ -13,32 +15,56 @@ import type { UserSummary } from "./rooms";
 export type ReviewStatus = "open" | "reviewed" | "dismissed";
 export type ReviewOutcome = "reviewed" | "dismissed";
 
-export type CoinDesignStatus = "approved" | "pending_review" | "rejected";
+/** What a report is about. */
+export type ReportTarget = "coin_design" | "profile_frame";
 
-/** A report about a room's coin. The coin fields are null when the room has no coin design. */
+/** Where a reported design is now: the owner may have saved another one since. */
+export type DesignState = "shown" | "waiting" | "rejected" | "replaced";
+
 export type AdminReport = {
   id: number;
+  target: ReportTarget;
+  /** The room with the coin, or the room where the reporter saw the player. */
   room: RoomReference;
+  /** Whose frame it is. Null for coins. */
+  reported_user: UserSummary | null;
   reporter: UserSummary;
   reason: ReportReason;
   details: string;
   status: ReviewStatus;
   created_at: string;
   reviewed_at: string | null;
-  coin_design_id: number | null;
-  coin_status: CoinDesignStatus | null;
-  coin_pixels: (string | null)[] | null;
+  design_id: number | null;
+  /**
+   * The design as the reporter saw it. Null on reports closed before they kept a copy, and for
+   * the frame of a deleted account.
+   */
+  reported_design: PixelDesign | null;
+  design_state: DesignState | null;
+  /** What everyone sees now, or null for the default design. */
+  current_design: PixelDesign | null;
+  /** An admin rejected a design of this owner before: the new ones always wait for an admin. */
+  needs_admin_review: boolean;
 };
 
-/** A coin design waiting for an admin (the AI flagged it, or the AI was off or unavailable). */
-export type PendingCoinDesign = {
+/**
+ * A design waiting for an admin: the AI flagged it, the AI was off or unavailable, or an admin
+ * rejected a design of this owner before.
+ */
+export type PendingDesign = PixelDesign & {
   id: number;
-  room: RoomReference;
-  size: number;
-  pixels: (string | null)[];
-  /** Why the AI flagged it, or null when the AI didn't check it. */
+  /** Why the AI flagged it, or null when it didn't. */
   ai_flag_reason: string | null;
+  needs_admin_review: boolean;
   updated_at: string;
+};
+
+export type PendingCoinDesign = PendingDesign & {
+  room: RoomReference;
+};
+
+export type PendingFrame = PendingDesign & {
+  user: UserSummary;
 };
 
 export type FlaggedContentKind = "username" | "room_name" | "prediction";
@@ -73,14 +99,44 @@ export function fetchPendingCoinDesigns(page: number): Promise<Page<PendingCoinD
   );
 }
 
-/** Errors: `coin_design_already_reviewed`, `coin_design_not_found`. */
-export async function approveCoinDesign(coinDesignId: number): Promise<void> {
-  await apiRequest(`/api/admin/coin-designs/${coinDesignId}/approve`, { method: "POST" });
+/** Profile frames waiting for review, oldest first. */
+export function fetchPendingFrames(page: number): Promise<Page<PendingFrame>> {
+  return apiRequest<Page<PendingFrame>>(`/api/admin/frames/pending?${pageQuery(page, LONG_PAGE_SIZE)}`);
 }
 
-/** The room shows the default coin instead. Also works on an approved coin that was reported. */
-export async function rejectCoinDesign(coinDesignId: number): Promise<void> {
-  await apiRequest(`/api/admin/coin-designs/${coinDesignId}/reject`, { method: "POST" });
+const REVIEW_PATHS: Record<DesignKind, string> = {
+  coin: "/api/admin/coin-designs",
+  frame: "/api/admin/frames",
+};
+
+/**
+ * Everyone sees this design from now on. `seenPixels` is the one the admin looked at: the owner
+ * may have saved another since. Errors: `design_changed`, `design_already_reviewed`.
+ */
+export async function approveDesign(
+  kind: DesignKind,
+  designId: number,
+  seenPixels: PixelDesign["pixels"],
+): Promise<void> {
+  await apiRequest(`${REVIEW_PATHS[kind]}/${designId}/approve`, {
+    method: "POST",
+    body: { pixels: seenPixels },
+  });
+}
+
+/**
+ * Reject the design the admin looked at, waiting or shown. A shown one goes away, and the owner's
+ * new designs wait for an admin from now on. Errors: `design_already_reviewed`.
+ */
+export async function rejectDesign(
+  kind: DesignKind,
+  designId: number,
+  seenPixels: PixelDesign["pixels"],
+): Promise<void> {
+  await apiRequest(`${REVIEW_PATHS[kind]}/${designId}/reject`, {
+    method: "POST",
+    body: { pixels: seenPixels },
+  });
 }
 
 export function fetchFlaggedContent(page: number, status: ReviewStatus): Promise<Page<FlaggedContentItem>> {

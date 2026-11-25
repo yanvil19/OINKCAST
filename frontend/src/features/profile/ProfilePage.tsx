@@ -2,14 +2,16 @@ import { BackLink } from "../../components/BackLink";
 import { Button, ButtonLink } from "../../components/Button";
 import { CoinIcon } from "../../components/CoinIcon";
 import { formatDate } from "../../components/formatDate";
-import { PiggyFace } from "../../components/PiggyFace";
+import { FrameIcon } from "../../components/FrameIcon";
 import { useMe } from "../../hooks/useMe";
 import { useLogOut } from "../auth/useLogOut";
 import { CoinHistory } from "./CoinHistory";
+import { MyFrameSettings } from "./MyFrameSettings";
 
 /**
- * /profile (FRONTEND.md section 3): my username, balance and join date, my coin history, and the
- * "Log out" button. RequireLogin has already sent visitors to /login.
+ * /profile (FRONTEND.md section 3): my frame, username and join date, the designer for my frame,
+ * my balance and coin history, and the "Log out" button. RequireLogin has already sent visitors
+ * to /login.
  */
 export function ProfilePage() {
   const me = useMe();
@@ -24,8 +26,8 @@ export function ProfilePage() {
       <div className="space-y-4">
         <BackLink to="/">home</BackLink>
         <section className="flex items-center gap-6">
-          <div className="shrink-0 rounded-xl bg-surface p-4 text-ink">
-            <PiggyFace scale={4} className="block" />
+          <div className="pixel-frame shrink-0 bg-surface p-3 text-ink">
+            <FrameIcon frame={me.data.frame} size="large" className="block" />
           </div>
           <div className="min-w-0 space-y-2">
             <p className="mono-label text-ink-faint">Profile</p>
@@ -42,6 +44,8 @@ export function ProfilePage() {
           </div>
         </section>
       </div>
+
+      <MyFrameSettings me={me.data} />
 
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">

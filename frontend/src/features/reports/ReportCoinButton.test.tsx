@@ -4,13 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { RoomDetail } from "../../api/rooms";
 import { fakeApi, type FakeAnswers } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe, samplePage, sampleRoomDetail } from "../../test/sampleData";
+import { sampleDesign, sampleMe, samplePage, sampleRoomDetail } from "../../test/sampleData";
 
-const COIN_SIZE = 6;
-const PIXEL_COUNT = COIN_SIZE * COIN_SIZE;
-const MINT_COIN = { size: COIN_SIZE, pixels: Array.from({ length: PIXEL_COUNT }, () => "#D0E8C5") };
-
-const roomWithOwnCoin = sampleRoomDetail({ coin: MINT_COIN });
+const roomWithOwnCoin = sampleRoomDetail({ coin: sampleDesign() });
 
 /** I'm a member of room 7 ("Movie night"), which has its own coin. */
 function reportAnswers(room: RoomDetail = roomWithOwnCoin, extraAnswers: FakeAnswers = {}): FakeAnswers {
@@ -72,7 +68,7 @@ describe("ReportCoinButton", () => {
           status: 400,
           body: {
             code: "nothing_to_report",
-            message: "This room uses the default coin, so there's nothing to report.",
+            message: "This is the default design, so there's nothing to report.",
           },
         },
       }),
@@ -84,7 +80,7 @@ describe("ReportCoinButton", () => {
     await user.click(screen.getByRole("button", { name: "Send report" }));
 
     expect(
-      await screen.findByText("This room uses the default coin, so there's nothing to report."),
+      await screen.findByText("This is the default design, so there's nothing to report."),
     ).toBeInTheDocument();
   });
 
@@ -98,7 +94,7 @@ describe("ReportCoinButton", () => {
   });
 
   it("is hidden for the room's owner", async () => {
-    fakeApi(reportAnswers(sampleRoomDetail({ coin: MINT_COIN, my_role: "owner" })));
+    fakeApi(reportAnswers(sampleRoomDetail({ coin: sampleDesign(), my_role: "owner" })));
 
     renderApp("/rooms/7");
 

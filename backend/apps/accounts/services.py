@@ -36,6 +36,7 @@ from apps.accounts.errors import (
 from apps.accounts.models import User
 from apps.common import clock
 from apps.common.errors import ContentFlaggedError
+from apps.frames import services as frame_services
 from apps.moderation import services as moderation_services
 from apps.moderation.models import FlaggedContent
 from apps.piggybank import services as piggybank_services
@@ -420,6 +421,8 @@ def delete_account(
         EmailAddress.objects.filter(user=locked_user).delete()
         SocialAccount.objects.filter(user=locked_user).delete()
         Authenticator.objects.filter(user=locked_user).delete()
+        frame_services.delete_frame(locked_user)
+        moderation_services.forget_reported_frames(locked_user)
 
         # Old usernames waiting for review would still show the person's name.
         FlaggedContent.objects.filter(author=locked_user, kind=FlaggedContent.Kind.USERNAME).update(

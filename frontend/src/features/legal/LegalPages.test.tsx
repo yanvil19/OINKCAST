@@ -17,11 +17,21 @@ describe("Legal and help pages", () => {
     expect(screen.queryByText(/Draft/)).not.toBeInTheDocument();
   });
 
-  it("says in the Community Rules that usernames and every coin design are checked", async () => {
+  it("says in the Community Rules that usernames and everything people draw are checked", async () => {
     renderApp("/rules");
 
     expect(
-      await screen.findByText(/Usernames, the text in public rooms and every coin design are also checked/),
+      await screen.findByText(
+        /Usernames, the text in public rooms, every coin design and every pixel frame are also checked/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says in the Privacy Policy who sees a pixel frame", async () => {
+    renderApp("/privacy");
+
+    expect(
+      await screen.findByText(/Other players see your username, profile picture and pixel frame/),
     ).toBeInTheDocument();
   });
 

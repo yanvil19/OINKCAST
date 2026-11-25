@@ -9,6 +9,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   send_password_reset: "Sent password reset",
   approve_coin: "Approved coin",
   reject_coin: "Rejected coin",
+  approve_frame: "Approved frame",
+  reject_frame: "Rejected frame",
   resolve_report: "Closed report",
   resolve_flagged_content: "Closed text review",
   delete_room: "Deleted room",

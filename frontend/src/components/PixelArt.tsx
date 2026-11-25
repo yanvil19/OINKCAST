@@ -1,3 +1,5 @@
+import { findColorRuns } from "./colorRuns";
+
 type Props = {
   /** The picture, one string per row. Each character is one pixel, and "." is see-through. */
   pixels: readonly string[];
@@ -8,16 +10,10 @@ type Props = {
   className?: string;
 };
 
-type ColorRun = {
-  x: number;
-  y: number;
-  length: number;
-  character: string;
-};
-
 /**
- * Monochrome pixel art as an SVG with crisp edges (STYLES.md section 8). The colors are theme
+ * The app's own pixel art as an SVG with crisp edges (STYLES.md section 8). The colors are theme
  * tokens, so the art follows the light and dark themes like the text. Decorative only.
+ * `DesignArt` draws the designs players make.
  */
 export function PixelArt({ pixels, colors, scale, className }: Props) {
   const width = Math.max(...pixels.map((row) => row.length));
@@ -32,40 +28,26 @@ export function PixelArt({ pixels, colors, scale, className }: Props) {
       shapeRendering="crispEdges"
       className={className}
     >
-      {findColorRuns(pixels).map((run) => (
+      {findColorRuns(pixels.map(charactersOfRow)).map((run) => (
         <rect
           key={`${run.x}-${run.y}`}
           x={run.x}
           y={run.y}
           width={run.length}
           height={1}
-          className={colors[run.character]}
+          className={colors[run.color]}
         />
       ))}
     </svg>
   );
 }
 
-/** Neighboring pixels of the same color in a row become one rectangle: fewer elements, no seams. */
-function findColorRuns(pixels: readonly string[]): ColorRun[] {
-  const runs: ColorRun[] = [];
-
-  pixels.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const character = row.charAt(x);
-      let length = 1;
-      while (row.charAt(x + length) === character) {
-        length += 1;
-      }
-
-      const isSeeThrough = character === ".";
-      if (!isSeeThrough) {
-        runs.push({ x, y, length, character });
-      }
-      x += length;
+/** The characters of one row, with null for the see-through ones. */
+function charactersOfRow(row: string): (string | null)[] {
+  return Array.from(row, (character) => {
+    if (character === ".") {
+      return null;
     }
+    return character;
   });
-
-  return runs;
 }

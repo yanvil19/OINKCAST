@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { fakeApi } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe } from "../../test/sampleData";
+import { sampleDesign, sampleMe } from "../../test/sampleData";
 
 describe("HeaderAccount", () => {
   it("shows visitors a link to the login page", async () => {
@@ -27,6 +27,15 @@ describe("HeaderAccount", () => {
 
     expect(await screen.findByRole("link", { name: "Your profile" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+  });
+
+  it("shows my own frame once players may see it", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleMe({ frame: sampleDesign("#D0E8C5") }) } });
+
+    renderApp("/");
+
+    const profileLink = await screen.findByRole("link", { name: "Your profile" });
+    expect(profileLink.querySelector("rect")).toHaveAttribute("fill", "#D0E8C5");
   });
 
   it("links players to their profile, where they log out, instead of a Log out button", async () => {

@@ -17,6 +17,7 @@ from apps.accounts.models import EmailLog, User
 from apps.ai.models import AIUsage
 from apps.coins.models import CoinDesign
 from apps.common import clock
+from apps.frames.models import ProfileFrame
 from apps.moderation.models import FlaggedContent, Report, ReviewStatus
 from apps.piggybank.models import CoinLedger, PiggyBank
 from apps.predictions.models import Pick, Prediction
@@ -99,6 +100,7 @@ def calculate_metrics_overview() -> dict[str, Any]:
         "ai": {
             "prediction_helper_today": ai_uses_today.get(AIUsage.Feature.PREDICTION_HELPER, 0),
             "coin_checks_today": ai_uses_today.get(AIUsage.Feature.COIN_CHECK, 0),
+            "frame_checks_today": ai_uses_today.get(AIUsage.Feature.FRAME_CHECK, 0),
             "text_checks_today": ai_uses_today.get(AIUsage.Feature.TEXT_MODERATION, 0),
         },
         "emails": {
@@ -112,6 +114,7 @@ def calculate_metrics_overview() -> dict[str, Any]:
             "pending_coin_designs": CoinDesign.objects.filter(
                 status=CoinDesign.Status.PENDING_REVIEW, room__deleted_at__isnull=True
             ).count(),
+            "pending_frames": ProfileFrame.objects.filter(status=ProfileFrame.Status.PENDING_REVIEW).count(),
             "open_flagged_content": FlaggedContent.objects.filter(status=ReviewStatus.OPEN).count(),
         },
         "calculated_at": current_time,

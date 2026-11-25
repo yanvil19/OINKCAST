@@ -1,9 +1,9 @@
 import { useId } from "react";
 
 import { CHOICE_CHIP_CLASSES } from "../../components/choiceChip";
-import type { CoinPixels } from "../../components/coinArt";
 import { CoinIcon } from "../../components/CoinIcon";
 import { joinClassNames } from "../../components/joinClassNames";
+import type { PixelDesign } from "../../components/pixelDesign";
 import { TextButton } from "../../components/TextButton";
 import { TextInput } from "../../components/TextInput";
 import { CUSTOM_COINS, type CoinChoice } from "./coinChoices";
@@ -18,7 +18,7 @@ type Props = {
   /** One radio group per prediction. */
   predictionId: number;
   /** The room's coin, or null for the default coin. */
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
   /** Quick amounts within my per-prediction limit. */
   presets: number[];
   /** The most coins I can still put in: my balance, or what's left under the limit. */

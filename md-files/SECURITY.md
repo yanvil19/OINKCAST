@@ -158,6 +158,7 @@ Login, sign-up, password reset and email sending use allauth's `ACCOUNT_RATE_LIM
 | Join by invite code | ~10 per hour per user (stops code guessing) |
 | Make a new invite code | ~10 per day per room |
 | Save coin design | ~10 per hour per user |
+| Save profile frame | ~10 per hour per user |
 | Report | ~10 per day per user |
 | Change username | Once every 30 days (plus ~10 tries per hour) |
 | Delete account | ~3 per hour per user |
@@ -175,18 +176,18 @@ Cloudflare's free protections also help in front of the frontend.
   - Coins per pick: whole number, > 0, <= balance, <= max coins per pick
   - Member limit: 2–30 (V1)
   - Timer: minimum and maximum length
-- **Coin design:**
+- **Pixel designs (room coins and profile frames, one check for both):**
   - Exactly `size × size` pixels
-  - Size must be 6 in V1 (🔵 V2: a size the owner actually owns)
-  - Every color must be from an allowed palette or transparent (🔵 V2: palettes the owner owns)
-  - Reject anything else, so nobody can upload hidden data or huge payloads
+  - Size must be one the player has: 8 for everyone in V1 (🔵 V2: also the sizes they own). Read from `drawing_kit_of(user)` on the server, never from the request
+  - Every color must be from a palette the player has, or transparent (🔵 V2: also the palettes they own)
+  - Reject anything else, so nobody can upload hidden data or huge payloads. The request itself is limited to 16 × 16 pixels before anything looks at it, and the database refuses sizes outside 6 to 16
 - Limit request body size.
 
 ## 9. XSS and Safe Display 🟢 V1
 
 - React escapes text automatically. **Never use `dangerouslySetInnerHTML`** for user text.
 - Room names, questions and usernames are shown as plain text only.
-- Coin designs are drawn from validated color data, never from uploaded image files.
+- Coin designs and profile frames are drawn from validated color data, never from uploaded image files. The frontend only draws plain `#RRGGBB` colors and leaves anything else see-through (`drawableColor`), so a saved value can never become a link or other CSS.
 - **Security headers** on the frontend (Cloudflare Pages `_headers` file, `frontend/public/_headers`):
   - `Content-Security-Policy` allowing only your own domain, the API and needed fonts
     - Scripts, styles, fonts and images: this site only (`'self'`). There are no inline scripts (the theme picker is the separate `/theme-init.js`) and the fonts are bundled, so nothing else is needed.
@@ -223,22 +224,29 @@ Cloudflare's free protections also help in front of the frontend.
   - Treat AI output as **untrusted**: validate the JSON shape and lengths before using it.
   - AI output is only a **suggestion** shown to the user, who edits and submits it like normal input (and it passes normal validation).
 - **AI never decides results** or moves coins.
-- **Coin checker fails safe:** error or timeout → `pending_review`, never auto-approve.
+- **The design checker fails safe** (coins and frames): error or timeout → `pending_review`, never auto-approve.
+- **It sees the design on a light and a dark background**, so a drawing can't hide in White or Ink.
 - **Daily limits per user**, so one player can't use up the free models' daily limits for everyone.
 - The AI uses Google AI Studio's **free tier**. Keep its Google project **without billing**, so the AI can't cost money: at a limit, Google answers 429 and the next model is tried (BACKEND.md section 7).
 - Don't send emails or other personal data to the AI. Send only what the feature needs. On the free tier, Google may use what's sent to improve its products, and human reviewers may read it (Gemini API Additional Terms).
 - Google's terms also say: the free tier can't serve users in the European Economic Area, Switzerland or the UK, and the Gemini API can't be used in an app for people under 18 (Oinkcast's minimum age is 18).
 
 ### AI Coin Starter 🔵 V2
-- AI output must pass the same coin design validation (size, palette).
+- AI output must pass the same pixel design validation (size, palette).
 - The coin check still runs on AI-made designs.
 - Charge coins in the same transaction as recording the use.
 
 ## 13. Content Moderation 🟢 V1
 
-- AI checker for coin designs, AI text moderation for public rooms.
-- Report button for coin designs, reviewed in the admin.
-- Flagged or reported-and-confirmed coins show the default coin.
+- AI checker for pixel designs (room coins and profile frames), AI text moderation for public rooms.
+- Report button for coins and frames, reviewed in the admin. Both kinds follow the same rules below (`apps/cosmetics/services.py`), so a fix for one is a fix for both.
+- A flagged design isn't shown: everyone keeps seeing the last approved one, or the default one. A reported design an admin rejects goes away, and the default one takes its place.
+- **Rejected stays rejected:** once an admin rejects a design, every later design of that room (or that player's frame) waits for an admin, whatever the AI says. Otherwise the owner could save the same design again (right away, with one pixel changed, or after an approved one) until the AI lets it through.
+- **Admins decide on what they saw:** approving or rejecting sends the pixels on the admin's screen. Approving is refused when the owner saved another design in the meantime (`design_changed`).
+- **Reports keep a copy of the design**, so swapping it before an admin looks doesn't hide it. The reported design can still be rejected after it was replaced.
+- **One open report per person and design**, and a frame counts once per player, whichever room it was seen in. A frame can only be reported by someone who can see its player in a room.
+- A frame that waits or was rejected is only sent to its own player and to admins.
+- Admins see designs on White and on Coin Ink, in both themes, for the same reason as the AI.
 - Admin actions: reject design, delete room, ban user.
 - Write simple **community rules** and link them on sign-up.
 
@@ -262,11 +270,11 @@ Cloudflare's free protections also help in front of the frontend.
 
 - Collect only what's needed: username, email, login provider ID. allauth's copy of the Google or Discord profile (`SocialAccount.extra_data`, with the real name) is emptied before every save (`apps/accounts/signals.py`).
 - The **country** is optional and chosen by the player (sign-up, welcome step or account settings), never guessed from the IP address. It's only used as a count per country on the landing page's world map, never shown next to a username, and it's emptied when the account is deleted.
-- Other users see only usernames and avatars, never emails.
+- Other users see only usernames, avatars and pixel frames, never emails.
 - Write a **Privacy Policy** and **Terms of Service**, following the Philippines' **Data Privacy Act of 2012**. Consider a lawyer's review before a public launch.
 - Let users **delete their account** (`POST /api/me/delete`, also available to admins):
   - needs a fresh login (5 minutes) and typing the username
-  - removes personal data: username replaced, email, avatar, country, password, social logins, 2FA and sessions removed
+  - removes personal data: username replaced, email, avatar, pixel frame (and the copies of it on reports), country, password, social logins, 2FA and sessions removed
   - keeps anonymized coin ledger, picks and audit rows, so coin history still adds up
   - deletes rooms they own (open predictions refunded)
   - full details in BACKEND.md section 5, "Accounts"
@@ -301,7 +309,8 @@ Cloudflare's free protections also help in front of the frontend.
 
 - Buying uses the same coin transaction rules (lock, check balance, ledger).
 - Unique (user, item), so the same item can't be bought twice.
-- Coin designer only accepts grid sizes and palettes the owner owns (checked on the server).
+- The designers only accept frame sizes and palettes the player owns (checked on the server, in `drawing_kit_of`).
+- A bought palette changes what a drawing looks like, not who checks it: the AI checker, the reports and the admin review stay the same for every size and palette.
 
 ## 21. If Something Goes Wrong 🟢 V1
 
@@ -371,9 +380,10 @@ Cloudflare's free protections also help in front of the frontend.
 - [ ] `PASSWORD_RESET_TIMEOUT = 3600`
 - [ ] WebSockets use `OriginValidator` with `FRONTEND_URL`
 - [ ] Max coins per pick and new-account limits
-- [ ] Rate limits on login, picks, rooms, coin saves, reports, AI
+- [ ] Rate limits on login, picks, rooms, coin and frame saves, reports, AI
 - [ ] Ninja schemas with length and range limits
-- [ ] Coin design validation (size, palette, transparent)
+- [ ] Pixel design validation for coins and frames (size, palette, transparent)
+- [ ] Coins and frames: AI check fails safe, rejected stays rejected, reports keep a copy
 - [ ] No `dangerouslySetInnerHTML`, security headers set
 - [ ] HTTPS redirect and HSTS
 - [ ] WebSocket auth, membership check, receive-only
@@ -398,7 +408,7 @@ Cloudflare's free protections also help in front of the frontend.
 - [ ] Paid status only from webhooks
 - [ ] Owner-only billing actions
 - [ ] Store purchases use coin transaction rules
-- [ ] Coin designer checks owned sizes and palettes
+- [ ] Designers check owned sizes and palettes
 - [ ] AI coin starter output validated and checked
 - [ ] Regular automatic backups
 - [ ] Admin store management actions logged

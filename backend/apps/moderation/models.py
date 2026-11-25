@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Q, UniqueConstraint
+from django.db.models import CheckConstraint, Q, UniqueConstraint
 
 REPORT_DETAILS_MAX_LENGTH = 300
 
@@ -14,10 +14,11 @@ class ReviewStatus(models.TextChoices):
 
 
 class Report(models.Model):
-    """A member reporting a room's coin design."""
+    """Someone reporting a pixel design: a room's coin, or the frame of a player in a room."""
 
     class Target(models.TextChoices):
         COIN_DESIGN = "coin_design"
+        PROFILE_FRAME = "profile_frame"
 
     class Reason(models.TextChoices):
         INAPPROPRIATE = "inappropriate"
@@ -28,10 +29,23 @@ class Report(models.Model):
     reporter = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reports_sent"
     )
+    # The room with this coin, or the room where the reporter saw the player.
     room = models.ForeignKey("rooms.Room", on_delete=models.PROTECT, related_name="reports")
+    # Whose frame it is. Only for frames.
+    reported_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reports_received",
+    )
     target = models.CharField(max_length=20, choices=Target.choices, default=Target.COIN_DESIGN)
     reason = models.CharField(max_length=20, choices=Reason.choices)
     details = models.CharField(max_length=REPORT_DETAILS_MAX_LENGTH, blank=True, default="")
+    # A copy of the design everyone saw, so admins see what was reported even if the owner
+    # changes it before they look.
+    design_size = models.IntegerField(null=True, blank=True)
+    design_pixels = models.JSONField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=ReviewStatus.choices, default=ReviewStatus.OPEN)
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -42,16 +56,27 @@ class Report(models.Model):
     class Meta:
         indexes = [models.Index(fields=["status", "created_at"])]
         constraints = [
-            # Stops spam: one open report per person, room and target.
+            # Stops spam: one open report per person and coin, or per person and player's frame
+            # (whichever room they saw it in).
             UniqueConstraint(
-                fields=["reporter", "room", "target"],
-                condition=Q(status="open"),
-                name="report_one_open_per_reporter_room_target",
+                fields=["reporter", "room"],
+                condition=Q(status="open", target="coin_design"),
+                name="report_one_open_per_reporter_and_coin",
+            ),
+            UniqueConstraint(
+                fields=["reporter", "reported_user"],
+                condition=Q(status="open", target="profile_frame"),
+                name="report_one_open_per_reporter_and_frame",
+            ),
+            CheckConstraint(
+                condition=Q(target="coin_design", reported_user__isnull=True)
+                | Q(target="profile_frame", reported_user__isnull=False),
+                name="report_says_whose_frame_it_is",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"Report #{self.pk} on room {self.room_id} ({self.status})"
+        return f"Report #{self.pk} about a {self.target} in room {self.room_id} ({self.status})"
 
 
 class FlaggedContent(models.Model):

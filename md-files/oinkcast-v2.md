@@ -10,11 +10,12 @@ Everything from version 1 stays (see `oinkcast-v1.md`).
 
 ## 1. Store 🛒
 
-- Sells **bigger grid sizes** for the coin designer (e.g. 8×8, 12×12, 16×16).
-- Sells **new color palettes**.
+- Sells **bigger frame sizes** for the pixel designer (e.g. 9×9, 10×10, up to 16×16; 8×8 is free).
+- Sells **new color palettes**, and maybe other cosmetic items later.
 - Paid with **in-game coins**, never real money.
 - **Anyone can buy**, not only room owners.
-- Purchases are **account-wide** and work for any room you own.
+- Purchases are **account-wide** and work for your profile frame and for the coins of any room you own.
+- Version 1 is ready for it: what a player may draw with is decided in one place (`drawing_kit_of`, BACKEND.md section 7), and the designers, checks, AI and admin review take any size and palette.
 - Coins are now used for **predicting and the store**.
 
 ## 2. Coin Redesign Cost
@@ -38,7 +39,7 @@ Everything from version 1 stays (see `oinkcast-v1.md`).
 ## 4. AI Coin Starter 🤖
 
 - "Describe your coin," e.g. "strawberry with a cat face."
-- AI creates a pixel design in the room's grid size, which the owner can then edit.
+- AI creates a pixel design in one of the owner's frame sizes, which the owner can then edit.
 - **Costs coins** per use, with a daily limit.
 - The AI coin design checker from version 1 still runs on the result.
 
@@ -87,7 +88,7 @@ Everything from version 1 stays (see `oinkcast-v1.md`).
 - Optional **real-money cosmetic extras** (special palettes, supporter badge), never coins
 - More **room perks** for paid rooms (more mods, more predictions open at once, room banner)
 - A bigger room tier above 500 members
-- Sharing coin designs as free templates (no selling between users, see PROJECT-PROTECTION.md)
+- Sharing pixel designs as free templates (no selling between users, see PROJECT-PROTECTION.md)
 - Mobile app using the same Django Ninja API
 
 ---
@@ -96,8 +97,8 @@ Everything from version 1 stays (see `oinkcast-v1.md`).
 
 - [ ] Price to redesign a room coin
 - [ ] Monthly prices for paid tier 1 and paid tier 2
-- [ ] Store prices for each grid size and palette
-- [ ] Which grid sizes and palettes to sell first
+- [ ] Store prices for each frame size and palette
+- [ ] Which frame sizes, palettes and other cosmetic items to sell first
 - [ ] AI coin starter: coin cost and daily limit
 - [ ] Piggy lines: AI-generated live, or pre-generated set
 - [ ] When to upgrade the Brevo plan

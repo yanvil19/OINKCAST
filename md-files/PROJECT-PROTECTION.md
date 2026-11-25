@@ -89,7 +89,7 @@ Oinkcast uses **prediction words**, never gambling words. This applies to the UI
 - **Show totals calmly.** The reward ratio is information, not a sales pitch.
 - **Going broke is gentle:** the piggy is sad, and you wait for tomorrow's gift. There's never a "buy more coins" button.
 - **Celebrate predicting, not coins:** "You called it!" instead of "You won 2,000 coins!!!"
-- **Make the game about fun with friends:** rooms, coin designs and the piggy come first, coins second.
+- **Make the game about fun with friends:** rooms, coin designs, pixel frames and the piggy come first, coins second.
 
 ## 6. Clear Notices on the Site 🟢 V1
 
@@ -111,10 +111,10 @@ Put these in the **Terms of Service** and **Community Rules**:
 - ❌ Offering prizes of value tied to predictions or leaderboards
 - ❌ Predictions about **harming people**, self-harm, crime, or **private individuals** (e.g. "Will [classmate] get dumped?")
 - ❌ Hate, harassment, sexual content, or content unsuitable for the minimum age
-- ❌ Inappropriate coin designs
+- ❌ Inappropriate coin designs or pixel frames
 
 **Enforcement**
-- Report button (coin designs in 🟢 V1, predictions and rooms ⚪ Later)
+- Report button (coin designs and pixel frames in 🟢 V1, predictions and rooms ⚪ Later)
 - AI text moderation for public rooms
 - Admin can delete predictions or rooms and ban users
 - Clear warning message when someone breaks the rules
@@ -155,13 +155,13 @@ Put these in the **Terms of Service** and **Community Rules**:
 
 ## 12. Legal Documents 🟢 V1
 
-The final versions are live at `/terms`, `/privacy` and `/rules` (`TERMS_VERSION = "2026-11-23"`). Whenever one changes, bump `TERMS_VERSION` in the backend so everyone accepts the new Terms on their next visit. A lawyer's review is still recommended before a public launch.
+The final versions are live at `/terms`, `/privacy` and `/rules` (`TERMS_VERSION = "2026-11-25"`). Whenever one changes, bump `TERMS_VERSION` in the backend so everyone accepts the new Terms on their next visit. A lawyer's review is still recommended before a public launch.
 
 | Document | Must include |
 |---|---|
 | **Terms of Service** | Coins are free with no value, no buying, selling or trading coins, no real-money betting through the site, owners and mods decide results, minimum age, account bans, Oinkcast can change or reset coins |
 | **Privacy Policy** | What data is collected, why, how long it's kept, how to delete an account. Follow the Philippines' **Data Privacy Act of 2012** (and check if National Privacy Commission registration applies) |
-| **Community Rules** | Short, friendly list of what's allowed in rooms, predictions and coin designs |
+| **Community Rules** | Short, friendly list of what's allowed in rooms, predictions, coin designs and pixel frames |
 | 🔵 V2 **Subscription Terms** | Prices, billing cycle, cancellation, refunds, what happens when payment stops |
 
 ## 13. Protecting the Oinkcast Brand 🟢 V1

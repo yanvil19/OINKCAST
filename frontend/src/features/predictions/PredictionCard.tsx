@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 
 import type { Prediction } from "../../api/predictions";
-import type { CoinPixels } from "../../components/coinArt";
 import { CoinIcon } from "../../components/CoinIcon";
+import type { PixelDesign } from "../../components/pixelDesign";
 import { useMe } from "../../hooks/useMe";
 import { MinigameLineup } from "../minigames/MinigameLineup";
 import { useAskToPlayAfterLock } from "../minigames/useAskToPlayAfterLock";
@@ -19,7 +19,7 @@ import { PredictionTimeLabel } from "./PredictionTimeLabel";
 type Props = {
   prediction: Prediction;
   /** The room's coin, or null for the default coin. */
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
   /** The server's clock right now, in milliseconds (useServerNow). */
   serverNow: number;
   /** Members can pick. Visitors of a public room and admins only look. */

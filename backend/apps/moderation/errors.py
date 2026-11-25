@@ -1,4 +1,4 @@
-from apps.common.errors import OinkcastError
+from apps.common.errors import NotFoundError, OinkcastError
 
 
 class AlreadyReportedError(OinkcastError):
@@ -9,7 +9,12 @@ class AlreadyReportedError(OinkcastError):
 
 class NothingToReportError(OinkcastError):
     code = "nothing_to_report"
-    message = "This room uses the default coin, so there's nothing to report."
+    message = "This is the default design, so there's nothing to report."
+
+
+class MemberNotFoundError(NotFoundError):
+    code = "member_not_found"
+    message = "We couldn't find that player in this room."
 
 
 class AlreadyReviewedError(OinkcastError):

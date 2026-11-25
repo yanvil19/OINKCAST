@@ -391,7 +391,7 @@ def room_members(room: Room) -> QuerySet[RoomMembership]:
     )
     return (
         RoomMembership.objects.filter(room=room)
-        .select_related("user")
+        .select_related("user", "user__profile_frame")
         .order_by(role_order, "joined_at", "id")
     )
 

@@ -9,6 +9,8 @@ from apps.accounts.allauth_bridge import has_two_factor, login_providers
 from apps.adminpanel.permissions import is_admin_session
 from apps.ai import services as ai_services
 from apps.common import clock
+from apps.cosmetics.schemas import build_own_design_view
+from apps.frames import services as frame_services
 from apps.piggybank import services as piggybank_services
 from apps.predictions.services import is_new_account, max_coins_per_prediction
 from apps.sitesettings.services import get_system_settings
@@ -20,6 +22,7 @@ def describe_me(request: HttpRequest) -> dict[str, Any]:
     system_settings = get_system_settings()
     piggy_bank = piggybank_services.get_piggy_bank(user)
     gift_status = piggybank_services.get_gift_status(piggy_bank)
+    frame = frame_services.frame_of(user)
 
     return {
         "id": user.pk,
@@ -27,6 +30,8 @@ def describe_me(request: HttpRequest) -> dict[str, Any]:
         "email": user.email,
         "avatar_url": user.avatar_url,
         "country": user.country,
+        "frame": frame_services.visible_frame(user),
+        "my_frame_design": build_own_design_view(frame) if frame is not None else None,
         "onboarding": account_services.onboarding_status(user),
         "balance": piggy_bank.balance,
         "gift_ready": gift_status.is_ready,

@@ -1,4 +1,6 @@
+import type { PixelDesign } from "../components/pixelDesign";
 import { ApiError, apiRequest } from "./client";
+import type { OwnDesign } from "./designs";
 
 // Field names match the server's JSON (BACKEND.md section 4, "Accounts").
 
@@ -10,6 +12,10 @@ export type Me = {
   avatar_url: string | null;
   /** An ISO code like "PH", or "" when the player doesn't share a country. */
   country: string;
+  /** The frame other players see: my last approved one, or null for the default frame. */
+  frame: PixelDesign | null;
+  /** My newest frame, with its review status. */
+  my_frame_design: OwnDesign | null;
   onboarding: OnboardingStatus;
   balance: number;
   gift_ready: boolean;

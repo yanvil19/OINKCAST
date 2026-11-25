@@ -7,10 +7,11 @@ from ninja import Field, Schema
 
 from apps.accounts.models import User
 from apps.coins import services as coin_services
-from apps.coins.schemas import CoinDesignView, CoinView, build_coin_design_view
 from apps.common import clock
 from apps.common.pagination import Page
 from apps.common.schemas import UserSummary, user_summary
+from apps.cosmetics.schemas import DesignView, OwnDesignView, build_own_design_view
+from apps.frames import services as frame_services
 from apps.rooms import services as room_services
 from apps.rooms.models import (
     MEMBER_LIMIT_HIGHEST,
@@ -49,7 +50,7 @@ class RoomCard(Schema):
     # The most members the room can have right now (room setting and free tier limit).
     member_limit: int
     my_role: str | None
-    coin: CoinView | None
+    coin: DesignView | None
     created_at: datetime
 
 
@@ -72,9 +73,9 @@ class RoomDetail(Schema):
     my_role: str | None
     # Only the owner and mods see the invite code (SECURITY.md section 4).
     invite_code: str | None
-    coin: CoinView | None
+    coin: DesignView | None
     # Only the owner sees their design's review status.
-    my_coin_design: CoinDesignView | None
+    my_coin_design: OwnDesignView | None
     # An Oinkcast Admin viewing the room for moderation (read-only).
     viewer_is_admin: bool
     created_at: datetime
@@ -83,6 +84,8 @@ class RoomDetail(Schema):
 
 class MemberView(Schema):
     user: UserSummary
+    # Null for the default frame.
+    frame: DesignView | None
     role: str
     joined_at: datetime
 
@@ -122,7 +125,7 @@ def build_room_detail(
     if is_owner:
         coin_design = coin_services.coin_design_of(room)
         if coin_design is not None:
-            my_coin_design = build_coin_design_view(coin_design)
+            my_coin_design = build_own_design_view(coin_design)
 
     return {
         "id": room.pk,
@@ -146,6 +149,7 @@ def build_room_detail(
 def build_member_view(membership: RoomMembership) -> dict[str, Any]:
     return {
         "user": user_summary(membership.user),
+        "frame": frame_services.visible_frame(membership.user),
         "role": membership.role,
         "joined_at": membership.joined_at,
     }

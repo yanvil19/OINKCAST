@@ -7,8 +7,13 @@ from ninja import Field, Schema
 
 from apps.accounts.models import User
 from apps.adminpanel.models import AdminAuditLog
-from apps.coins import services as coin_services
+from apps.coins.models import CoinDesign
 from apps.common.schemas import UserSummary, user_summary
+from apps.cosmetics import services as cosmetics_services
+from apps.cosmetics.models import PixelDesign
+from apps.cosmetics.schemas import DesignView
+from apps.frames.models import ProfileFrame
+from apps.moderation import services as moderation_services
 from apps.moderation.models import FlaggedContent, Report
 from apps.piggybank.models import CoinLedger
 from apps.rooms.models import Room
@@ -111,6 +116,9 @@ class AuditLogEntryView(Schema):
 
 class AdminUserDetail(AdminUserRow):
     avatar_url: str | None
+    frame_id: int | None
+    # What other players see, or null for the default frame.
+    frame: DesignView | None
     email_verified: bool
     login_providers: list[str]
     has_two_factor: bool
@@ -132,25 +140,45 @@ class AdjustCoinsResponse(Schema):
 
 class ReportView(Schema):
     id: int
+    # "coin_design" or "profile_frame".
+    target: str
     room: RoomReference
+    # Whose frame it is. Null for coins.
+    reported_user: UserSummary | None
     reporter: UserSummary
     reason: str
     details: str
     status: str
     created_at: datetime
     reviewed_at: datetime | None
-    coin_design_id: int | None
-    coin_status: str | None
-    coin_pixels: list[str | None] | None
+    # The design as the reporter saw it, and where it is now (cosmetics DesignState).
+    design_id: int | None
+    reported_design: DesignView | None
+    design_state: str | None
+    # What everyone sees now, which may be another design. Null for the default one.
+    current_design: DesignView | None
+    # An admin rejected a design of this owner before: the later ones wait for an admin.
+    needs_admin_review: bool
 
 
-class PendingCoinDesignView(Schema):
+class PendingDesignView(Schema):
+    """A design waiting for an admin."""
+
     id: int
-    room: RoomReference
     size: int
     pixels: list[str | None]
     ai_flag_reason: str | None
+    # An admin rejected a design of this owner before: this one waits whatever the AI says.
+    needs_admin_review: bool
     updated_at: datetime
+
+
+class PendingCoinDesignView(PendingDesignView):
+    room: RoomReference
+
+
+class PendingFrameView(PendingDesignView):
+    user: UserSummary
 
 
 class FlaggedContentView(Schema):
@@ -217,6 +245,7 @@ class CoinMetrics(Schema):
 class AIMetrics(Schema):
     prediction_helper_today: int
     coin_checks_today: int
+    frame_checks_today: int
     text_checks_today: int
 
 
@@ -230,6 +259,7 @@ class EmailMetrics(Schema):
 class AttentionMetrics(Schema):
     open_reports: int
     pending_coin_designs: int
+    pending_frames: int
     open_flagged_content: int
 
 
@@ -301,20 +331,51 @@ def build_audit_log_entry(entry: AdminAuditLog) -> dict[str, Any]:
     }
 
 
+def build_pending_design(design: PixelDesign) -> dict[str, Any]:
+    return {
+        "id": design.pk,
+        "size": design.size,
+        "pixels": design.pixels,
+        "ai_flag_reason": design.ai_flag_reason,
+        "needs_admin_review": design.needs_admin_review,
+        "updated_at": design.updated_at,
+    }
+
+
+def build_pending_coin_design(coin_design: CoinDesign) -> dict[str, Any]:
+    return {**build_pending_design(coin_design), "room": build_room_reference(coin_design.room)}
+
+
+def build_pending_frame(frame: ProfileFrame) -> dict[str, Any]:
+    return {**build_pending_design(frame), "user": user_summary(frame.user)}
+
+
 def build_report_view(report: Report) -> dict[str, Any]:
-    coin_design = coin_services.coin_design_of(report.room)
+    design = moderation_services.reported_design_row(report)
+    # Reports closed before they kept a copy of the design have none, and neither do reports
+    # about the frame of a deleted account.
+    reported_design = None
+    if report.design_pixels is not None:
+        reported_design = {"size": report.design_size, "pixels": report.design_pixels}
+    design_state = None
+    if design is not None and reported_design is not None:
+        design_state = cosmetics_services.design_state(design, report.design_pixels)
     return {
         "id": report.pk,
+        "target": report.target,
         "room": build_room_reference(report.room),
+        "reported_user": user_summary(report.reported_user) if report.reported_user is not None else None,
         "reporter": user_summary(report.reporter),
         "reason": report.reason,
         "details": report.details,
         "status": report.status,
         "created_at": report.created_at,
         "reviewed_at": report.reviewed_at,
-        "coin_design_id": coin_design.pk if coin_design is not None else None,
-        "coin_status": coin_design.status if coin_design is not None else None,
-        "coin_pixels": coin_design.pixels if coin_design is not None else None,
+        "design_id": design.pk if design is not None else None,
+        "reported_design": reported_design,
+        "design_state": design_state,
+        "current_design": cosmetics_services.visible_design(design),
+        "needs_admin_review": design is not None and design.needs_admin_review,
     }
 
 

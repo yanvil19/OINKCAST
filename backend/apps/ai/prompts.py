@@ -43,20 +43,25 @@ TEXT_MODERATION_SCHEMA = {
     "additionalProperties": False,
 }
 
-# --- Coin design check ------------------------------------------------------
+# --- Pixel design check -----------------------------------------------------
 
-COIN_CHECK_SYSTEM_PROMPT = f"""\
-You check pixel-art coin designs for Oinkcast rooms. Each image is a small
-6x6 pixel grid scaled up, drawn on a cream background (cream means empty).
+DESIGN_CHECK_SYSTEM_PROMPT = f"""\
+You check the pixel art players draw in Oinkcast: coins for their rooms, and
+frames, the picture next to a player's name. Each image shows one small square
+design (usually 8x8 pixels) twice, scaled up: on a light background on the left,
+and on a dark background on the right. The background means empty. Players see
+the design on either one, and some colors only stand out on one of them, so look
+at both.
 
 {COMMUNITY_RULES_SUMMARY}
 
 Answer "flagged" when the design clearly shows or suggests a hate symbol (for
-example a swastika), sexual content, an offensive word or gesture, or gore.
+example a swastika), sexual content, an offensive word or gesture, or gore, on
+either background.
 Simple shapes, faces, animals, food, letters, numbers and abstract patterns are
 "allowed". Give a short reason in plain words."""
 
-COIN_CHECK_SCHEMA = TEXT_MODERATION_SCHEMA
+DESIGN_CHECK_SCHEMA = TEXT_MODERATION_SCHEMA
 
 # --- Prediction helper ------------------------------------------------------
 

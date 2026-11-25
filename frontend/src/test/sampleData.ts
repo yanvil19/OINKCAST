@@ -1,10 +1,12 @@
 import type { MetricsOverview } from "../api/adminMetrics";
+import type { DrawingKit, OwnDesign } from "../api/designs";
 import type { LandingStats } from "../api/landing";
 import type { Me } from "../api/me";
 import type { Page } from "../api/pagination";
 import type { Prediction } from "../api/predictions";
 import type { Member, MyRoomsPage, RoomCard, RoomDetail } from "../api/rooms";
 import type { SiteConfig } from "../api/siteConfig";
+import type { PixelDesign } from "../components/pixelDesign";
 
 const SAMPLE_SERVER_TIME = "2026-11-20T12:00:00Z";
 
@@ -15,7 +17,7 @@ export function sampleSiteConfig(overrides: Partial<SiteConfig> = {}): SiteConfi
     maintenance_mode: false,
     maintenance_message: "",
     minimum_age: 18,
-    terms_version: "2026-11-23",
+    terms_version: "2026-11-25",
     ai_features_enabled: false,
     login_providers: [],
     support_email: "support@oinkcast.com",
@@ -44,13 +46,15 @@ export function sampleMe(overrides: Partial<Me> = {}): Me {
     email: "oinker@example.com",
     avatar_url: null,
     country: "",
+    frame: null,
+    my_frame_design: null,
     onboarding: {
       needs_onboarding: false,
       needs_username: false,
       needs_age_confirmation: false,
       needs_terms: false,
       minimum_age: 18,
-      terms_version: "2026-11-23",
+      terms_version: "2026-11-25",
     },
     balance: 150,
     gift_ready: false,
@@ -85,7 +89,7 @@ export function sampleNewPlayer(overrides: Partial<Me> = {}): Me {
       needs_age_confirmation: true,
       needs_terms: true,
       minimum_age: 18,
-      terms_version: "2026-11-23",
+      terms_version: "2026-11-25",
     },
     ...overrides,
   });
@@ -171,6 +175,7 @@ export function sampleRoomDetail(overrides: Partial<RoomDetail> = {}): RoomDetai
 export function sampleMember(overrides: Partial<Member> = {}): Member {
   return {
     user: { id: 2, username: "sunny_lemon", avatar_url: null },
+    frame: null,
     role: "member",
     joined_at: "2026-11-18T09:00:00Z",
     ...overrides,
@@ -217,10 +222,52 @@ export function sampleMetricsOverview(overrides: Partial<MetricsOverview> = {}):
     rooms: { total: 210, public: 64, created_today: 5 },
     predictions: { open: 41, created_today: 18, resolved_today: 9, picks_today: 133 },
     coins: { in_circulation: 98765, picked_today: 4200, gifts_collected_today: 70 },
-    ai: { prediction_helper_today: 22, coin_checks_today: 6, text_checks_today: 31 },
+    ai: { prediction_helper_today: 22, coin_checks_today: 6, frame_checks_today: 5, text_checks_today: 31 },
     emails: { sent_last_24_hours: 120, failed_last_24_hours: 1, skipped_last_24_hours: 0, daily_limit: 300 },
-    needs_attention: { open_reports: 2, pending_coin_designs: 4, open_flagged_content: 1 },
+    needs_attention: { open_reports: 2, pending_coin_designs: 4, pending_frames: 3, open_flagged_content: 1 },
     calculated_at: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+/** The colors of the sample palette. */
+export const SAMPLE_MINT = "#D0E8C5";
+export const SAMPLE_INK = "#2E2440";
+
+/** A design all in one color, 8x8 unless told otherwise. */
+export function sampleDesign(color: string = SAMPLE_MINT, size = 8): PixelDesign {
+  return { size, pixels: Array.from({ length: size * size }, () => color) };
+}
+
+/** My newest design (a coin or my frame), all Mint. */
+export function sampleOwnDesign(overrides: Partial<OwnDesign> = {}): OwnDesign {
+  return {
+    ...sampleDesign(),
+    id: 1,
+    status: "approved",
+    ai_flag_reason: null,
+    updated_at: SAMPLE_SERVER_TIME,
+    ...overrides,
+  };
+}
+
+/** GET /api/me/drawing-kit: the free 8x8 frame, a small palette, and a template with an Ink top row. */
+export function sampleDrawingKit(overrides: Partial<DrawingKit> = {}): DrawingKit {
+  const firstRow = 8;
+  const heartPixels = Array.from({ length: 64 }, (_unused, index) => (index < firstRow ? SAMPLE_INK : null));
+  return {
+    sizes: [8],
+    palettes: [
+      {
+        id: "default",
+        name: "Pastel",
+        colors: [
+          { name: "Mint", hex: SAMPLE_MINT },
+          { name: "Ink", hex: SAMPLE_INK },
+        ],
+      },
+    ],
+    templates: [{ id: 1, name: "Heart", size: 8, pixels: heartPixels }],
     ...overrides,
   };
 }

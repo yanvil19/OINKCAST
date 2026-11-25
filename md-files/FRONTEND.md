@@ -1,6 +1,6 @@
 # Oinkcast: FRONTEND 🐷🎨
 
-The React app people see and use: piggy bank, rooms, predictions, pixel coin designer.
+The React app people see and use: piggy bank, rooms, predictions, pixel coins and frames.
 
 **Version labels**
 - 🟢 **V1**: part of version 1 (first launch)
@@ -33,7 +33,7 @@ frontend/
 ├── src/
 │   ├── api/                # client.ts (cookies, CSRF, errors) + one file per area: auth, me, siteConfig...
 │   ├── realtime/           # WebSocket connection + auto-reconnect
-│   ├── components/         # shared UI: Button, Card, CardPage, Checkbox, Modal, Loader, PixelArt, PiggyFace, QrCode
+│   ├── components/         # shared UI: Button, Card, CardPage, Checkbox, Modal, Loader, PagedList, Pagination, PixelArt, DesignIcon, PiggyFace, QrCode
 │   ├── features/
 │   │   ├── auth/           # login, sign-up, verify email, forgot/reset password, 2FA step
 │   │   ├── onboarding/     # welcome step: username, age, Terms
@@ -43,8 +43,9 @@ frontend/
 │   │   ├── piggybank/
 │   │   ├── rooms/
 │   │   ├── predictions/
-│   │   ├── minigames/      # minigame views (one line per game), start form, replay dialog; pigRace/ draws pigs and plays the race
-│   │   ├── coin-designer/
+│   │   ├── minigames/      # minigame views (one line per game), start form, replay dialog; pigRace/ and pigSplash/ draw their pigs and play the replay, pigs/ has what both draw with
+│   │   ├── designer/       # the pixel designer for room coins and profile frames
+│   │   ├── profile/        # my profile: my frame, coin history
 │   │   ├── reports/
 │   │   ├── ai-helper/
 │   │   ├── theme/          # light or dark choice, ThemeToggle, the theme paint and its pig cursor
@@ -81,7 +82,7 @@ frontend/
 | `/rooms/new` | Create room + design coin | 🟢 V1 |
 | `/rooms/:roomId` | Room: predictions, live totals, members | 🟢 V1 |
 | `/rooms/:roomId/settings` | Room settings, mods, invite code, coin design, delete room | 🟢 V1 |
-| `/profile` | My profile: username, join date, balance, "Account settings" and "Log out", and the coin history (newest first, "Show more" for older lines, with prediction words: Pick, Reward, Coins back; a line about a prediction links to its room) | 🟢 V1 |
+| `/profile` | My profile: my pixel frame, username, join date, balance, "Account settings" and "Log out", the frame designer (section 10), and the coin history (newest first, 10 lines a page, with prediction words: Pick, Reward, Coins back; a line about a prediction links to its room) | 🟢 V1 |
 | `/signup` | Sign up with email | 🟢 V1 |
 | `/verify-email/:key` | Confirm email from Brevo link | 🟢 V1 |
 | `/forgot-password` | Ask for a reset link | 🟢 V1 |
@@ -92,13 +93,13 @@ frontend/
 | `/admin` | Oinkcast Admin: overview metrics | 🟢 V1 (admins only) |
 | `/admin/users` | User search and list | 🟢 V1 (admins only) |
 | `/admin/users/:userId` | User details and actions | 🟢 V1 (admins only) |
-| `/admin/moderation` | Reports, coins and text waiting for review, room lookup (`?queue=reports\|coins\|text\|rooms`) | 🟢 V1 (admins only) |
+| `/admin/moderation` | Reports, coins, frames and text waiting for review, room lookup (`?queue=reports\|coins\|frames\|text\|rooms`) | 🟢 V1 (admins only) |
 | `/admin/settings` | System settings (admins view them, the Super Admin changes them) | 🟢 V1 (admins only) |
 | `/admin/audit-log` | Admin action history | 🟢 V1 (admins only) |
 | `/admin/admins` | Add or remove admins | 🟢 V1 (Super Admin only) |
 | `/admin/metrics` | Charts over time, money and store metrics | 🔵 V2 (admins only) |
 | `/admin/store` | Manage store items | 🔵 V2 (admins only) |
-| `/store` | Store: grid sizes, palettes | 🔵 V2 |
+| `/store` | Store: frame sizes, palettes | 🔵 V2 |
 | `/room/:roomId/upgrade` | Choose paid room tier, pay | 🔵 V2 |
 
 **Back links:** a page that sits under another page starts with a `BackLink` above its label: a left arrow and *"Back to ..."*. It always goes to that page (not back in the browser's history), so it also works on a page opened from a link or a new tab.
@@ -144,9 +145,9 @@ The details are in STYLES.md.
 - Fonts: Geist (body), Geist Mono (labels), Geist Pixel (logo, headings, coin numbers), bundled from npm.
 - **Light and dark themes:** follows the device setting, with a System / Light / Dark icon toggle on the footer's copyright line. The choice is saved in `localStorage`, and `public/theme-init.js` applies it before the first paint.
 - **Theme paint:** when a pick on the toggle changes the colors, a pixel pig cursor changes the header, then the main section, then the footer. On each part it drags a selection box like on a desktop, and the part switches to the new colors when the cursor reaches its bottom-right corner. It takes 3 seconds (STYLES.md section 10). It uses the browser's View Transitions API (`features/theme/themePaint.ts`). Browsers without it, and players who turn off animations, get the instant switch.
-- Pastel colors only for game data: answer bars, coin designs, status messages.
-- Pixel-art images (sprites, coin designs) use `image-rendering: pixelated` so they stay crisp when scaled.
-- Shared components: `Button`, `Card`, `Modal`, `AnswerBar` (prediction bar), `CoinIcon`.
+- Pastel colors only for game data: answer bars, coin designs, profile frames, status messages.
+- Pixel art (sprites, coin designs, frames) is drawn with crisp edges at whole-number scales, so it stays sharp.
+- Shared components: `Button`, `Card`, `Modal`, `AnswerBar` (prediction bar), `CoinIcon`, `FrameIcon`.
 - Pixel piggy mascot states: idle, bounce (collect), cheer (win), sad (broke), sleepy (loading). The piggy's face also sits on the left of the logo.
 - **No emojis and no em dashes** in any text players see (STYLES.md section 13).
 
@@ -163,7 +164,7 @@ The details are in STYLES.md.
   - Email not verified yet (allauth emails a new link): *"Check your inbox! We sent a link to verify your email. Open it, then log in."*
   - Switched-off account (banned): *"This account can't log in right now. If you think that's a mistake, contact support."* It doesn't say "banned".
   - Too many tries (allauth answers 429): *"Too many tries. Wait a few minutes and try again."*
-- The top bar shows "Log in" to visitors, and the username to players. The username links to the profile (`/profile`); on phones a person icon takes its place. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`. There's no "Log out" in the top bar.
+- The top bar shows "Log in" to visitors, and the username to players. The username links to the profile (`/profile`), with my own frame next to it once players may see it; on phones a person icon (or my frame) takes its place. Oinkcast Admins and the Super Admin also see an "Admin" link to `/admin`. There's no "Log out" in the top bar.
 - **Log out** is a button on the profile page, next to "Account settings" (`useLogOut`). The profile only opens after the welcome step, so the welcome step has its own *"Wrong account? Log out"* line under the form. Logging out ends on the login page (`/login`) for every account type. The page forgets everything saved for the old player, and Back doesn't return to their pages.
 - If the account has 2FA, allauth asks for the code next: go to `/login/2fa`.
   - One field takes the code from the authenticator app or a recovery code. A wrong code shows *"That code didn't work. Codes change every 30 seconds, so type the newest one."*
@@ -241,12 +242,13 @@ The emails are sent by the backend through Brevo. The frontend provides the page
   - Visitors of a public room see "Join room" ("Room is full." when there's no space). Private rooms I'm not in show "Room not found", like rooms that don't exist.
   - Admins looking at a room they're not in see a read-only notice.
   - **Invite box:** the room code and "Copy invite link" (`/join/<code>`), which says "Copied!".
+  - **Members:** everyone's frame next to their name. A frame someone drew opens bigger in a dialog (`MemberFrame`), with "Report frame" (section 11). The default piggy is only a picture.
   - **Leave room** asks first: picks stay in, and rewards still come.
 - **Settings (owner):**
   - pick or remove mods, edit room details, edit coin
   - copy the invite link, or **make a new invite code** (confirm: "The old link will stop working")
   - **delete room** (Rose button, confirm by typing the room name; "Open predictions will be cancelled and everyone gets their coins back")
-  - `/rooms/:roomId/settings`, from the owner's "Room settings" button on the room page. Cards for "Room details" (only changed fields are sent, then "Saved."), "Room coin" (the newest design and its review status, "Edit coin" opens the coin designer), "Mods" ("Make mod" / "Remove mod" per member) and "Delete room"; the invite box with "Make a new invite code" sits on the side (first on phones).
+  - `/rooms/:roomId/settings`, from the owner's "Room settings" button on the room page. Cards for "Room details" (only changed fields are sent, then "Saved."), "Room coin" (the newest design and its review status, and which coin the room shows while that one waits or was rejected, "Edit coin" opens the coin designer), "Mods" ("Make mod" / "Remove mod" per member) and "Delete room"; the invite box with "Make a new invite code" sits on the side (first on phones).
   - Members and mods who open the link see "Only the owner can change this room". After deleting, the owner lands home with *"This room was closed."*
 - Members and mods have a **Leave room** button. The owner doesn't (they delete the room instead).
 - "Room is full." message when at the limit.
@@ -305,29 +307,42 @@ Rules in MINIGAMES.md. A minigame round is a prediction card like any other, wit
 - With reduced motion the replay starts at the end.
 - Adding a game: MINIGAMES.md section 2, "Adding a minigame".
 
-## 10. Coin Designer 🟢 V1
+## 10. Pixel Designer 🟢 V1
 
-- **6×6 square grid** with the default palette and a transparent "eraser" color.
+One designer (`features/designer/PixelDesigner`) for two things:
+- **Room coin:** the owner, when making the room and in the room settings.
+- **Pixel frame:** every player, for themselves, in the "Pixel frame" card on `/profile`. A frame is the player's own little picture. Others see it next to their name in the member list; the player also sees it on their profile and in the top bar. Without one, it's a default pink piggy.
+
+How it works:
+- **8×8 square frame** with the default palette and a transparent "eraser" color.
 - Tools: draw, erase, fill, clear, undo.
-- Free starter templates (heart, star, cat face) to start from.
-- Live preview of the coin at small and large size (a blank design previews as the default coin).
-- Drag to draw with a mouse or finger (one stroke is one undo step). Each pixel is also a button ("Row 1, column 2: Mint") for keyboard players.
-- Saved as a list of colors (one per pixel) sent to the API.
-- In V1, editing the coin is free.
-- Shows "Pending review" if the AI check flags it.
+- Free starter templates (heart, star, cat face, piggy) to start from. One that's bigger than the board isn't shown.
+- Live preview at the three sizes the app uses (a blank design previews as the default one).
+- Drag to draw with a mouse (main button only) or finger. One stroke is one undo step, and a stroke that changes nothing leaves nothing to undo. Each pixel is also a button ("Row 1, column 2: Mint"): the arrow keys move between them and Enter draws, so Tab passes the whole board in one step.
+- Saved as a size and a list of colors (one per pixel) sent to the API.
+- In V1, editing is free.
+- A design that waits for an admin or was rejected says so, and what everyone sees until then: the last approved one, or the default one.
 
-### Coin Designer Upgrades 🔵 V2
+**Ready for the store:**
+- The designer offers exactly what `GET /api/me/drawing-kit` says: the frame sizes, the palettes and the templates. Nothing about 8×8 or the default palette is written into it.
+- With more than one size, a "Frame size" row of chips shows above the board (`SizePicker`). Changing the size keeps the drawing in the middle, and undo brings it back.
+- With more than one palette, each gets its own row of swatches ("Pastel colors", "Neon colors").
+- A drawing opens on the smallest frame it fits on. Coins drawn at 6×6, before frames were 8×8, open in the middle of an 8×8 one.
+- Saved designs are drawn with the colors they carry (`DesignArt`), at the biggest whole-number scale that fits (STYLES.md section 7), so a bigger frame or a new palette needs no new code.
 
-- Bigger grids (8×8, 12×12, 16×16) and extra palettes if owned.
-- Redesign costs coins, with a confirm dialog showing the price.
+### Pixel Designer Upgrades 🔵 V2
+
+- Bigger frames (9×9, 10×10 and up to 16×16) and extra palettes if owned.
+- Redesigning a room's coin costs coins, with a confirm dialog showing the price.
 
 ## 11. Reports 🟢 V1
 
-- "Report coin" button on the room page.
-- Pick a reason, send, then show a thank-you message.
-  - Shown under a room's own coin (never the default coin) for anyone who can see the room, except its owner and Oinkcast admins (they use the moderation queue).
+- "Report coin" button on the room page, and "Report frame" in the dialog that opens from a member's frame.
+- Pick a reason, send, then show a thank-you message (`ReportDesignDialog`, the same one for both).
+  - "Report coin" shows under a room's own coin (never the default coin) for anyone who can see the room, except its owner and Oinkcast admins (they use the moderation queue).
+  - "Report frame" shows for a frame someone else drew (never the default one, and not for admins).
   - Reasons: "It's inappropriate", "It's hateful", "It's sexual", "Something else", plus optional details (up to 300 characters).
-  - Reporting the same coin again (`already_reported`) shows the same thank-you, since the first report is already with the admins.
+  - Reporting the same coin or frame again (`already_reported`) shows the same thank-you, since the first report is already with the admins.
 
 ## 12. AI Prediction Helper 🟢 V1
 
@@ -366,7 +381,7 @@ Rules in MINIGAMES.md. A minigame round is a prediction card like any other, wit
 
 ## 15. Store 🔵 V2
 
-- List of grid sizes and palettes with coin prices.
+- List of frame sizes and palettes with coin prices.
 - Owned items marked "Owned" (with a check icon).
 - Buy confirms the price and updates the piggy bank balance.
 
@@ -407,11 +422,11 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
 - **Layout (every `/admin/...` page):** the "Admin" badge at the top, then a side menu on a Surface panel (a row on phones) next to the page. The menu lists Home, Users, Moderation, System settings and Audit log, plus Admins for the Super Admin only.
 - **Dashboard home (`/admin`):** a welcome with the role (Oinkcast Admin or Super Admin). The Super Admin's welcome also mentions changing the system settings and adding and removing admins; an Oinkcast Admin's says they can see the system settings but only the Super Admin changes them.
 - **Overview (metrics):** number cards on the dashboard home, under the welcome, in groups (the server counts them at most every 5 minutes; the page says when):
-  - **Needs attention:** open reports, coins waiting for review, text waiting for review
+  - **Needs attention:** open reports, coins waiting for review, frames waiting for review, text waiting for review
   - **Players:** all players, new today, active today, active in 7 days, banned
   - **Rooms and predictions:** rooms, public rooms, rooms made today, open predictions, predictions made today, results given today, picks today
   - **Coins:** coins in piggy banks, coins picked today, gifts collected today
-  - **Limits:** **emails sent in 24 hours / 300** (the strip turns Rose above 80%), emails failed, emails skipped by the limit, AI helps, AI coin checks and AI text checks today
+  - **Limits:** **emails sent in 24 hours / 300** (the strip turns Rose above 80%), emails failed, emails skipped by the limit, AI helps, AI coin checks, AI frame checks and AI text checks today
 - **Users:**
   - Search by username or email, filter by banned, unverified, new
   - User page: balance, coin history, rooms, reports, login method, email verified, joined, last active
@@ -419,12 +434,14 @@ A separate area at `/admin`, only for Oinkcast Admins. It uses the same style bu
   - Dangerous actions use a confirm dialog that asks the admin to type the username
   - **List (`/admin/users`):** a search box (username, email or id, sent 0.3s after typing stops) and the filters All, Banned, Unverified, New, Deleted. A table of user (with Super Admin, Admin, Banned and Deleted badges), email, coins, joined and last active, 20 a page, with *"Showing 21 to 40 of 1,312."* above it. On phones the table scrolls sideways inside its frame.
   - **User page (`/admin/users/:userId`):** the facts (email, verified, login method, 2FA, coins, last gift, rooms, picks, joined, last active), the ban reason, the rooms they own (links, deleted ones greyed), the newest 20 coin changes (adjustments say which admin and why) and the newest 20 admin actions on them.
+  - **Pixel frame card:** the frame players see, with "Reject frame" (`UserFrame`), for a drawing nobody reported. Deleted accounts have the default one.
   - **Actions card:** "Resend verification email" (only when not verified), "Send password reset", "Reset username"; then Rose "Ban" (or "Unban"), "Adjust coins" and "Delete account". Every action except the two emails asks for a reason (saved in the audit log); ban, adjust coins and delete also ask to type the username. "Adjust coins" shows the balance now and after, refuses to go below 0, and allows up to 10,000 coins at once (the Super Admin up to 1,000,000). Deleting needs "confirm it's you" within 5 minutes. A success notice says what happened.
   - The actions are replaced by a short note on the admin's own page, other admins' pages and deleted accounts (the server refuses those too).
-- **Moderation:** reports list, coin designs waiting for review (approve or reject), **text waiting for review** (saved while the AI was unavailable: dismiss, or jump to the room/user to act), delete rooms, remove predictions, cancel and refund predictions.
-  - `/admin/moderation` has four tabs (kept in `?queue=`, so the "Needs attention" cards' "Go to moderation" link and others can open one): **Reports**, **Coins**, **Text**, **Rooms**. Reports and Text filter by Open, Handled (`reviewed`) and Dismissed. A success notice at the top says what happened, since handled items leave the open list.
-  - **Reports:** the reported coin, the room (a link, or "Deleted"), the reason and details, who reported it and when, and the coin's status. Open reports: "Reject coin" (the room shows the default coin), "Mark handled", "Nothing wrong", and Rose "Delete room".
-  - **Coins:** each design waiting for review with its room and why it waits (the AI's reason, or that the AI was off or unavailable): "Approve" or "Reject".
+- **Moderation:** reports list, coins and frames waiting for review (approve or reject), **text waiting for review** (saved while the AI was unavailable: dismiss, or jump to the room/user to act), delete rooms, remove predictions, cancel and refund predictions.
+  - `/admin/moderation` has five tabs (kept in `?queue=`, so the "Needs attention" cards' "Go to moderation" link and others can open one): **Reports**, **Coins**, **Frames**, **Text**, **Rooms**. Reports and Text filter by Open, Handled (`reviewed`) and Dismissed. A success notice at the top says what happened, since handled items leave the open list.
+  - **Reports:** coins and frames in one list. The design as it was reported, the room (a link, or "Deleted") or the player and the room they were seen in, the reason and details, who reported it and when, and where that design is now (shown, waiting, rejected, or replaced by its owner). When another one is shown now, that one is next to it. Open reports: "Reject reported coin" or "Reject reported frame" (also after it was replaced, so it can't come back), a second reject button when another one is shown now, "Mark handled", "Nothing wrong", and Rose "Delete room" for coins. A frame report says when the account is deleted.
+  - **Coins** and **Frames:** each design waiting for review with its room or player and why it waits (the AI's reason, that an admin rejected one before, or that the AI was off or unavailable): "Approve" or "Reject" (`DesignReviewCard`, the same one for both). If its owner saved another design in the meantime, approving says so and shows the new one.
+  - Designs to review are drawn on White and on Coin Ink side by side (`ReviewDesign`), the same in both themes.
   - **Text:** the kind (username, room name, prediction), the text, its author (link to their admin page) and room. Open items: "Looks fine" (dismissed), "Mark handled", plus the fix: "Cancel and refund" and Rose "Remove prediction" for predictions, Rose "Delete room" for room names, or "Reset username on their page" for usernames.
   - **Rooms:** type a room number, "Find room": the room (link), its member count and Rose "Delete room", then its active or past predictions, each with "Cancel and refund" (open ones) and Rose "Remove prediction". For rooms and predictions nobody reported.
   - Every one of those actions asks for a reason (saved in the audit log); deleting a room also asks to type its name.

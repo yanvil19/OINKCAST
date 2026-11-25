@@ -14,6 +14,7 @@ class AIUsage(models.Model):
     class Feature(models.TextChoices):
         PREDICTION_HELPER = "prediction_helper"
         COIN_CHECK = "coin_check"
+        FRAME_CHECK = "frame_check"
         TEXT_MODERATION = "text_moderation"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="ai_usage")

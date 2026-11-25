@@ -31,7 +31,7 @@ The interface is monochrome. Every interface color has a light and a dark value,
 
 ### Data colors (12 pastels)
 
-Pastels only appear where color carries meaning: prediction answers, coin designs, status messages and admin metric strips. They are the **same in both themes**.
+Pastels only appear where color carries meaning: prediction answers, coin designs, profile frames, minigame art, status messages and admin metric strips. They are the **same in both themes**.
 
 | Name | Hex | Tailwind token |
 |---|---|---|
@@ -160,7 +160,7 @@ Checked against WCAG contrast (4.5:1 for normal text, 3:1 for input borders and 
 - In the dark theme, borders do the work and shadows barely show. That's fine.
 
 ### Pixel images
-- Sprites and coin designs use `image-rendering: pixelated` so they stay sharp.
+- Sprites, coin designs and profile frames are drawn with crisp edges so they stay sharp.
 - Scale sprites by **whole numbers only** (2x, 3x, 4x), never 1.5x.
 
 ### Pixel borders
@@ -280,7 +280,10 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `PagedList` | A list that shows one page at a time (FRONTEND.md section 3), with `Pagination` under it. While another page loads, the page showing fades to 60% and can't be clicked |
 | `Pagination` | Under a list: Previous and Next arrow buttons (Secondary) and the page numbers between them, 44px each to tap. The page showing is Ink with Page text, the others Ink Soft (Surface on hover), and "..." stands for the pages left out. At most 7 places, so the buttons stay put from page to page. Where the list is narrow (under 512px: phones, the members on the side), `mono-label` *"Page 2 of 9"* takes the numbers' place. Not shown for a single page |
 | `RoomCardLink` | A room in a list: a Card-like row with the room's coin on Surface, the name, `mono-label` details (private or public, members) and the role badge. Lifts on hover |
-| `CoinIcon` | The room's coin design, or the default coin |
+| `CoinIcon` | The room's coin design, or the default coin, as a `DesignIcon` |
+| `FrameIcon` | A player's pixel frame, or the default piggy frame, as a `DesignIcon`. Next to names in the member list and the top bar (small), on the profile (large, in a `pixel-frame`) |
+| `DesignIcon` | A pixel design of any size, at the biggest **whole-number scale** that fits: small (up to 24px), medium (up to 40px), large (up to 96px). So 8×8 is 24px small, 9×9 is 18px, 10×10 is 20px, 12×12 is 24px, 16×16 is 16px |
+| `MinigameChoice` | A minigame to choose, drawn like a menu in an old video game: a `pixel-panel` (section 5) with the game's 24x24 thumbnail at 4x in a `pixel-frame` on the left and its name in Geist Pixel (`text-xl`) next to it. When chosen it turns Ink with Page text, so the panel shows a double frame, and a pixel arrow points at the name. The thumbnail keeps its colors in both themes |
 | `PiggyBank` | Pixel piggy sprite with the balance below it |
 | `GiftBox` | Pixel gift sprite with a countdown or "Ready!" |
 | `Toast` | Small Card in the corner with a pastel role strip (Mint, Rose, Peach, Sky) |
@@ -317,24 +320,28 @@ The same file also sets the page background and text color, headings in Geist Pi
   - **Sleepy:** loading / server waking up
 - **Pig cursor:** a pixel arrow pointer (Ink with a Page outline) with a small Ink badge next to it showing the piggy's face in Page, like a name tag. The badge has a Page ring, so the cursor shows over both themes. It only appears during the theme paint (section 10), where it drags a **selection box** like on a desktop or in a strategy game: a 1px border with a 10% fill, square corners. The cursor and the box move over the old colors, so they use the old theme's colors (the box is drawn with the new theme's Page, which is the old theme's Ink).
 - **Gift box:** monochrome pixel sprite. Wiggles when ready.
-- **Default coin:** Lemon fill, Peach shading, Coin Ink outline. It's a coin design, so it keeps its pastels in both themes.
+- **Default coin:** 8×8. Lemon fill, Peach shading, Coin Ink outline. It's a coin design, so it keeps its pastels in both themes.
+- **Default frame:** 8×8. A Bubblegum piggy face with a Blush snout and Coin Ink eyes and nostrils, the same in both themes. Both defaults are in `components/defaultDesigns.ts` and drawn with tokens.
 - Sprites drawn on a small grid (e.g. 16×16 or 32×32) and scaled by whole numbers.
 - Save as SVG with crisp edges (or PNG).
 
-## 9. Coin Designer Palette 🟢 V1
+## 9. Pixel Designer Palettes 🟢 V1
 
-Coin designs are game data, so they keep this palette in both themes. The default palette in the 6×6 coin designer:
+Coin designs and profile frames are game data, so they keep their colors in both themes. The default palette ("Pastel") of the pixel designer:
 
 - The **12 pastels**
 - **Coin Ink** `#2E2440` (for outlines; the backend calls it "Ink")
 - **White** `#FFFFFF`
 - **Transparent** (eraser)
 
-That's 15 choices. The server only accepts these colors (`backend/apps/coins/palette.py`, SECURITY.md). Each one has its own token (the 12 pastels, `coin-ink` and `coin-white`), so the frontend draws saved designs with tokens, never hex values (`components/coinArt.ts`). Coin Ink is not the interface's Ink: changing the interface never changes saved coins. The backend's AI coin check draws designs on Cream `#FFF9F5`.
+That's 15 choices. The server only accepts the colors of the player's palettes (`backend/apps/cosmetics/catalog.py`, SECURITY.md). Coin Ink is not the interface's Ink: changing the interface never changes saved designs. The backend's AI design check draws designs on Cream `#FFF9F5` and on the dark theme's Page `#0C0C0F`, and the admin dashboard draws designs to review on White and on Coin Ink: every palette color stands out on one of the two.
+
+**Design colors are data, not style.** Palettes come from the server (and 🔵 V2 from the store), so a saved design and the designer's swatches are drawn with the `#RRGGBB` values they carry, in `DesignArt`, `PixelBoard` and `PaletteColors` only. That's the one exception to "no hex colors" (section 6), and no component writes a hex value itself: the app's own art, like the two default designs, still uses tokens.
 
 ### Extra palettes 🔵 V2
 - New palettes in the store (e.g. "Sunset", "Ocean", "Candy", "Night").
-- Each palette is a fixed list of colors, always with Coin Ink, White and Transparent included.
+- Each palette is a fixed list of named colors, added to the ones the player has. The default palette (with Coin Ink, White and Transparent) always stays.
+- A name that reads well before "colors", like "Pastel" or "Neon": the designer shows "Neon colors".
 
 ## 10. Animation and Motion 🟢 V1
 
@@ -407,7 +414,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
 
 ## 15. Store Look 🔵 V2
 
-- Item cards show a preview: grid size as an empty pixel grid, palettes as swatches.
+- Item cards show a preview: frame size as an empty pixel grid, palettes as swatches.
 - Price shown with the default coin icon.
 - Owned items get a Mint "Owned" badge with a check icon.
 

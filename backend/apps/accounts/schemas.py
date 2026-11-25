@@ -4,6 +4,8 @@ from datetime import datetime
 
 from ninja import Field, Schema
 
+from apps.cosmetics.schemas import DesignView, OwnDesignView
+
 # The username rules (3–20 letters, numbers or _) are checked in services.py, so
 # the user gets a friendly message. These lengths only stop silly input.
 USERNAME_INPUT_MAX_LENGTH = 40
@@ -28,6 +30,10 @@ class MeResponse(Schema):
     avatar_url: str | None
     # "" when the player doesn't share a country.
     country: str
+    # What other players see, or null for the default frame.
+    frame: DesignView | None
+    # My newest design, which may still wait for an admin.
+    my_frame_design: OwnDesignView | None
     onboarding: OnboardingStatusView
     balance: int
     gift_ready: bool

@@ -1,30 +1,23 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { Member, MyCoinDesign, RoomDetail } from "../../api/rooms";
+import type { Member, RoomDetail } from "../../api/rooms";
 import { fakeApi, type FakeAnswers } from "../../test/fakeApi";
 import { renderApp } from "../../test/renderApp";
-import { sampleMe, sampleMember, samplePage, sampleRoomDetail } from "../../test/sampleData";
-
-const MINT = "#D0E8C5";
-const COIN_SIZE = 6;
-const PIXEL_COUNT = COIN_SIZE * COIN_SIZE;
+import {
+  sampleDesign,
+  sampleDrawingKit,
+  sampleMe,
+  sampleMember,
+  sampleOwnDesign,
+  samplePage,
+  sampleRoomDetail,
+} from "../../test/sampleData";
 
 const ownedRoom = sampleRoomDetail({ my_role: "owner", invite_code: "CLOUD-XF8QDM" });
 
 const owner = sampleMember({ user: { id: 1, username: "oinker", avatar_url: null }, role: "owner" });
 const sunny = sampleMember({ user: { id: 2, username: "sunny_lemon", avatar_url: null }, role: "member" });
-
-function mintCoin(status: MyCoinDesign["status"]): MyCoinDesign {
-  return {
-    id: 1,
-    size: COIN_SIZE,
-    pixels: Array.from({ length: PIXEL_COUNT }, () => MINT),
-    status,
-    ai_flag_reason: null,
-    updated_at: "2026-11-20T12:00:00Z",
-  };
-}
 
 type Setup = {
   room?: RoomDetail;
@@ -43,16 +36,7 @@ function settingsAnswers({
     "GET /api/rooms/7": { status: 200, body: room },
     "GET /api/rooms/7/members": () => ({ status: 200, body: samplePage(members()) }),
     "GET /api/rooms/7/predictions": { status: 200, body: samplePage([]) },
-    "GET /api/coins/palette": {
-      status: 200,
-      body: {
-        id: "default",
-        size: COIN_SIZE,
-        colors: [{ name: "Mint", hex: MINT }],
-        allows_transparent: true,
-      },
-    },
-    "GET /api/coins/templates": { status: 200, body: [] },
+    "GET /api/me/drawing-kit": { status: 200, body: sampleDrawingKit() },
     ...extraAnswers,
   };
 }
@@ -164,8 +148,10 @@ describe("RoomSettingsPage", () => {
   it("says when the newest coin is waiting for an admin, and saves a new one", async () => {
     const sentRequests = fakeApi(
       settingsAnswers({
-        room: { ...ownedRoom, my_coin_design: mintCoin("pending_review") },
-        extraAnswers: { "PUT /api/rooms/7/coin": { status: 200, body: mintCoin("approved") } },
+        room: { ...ownedRoom, my_coin_design: sampleOwnDesign({ status: "pending_review" }) },
+        extraAnswers: {
+          "PUT /api/rooms/7/coin": { status: 200, body: sampleOwnDesign({ status: "approved" }) },
+        },
       }),
     );
     const { user } = renderApp("/rooms/7/settings");
@@ -182,6 +168,36 @@ describe("RoomSettingsPage", () => {
       ).toBe(true);
     });
     expect(await screen.findByText("Coin saved.")).toBeInTheDocument();
+  });
+
+  it("says the room keeps its last coin when an edit was rejected", async () => {
+    fakeApi(
+      settingsAnswers({
+        room: { ...ownedRoom, coin: sampleDesign(), my_coin_design: sampleOwnDesign({ status: "rejected" }) },
+      }),
+    );
+    renderApp("/rooms/7/settings");
+
+    expect(
+      await screen.findByText(
+        "This coin wasn't approved, so the room keeps its last coin. Try a different design.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the room uses the default coin when it never had an approved one", async () => {
+    fakeApi(
+      settingsAnswers({
+        room: { ...ownedRoom, coin: null, my_coin_design: sampleOwnDesign({ status: "rejected" }) },
+      }),
+    );
+    renderApp("/rooms/7/settings");
+
+    expect(
+      await screen.findByText(
+        "This coin wasn't approved, so the room uses the default coin. Try a different design.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("deletes the room once its name is typed, then goes home", async () => {

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { answerColorClass } from "./answerColors";
-import type { CoinPixels } from "./coinArt";
 import { CoinIcon } from "./CoinIcon";
 import { joinClassNames } from "./joinClassNames";
+import type { PixelDesign } from "./pixelDesign";
 
 type Props = {
   text: string;
@@ -15,7 +15,7 @@ type Props = {
   percent: number;
   totalCoins: number;
   /** The room's coin, or null for the default coin. */
-  coin: CoinPixels | null;
+  coin: PixelDesign | null;
   /** Something after the answer text, like "Your pick" or "Correct answer". */
   marker?: ReactNode;
 };

@@ -1,6 +1,7 @@
 import {
   fetchFlaggedContent,
   fetchPendingCoinDesigns,
+  fetchPendingFrames,
   fetchReports,
   type ReviewStatus,
 } from "../../api/adminModeration";
@@ -24,6 +25,15 @@ export function usePendingCoinDesigns(page: number) {
     listKey: [...MODERATION_QUERY_KEY, "coin-designs"],
     page,
     fetchPage: fetchPendingCoinDesigns,
+  });
+}
+
+/** One page of the profile frames waiting for review, oldest first. */
+export function usePendingFrames(page: number) {
+  return usePagedQuery({
+    listKey: [...MODERATION_QUERY_KEY, "frames"],
+    page,
+    fetchPage: fetchPendingFrames,
   });
 }
 

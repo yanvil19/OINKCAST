@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { FrameIcon } from "../../components/FrameIcon";
 import { UserIcon } from "../../components/Icons";
 import { useMe } from "../../hooks/useMe";
 import { HeaderBalance } from "../piggybank/HeaderBalance";
@@ -39,16 +40,21 @@ export function HeaderAccount() {
       )}
       {/* The piggy bank only fills up after the welcome step. */}
       {!me.data.onboarding.needs_onboarding && <HeaderBalance me={me.data} />}
-      {/* The username on wider screens, a person icon on phones where space is short. */}
+      {/* My frame and the username on wider screens. On phones, where space is short, only the
+          frame, or a person icon until I have one. */}
       <Link
         to="/profile"
         aria-label="Your profile"
         title={me.data.username}
-        className={`${HEADER_ACTION_CLASSES} min-w-11 justify-center sm:min-w-0`}
+        className={`${HEADER_ACTION_CLASSES} min-w-11 justify-center gap-2 sm:min-w-0`}
       >
-        <span className="sm:hidden">
-          <UserIcon />
-        </span>
+        {me.data.frame === null ? (
+          <span className="sm:hidden">
+            <UserIcon />
+          </span>
+        ) : (
+          <FrameIcon frame={me.data.frame} size="small" className="shrink-0" />
+        )}
         <span className="hidden truncate sm:inline">{me.data.username}</span>
       </Link>
     </div>

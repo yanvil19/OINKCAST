@@ -2,14 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { saveCoinDesign } from "../../api/coins";
+import { saveRoomCoin } from "../../api/designs";
 import type { RoomDetail } from "../../api/rooms";
 import { BackLink } from "../../components/BackLink";
 import { ButtonLink } from "../../components/Button";
 import { Card } from "../../components/Card";
-import type { CoinPixels } from "../../components/coinArt";
 import { Notice } from "../../components/Notice";
-import { CoinDesigner } from "../coins/CoinDesigner";
+import type { PixelDesign } from "../../components/pixelDesign";
+import { PixelDesigner } from "../designer/PixelDesigner";
 import { CreateRoomForm } from "./CreateRoomForm";
 import { roomQueryKey } from "./roomQueries";
 
@@ -50,7 +50,7 @@ function CoinStep({ room }: CoinStepProps) {
   const roomPath = `/rooms/${room.id}`;
 
   const coinSave = useMutation({
-    mutationFn: (coin: CoinPixels) => saveCoinDesign(room.id, coin),
+    mutationFn: (coin: PixelDesign) => saveRoomCoin(room.id, coin),
     onSuccess: async (savedDesign) => {
       await queryClient.invalidateQueries({ queryKey: roomQueryKey(room.id) });
       // Approved coins show right away. A coin waiting for review gets a note first.
@@ -85,9 +85,9 @@ function CoinStep({ room }: CoinStepProps) {
           Everyone in {room.name} picks with this coin. You can change it later in the room settings.
         </p>
       </div>
-      <CoinDesigner
-        initialCoin={null}
-        saveLabel="Save coin"
+      <PixelDesigner
+        kind="coin"
+        initialDesign={null}
         isSaving={coinSave.isPending}
         saveError={coinSave.error}
         onSave={(coin) => coinSave.mutate(coin)}

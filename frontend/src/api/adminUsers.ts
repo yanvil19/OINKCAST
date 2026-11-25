@@ -3,6 +3,7 @@
  * server's JSON. Admins can't act on themselves, other admins or the Super Admin: the server
  * answers `cannot_act_on_admin`.
  */
+import type { PixelDesign } from "../components/pixelDesign";
 import { apiRequest } from "./client";
 import { LONG_PAGE_SIZE, pageQuery, type Page } from "./pagination";
 import type { CoinChangeReason } from "./piggyBank";
@@ -63,6 +64,9 @@ export type AdminLedgerEntry = {
 /** GET /api/admin/users/{id}: everything the user page shows. */
 export type AdminUserDetail = AdminUserRow & {
   avatar_url: string | null;
+  frame_id: number | null;
+  /** The frame other players see, or null for the default frame. */
+  frame: PixelDesign | null;
   email_verified: boolean;
   /** Social logins, e.g. ["google"]. Empty when they only use email and password. */
   login_providers: string[];

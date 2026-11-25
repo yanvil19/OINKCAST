@@ -13,6 +13,7 @@ PostgreSQL tables (Django models) for Oinkcast. Hosted on **Neon** (see HOSTING.
 
 ```
 User ─┬─ PiggyBank ── CoinLedger
+      ├─ ProfileFrame
       ├─ RoomMembership ── Room ─┬─ CoinDesign
       │   (role: owner,          ├─ Prediction ─┬─ Answer
       │    mod, member)          │              ├─ Pick
@@ -25,7 +26,7 @@ User ─┬─ PiggyBank ── CoinLedger
       ├─ AdminAuditLog (as admin)
       └─ OwnedItem 🔵 ── StoreItem 🔵
 
-SystemSettings (one row)      CoinTemplate      DailyMetrics 🔵 (one row per day)
+SystemSettings (one row)      DesignTemplate      DailyMetrics 🔵 (one row per day)
 ```
 
 **Golden rules**
@@ -56,7 +57,7 @@ A **custom user model** (`accounts.User`, extends Django's `AbstractUser`), set 
 | country | text(2) | Optional, chosen by the player at sign-up, in the welcome step or in account settings: an ISO code like `PH` from `apps/accounts/countries.py`, or empty. Only lights up a pixel of that country on the landing page's world map while they're online. Never guessed from the IP address or a Google/Discord account. Emptied when the account is deleted |
 | age_confirmed_at | timestamp, nullable | When they confirmed the minimum age in the welcome step |
 | terms_accepted_at | timestamp, nullable | When they accepted the Terms and Community Rules |
-| terms_version | text | Which Terms version they accepted, e.g. `2026-11-23` |
+| terms_version | text | Which Terms version they accepted, e.g. `2026-11-25` |
 | username_changed_at | timestamp, nullable | For the 30-day username change limit |
 | deleted_at | timestamp, nullable | Set when the account is deleted (anonymized) |
 | is_staff | bool | **Oinkcast Admin** |
@@ -124,29 +125,48 @@ Index: `(visibility, deleted_at, created_at)` for browsing public rooms.
 Constraints: **unique (room, user)**, and **unique (room) where role = 'owner'** (one owner per room).
 Max 3 owned rooms per user is checked in the service (inside a lock on the user's row).
 
-## 5. Coin Designs 🟢 V1
+## 5. Pixel Designs 🟢 V1
 
-### CoinDesign
+Room coins and profile frames are the same kind of thing: a square frame of pixels that someone drew, checked and reviewed the same way (BACKEND.md section 7). They share the abstract model `PixelDesign` in `apps/cosmetics/`, so a rule or a column is written once. Each one is its own table, because each belongs to something else.
+
+### PixelDesign (abstract: the columns both tables have)
 | Field | Type | Notes |
 |---|---|---|
-| room | FK Room, unique | One active design per room |
-| size | integer | `6` in V1; 🔵 V2: `8`, `12`, `16` |
-| pixels | JSON | List of `size × size` colors, `null` = transparent |
-| palette | text | `default` in V1; 🔵 V2: owned palette id |
-| status | enum | `approved`, `pending_review`, `rejected` |
+| size | integer | The newest design. `8` is free for everyone; 🔵 V2: bigger ones from the store. Coins drawn before frames were 8×8 stay `6` until their owner edits them |
+| pixels | JSON | The newest design: a list of `size × size` colors (`#RRGGBB`), `null` = transparent. The colors themselves, not palette ids, so one design can mix palettes and a palette can change without touching old designs |
+| status | enum | Of the newest design: `approved`, `pending_review`, `rejected` |
 | ai_flag_reason | text, nullable | From AI checker |
+| shown_size | integer, nullable | The design everyone sees. Null = the default design |
+| shown_pixels | JSON, nullable | The design everyone sees. Null = the default design |
+| needs_admin_review | boolean | True once an admin rejected a design of this owner, and it stays true: the AI alone never approves their designs again |
 | updated_at | timestamp | |
+
+Everyone sees the **last approved design** (`shown_size`, `shown_pixels`), or the default one when there is none. The newest design is copied there when it's approved, so `status` is `approved` exactly when the two are the same. A newest design that waits for review, or was rejected, leaves the shown one alone. Rejecting the shown design empties it.
+
+Constraints: `size` is from 6 to 16; `shown_size` and `shown_pixels` are both null or both set, and `shown_size` is from 6 to 16. That range is a sanity check for every size the store may sell. Which sizes a player really has is checked when they save (`drawing_kit_of`, BACKEND.md section 7). Index: `(status, updated_at)`, for the review queues.
+
+### CoinDesign (a PixelDesign)
+| Field | Type | Notes |
+|---|---|---|
+| room | FK Room, unique | One row per room |
 | redesign_count | integer | 🔵 V2 for redesign cost |
 
-When status isn't `approved`, the app shows the default coin.
+### ProfileFrame (a PixelDesign)
+| Field | Type | Notes |
+|---|---|---|
+| user | FK User, unique | One row per player, made when they save their first frame. Deleted with the account (it's personal data) |
 
-### CoinTemplate
+### DesignTemplate
+Free starter drawings for both designers.
+
 | Field | Type | Notes |
 |---|---|---|
 | id | PK | |
-| name | text | Heart, star, cat face |
-| size | integer | |
+| name | text, unique | Heart, Star, Cat face, Piggy |
+| size | integer | `8` |
 | pixels | JSON | |
+
+Palettes and frame sizes aren't tables in V1: the free ones are constants in `backend/apps/cosmetics/catalog.py`. 🔵 V2: the ones people own come from the store (section 11).
 
 ## 6. Predictions 🟢 V1
 
@@ -220,16 +240,19 @@ Index: `played_at`. Constraint: a played round has a seed and an outcome.
 |---|---|---|
 | id | PK | |
 | reporter | FK User | |
-| room | FK Room | |
-| target | enum | `coin_design` (later: `room_name`, `prediction`) |
+| room | FK Room | The room with the coin, or the room where the reporter saw the player's frame |
+| target | enum | `coin_design`, `profile_frame` (later: `room_name`, `prediction`) |
+| reported_user | FK User, nullable | Whose frame it is. Only for `profile_frame` |
 | reason | enum | `inappropriate`, `hateful`, `sexual`, `other` |
 | details | text | Optional, max 300 characters |
+| design_size | integer, nullable | Copy of the design everyone saw when it was reported |
+| design_pixels | JSON, nullable | Same. Null on reports closed before copies were kept, and on frame reports whose account was deleted |
 | status | enum | `open`, `reviewed`, `dismissed` |
 | reviewed_by | FK User, nullable | |
 | reviewed_at | timestamp, nullable | |
 | created_at | timestamp | |
 
-Constraint: unique (reporter, room, target) while open (`WHERE status = 'open'`), to stop spam reports.
+Constraints: unique (reporter, room) for open coin reports and unique (reporter, reported_user) for open frame reports (whichever room they saw it in), to stop spam reports; `reported_user` is set exactly on frame reports.
 
 ### FlaggedContent
 Text that was saved while AI moderation was off or not answering, waiting for an admin to look at it.
@@ -256,7 +279,7 @@ Index: `(status, created_at)`.
 | Field | Type | Notes |
 |---|---|---|
 | user | FK User | Who used it, or whose action triggered it |
-| feature | enum | `prediction_helper`, `coin_check`, `text_moderation`; 🔵 V2: `coin_starter` |
+| feature | enum | `prediction_helper`, `coin_check`, `frame_check`, `text_moderation`; 🔵 V2: `coin_starter` |
 | date | date | A calendar day in Asia/Manila |
 | count | integer | Every call is counted. Only `prediction_helper` has a daily limit in V1 |
 
@@ -339,9 +362,9 @@ One row per day, saved by a scheduled Celery job, used for admin charts.
 | Field | Type | Notes |
 |---|---|---|
 | id | PK | |
-| kind | enum | `grid_size`, `palette` |
-| name | text | e.g. "12×12 Grid", "Sunset Palette" |
-| value | JSON | Grid size number, or list of colors |
+| kind | enum | `frame_size`, `palette`; more cosmetic kinds later |
+| name | text | e.g. "10×10 Frame", "Sunset Palette" |
+| value | JSON | The frame size (9 to 16), or the palette's id and list of named colors |
 | price_coins | integer | |
 | is_active | bool | |
 
@@ -352,7 +375,9 @@ One row per day, saved by a scheduled Celery job, used for admin charts.
 | item | FK StoreItem | |
 | bought_at | timestamp | |
 
-Constraint: unique (user, item). Account-wide, usable in any owned room.
+Constraint: unique (user, item). Account-wide: for their profile frame and the coins of any room they own.
+
+What an owned item does: `drawing_kit_of(user)` in `apps/cosmetics/services.py` adds it to the player's frame sizes or palettes. The designers, the save checks, the AI check, the icons and the admin review already take any size from 6 to 16 and any `#RRGGBB` color, so nothing else has to change for a new item.
 
 ## 12. Billing 🔵 V2
 

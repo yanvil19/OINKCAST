@@ -4,15 +4,17 @@ import { useSearchParams } from "react-router";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
 import { CoinReviewQueue } from "./CoinReviewQueue";
+import { FrameReviewQueue } from "./FrameReviewQueue";
 import { ReportQueue } from "./ReportQueue";
 import { RoomLookup } from "./RoomLookup";
 import { TextReviewQueue } from "./TextReviewQueue";
 
-type QueueName = "reports" | "coins" | "text" | "rooms";
+type QueueName = "reports" | "coins" | "frames" | "text" | "rooms";
 
 const QUEUE_OPTIONS: SegmentOption<QueueName>[] = [
   { value: "reports", label: "Reports" },
   { value: "coins", label: "Coins" },
+  { value: "frames", label: "Frames" },
   { value: "text", label: "Text" },
   { value: "rooms", label: "Rooms" },
 ];
@@ -24,8 +26,8 @@ function pickQueue(queueParam: string | null): QueueName {
 }
 
 /**
- * /admin/moderation (FRONTEND.md section 20): reported coins, coins and text waiting for review,
- * and finding a room to delete it or cancel or remove its predictions.
+ * /admin/moderation (FRONTEND.md section 20): reported coins and frames, coins, frames and text
+ * waiting for review, and finding a room to delete it or cancel or remove its predictions.
  */
 export function ModerationPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -57,6 +59,9 @@ export function ModerationPage() {
 function ChosenQueue({ queue, onDone }: { queue: QueueName; onDone: (message: string) => void }) {
   if (queue === "coins") {
     return <CoinReviewQueue onDone={onDone} />;
+  }
+  if (queue === "frames") {
+    return <FrameReviewQueue onDone={onDone} />;
   }
   if (queue === "text") {
     return <TextReviewQueue onDone={onDone} />;

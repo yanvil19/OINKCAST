@@ -58,18 +58,21 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 - **Forgotten predictions:** a prediction that still has no result **7 days after it locked** is cancelled and refunded automatically (system setting).
 - **Minigames (pig race, pig splash):** the owner or a mod can start a **minigame** in the room instead of writing a question. 2 to 6 pigs with their own genes become the answers, players pick a pig with coins like any prediction, and when picks close the server plays the game. **Pig race:** the first pig over the finish line is the correct answer. **Pig splash:** pigs in floaties drop into glasses of water at the same time, and the first pig to overflow its glass is the correct answer. Rewards come from the coin pool as usual. Nobody can change the result. See MINIGAMES.md.
 
-## 5. Room Coin Designer
+## 5. Pixel Designer: Room Coins and Profile Frames
 
-- When creating a room, the owner draws the room's coin on a **6×6 square pixel grid** with the **default palette**.
-- A few **free starter templates** (e.g. heart, star, cat face) for people who don't want to draw.
-- The coin is **only a skin**: 1 coin = 1 coin everywhere.
-- In version 1, the owner can edit the coin **for free**.
+- When creating a room, the owner draws the room's coin on an **8×8 square pixel frame** with the **default palette**.
+- **Every player can draw their own pixel frame** on their profile, 8×8 with the same palette: their own little picture, next to their name in every room. Without one they have the default piggy.
+- A few **free starter templates** (e.g. heart, star, cat face, piggy) for people who don't want to draw.
+- The coin is **only a skin**: 1 coin = 1 coin everywhere. The frame is only a picture.
+- In version 1, editing the coin and the frame is **free**.
+- Coins drawn at 6×6, before frames were 8×8, stay as they are until their owner edits them.
 
 ## 6. Safety and Moderation
 
-- Members can **report** inappropriate coin designs.
+- Members can **report** inappropriate coin designs and profile frames.
 - Oinkcast Admins review reports in the **Oinkcast Admin dashboard**.
-- **AI coin design checker:** checks new coin designs and flags inappropriate ones for review.
+- **AI design checker:** checks new coins and frames and flags inappropriate ones for review. Until a design is approved, everyone keeps seeing the last approved one (or the default one).
+- Once an admin rejects a design, that room's later coins, or that player's later frames, always wait for an admin.
 - **AI text moderation:** checks usernames, and room names, prediction questions, answers and result rules in public rooms.
   - Flagged text is refused with a friendly "try rewording it" message.
   - If the AI is off or not answering, the text is saved and added to the admin review queue instead.
@@ -86,7 +89,7 @@ The first launch of Oinkcast: a free, cute, pixel-themed website where friends u
 ## 8. Look and Feel
 
 - Clean monochrome style (black, white and grays) with Geist fonts, in **light and dark themes** (follows the device, with a toggle). See STYLES.md.
-- **Pastel colors for the game itself:** prediction answers and coin designs.
+- **Pastel colors for the game itself:** prediction answers, coin designs and profile frames.
 - Geist Pixel for the logo, headings and coin numbers.
 - **Pixel piggy mascot** that bounces, cheers and looks sad.
 - **Gift box sprite** that wiggles when ready and pops open.
@@ -122,7 +125,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
   - Total users, new sign-ups (today, 7 days), active users (today, 7 days)
   - Rooms (public and private), predictions and picks today
   - Coins in circulation, coins given by gifts today
-  - Pending reports, coin designs waiting for review
+  - Pending reports, coins and frames waiting for review
   - AI uses today, emails sent today (out of 300)
 - **System settings** (only the Super Admin changes them, other admins can view them):
   - Daily gift amount, welcome coins
@@ -131,7 +134,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
   - Prediction timer limits, days before forgotten predictions are refunded
   - AI daily limits, AI features on or off
   - Minimum age, registration open or closed, maintenance mode
-- **Moderation:** reports, coin review, text waiting for review (when the AI was unavailable), delete rooms, remove predictions, cancel and refund predictions.
+- **Moderation:** reports, coin and frame review, text waiting for review (when the AI was unavailable), delete rooms, remove predictions, cancel and refund predictions.
 - **Audit log** of every admin action.
 - **Super Admin** (you) is the only one who can add or remove Oinkcast Admins and change the system settings.
 - **Django Admin** stays available to the Super Admin as a backup for deep data fixes.
@@ -166,7 +169,7 @@ A site-wide admin role (separate from room owners and mods), with its own dashbo
 
 ## 13. Not in Version 1
 
-- Store, bigger grids and new palettes
+- Store, bigger frames (9×9, 10×10 and more) and new palettes
 - Coin redesign cost
 - Paid room tiers (rooms over 30 members) and payments
 - AI coin starter and piggy commentary
@@ -191,7 +194,8 @@ See `oinkcast-v2.md`.
 - [x] Default values for each system setting: see DATABASE.md section 10
 - [x] "Today" means a day in **Asia/Manila** time (AI daily limits, metrics)
 - [x] Forgotten predictions: refunded **7 days** after they lock
-- [x] Minigames (added 2026-11-23): **inside rooms**, as predictions whose result comes from the game. The pig race is the first. Coins only move through the normal coin pool. A site-wide minigame is for later.
+- [x] Profile frames (added 2026-11-25): every player draws their own 8×8 pixel frame, checked and reviewed exactly like room coins. Coins are 8×8 too now. Bigger frames and more palettes come with the store; the code already takes any size from 6 to 16 and any palette.
+- [x] Minigames (added 2026-11-23): **inside rooms**, as predictions whose result comes from the game. The pig race is the first, the pig splash the second (added 2026-11-24). Coins only move through the normal coin pool. A site-wide minigame is for later.
 
 ## Still Open
 

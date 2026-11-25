@@ -8,9 +8,19 @@ from apps.moderation.models import FlaggedContent, Report
 class ReportAdmin(ReadOnlyModelAdmin):
     """Reports are resolved in the dashboard, which writes the audit log."""
 
-    list_display = ("id", "room", "reporter", "reason", "status", "created_at", "reviewed_by")
-    list_filter = ("status", "reason")
-    list_select_related = ("room", "reporter", "reviewed_by")
+    list_display = (
+        "id",
+        "target",
+        "room",
+        "reported_user",
+        "reporter",
+        "reason",
+        "status",
+        "created_at",
+        "reviewed_by",
+    )
+    list_filter = ("status", "target", "reason")
+    list_select_related = ("room", "reported_user", "reporter", "reviewed_by")
     ordering = ("-created_at",)
 
 
