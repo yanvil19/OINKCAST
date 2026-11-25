@@ -27,7 +27,7 @@ How Oinkcast protects accounts, coins, rooms and data.
 ## 2. Login and Accounts 🟢 V1
 
 - Use **django-allauth** for Google, Discord and email login. Don't build login from scratch.
-- Email login: Django's default password hashing (PBKDF2 or Argon2), minimum password length, and Django's password validators.
+- Email login: **Argon2id** password hashing with OWASP's settings (19 MiB, 2 passes, 1 thread: `apps/accounts/hashers.py`), minimum password length, and Django's password validators. Django's default (PBKDF2) keeps the free server busy for many seconds per login, and its own Argon2 settings take 100 MB. Older PBKDF2 hashes still work and are replaced at the next login.
 - **Email verification** before an email account can pick or create rooms.
 - **Rate limit** login, sign-up and password reset attempts.
 - Sessions:

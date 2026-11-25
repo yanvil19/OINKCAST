@@ -6,13 +6,21 @@ a small server (HOSTING.md). On a laptop none of this shows up.
 from typing import Any
 
 from allauth.account.adapter import get_adapter
+from django.contrib.auth.hashers import check_password, identify_hasher, make_password
 from django.core.cache.backends.redis import RedisCache
 from django.test import Client, RequestFactory
+
+from apps.accounts.models import User
 
 FRONTEND_URL = "http://localhost:5173"
 REDIS_URL = "redis://redis.example.com:6379/0"
 REAL_IP = "203.0.113.7"
 MADE_UP_IP = "198.51.100.1"
+
+ARGON2_FIRST = [
+    "apps.accounts.hashers.OinkcastArgon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
 
 
 # --- Two domains: the frontend on one, the API on another ---------------------
@@ -63,3 +71,37 @@ def test_every_request_shares_one_set_of_redis_connections() -> None:
     second_pool = cache_of_second_request._cache._get_connection_pool(write=True)
     assert first_pool is second_pool
     assert first_pool.max_connections == 15
+
+
+# --- A small server ------------------------------------------------------------
+
+
+def test_new_passwords_use_the_light_argon2_settings(settings: Any) -> None:
+    settings.PASSWORD_HASHERS = ARGON2_FIRST
+
+    encoded_password = make_password("pink-piggy-password-42")
+
+    assert encoded_password.startswith("argon2$argon2id$v=19$m=19456,t=2,p=1$")
+    assert check_password("pink-piggy-password-42", encoded_password)
+    assert not check_password("wrong-password", encoded_password)
+
+
+def test_older_password_hash_still_logs_in_and_is_replaced(settings: Any, db: Any) -> None:
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
+    user = User.objects.create_user(
+        username="early_player", email="early@example.com", password="pink-piggy-password-42"
+    )
+    settings.PASSWORD_HASHERS = ARGON2_FIRST
+
+    password_is_correct = user.check_password("pink-piggy-password-42")
+
+    user.refresh_from_db()
+    assert password_is_correct
+    assert identify_hasher(user.password).algorithm == "argon2"
+
+
+def test_production_hashes_passwords_with_argon2_first() -> None:
+    """The test settings use a fast hasher, so read the real settings file's list."""
+    from config import settings as real_settings
+
+    assert real_settings.PASSWORD_HASHERS == ARGON2_FIRST

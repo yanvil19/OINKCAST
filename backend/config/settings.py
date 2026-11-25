@@ -214,6 +214,13 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
+# The first one hashes every new password. The second one still checks older hashes, which are
+# replaced the next time that player logs in (SECURITY.md section 2).
+PASSWORD_HASHERS = [
+    "apps.accounts.hashers.OinkcastArgon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {
