@@ -126,6 +126,15 @@ export function ArrowRightIcon() {
   );
 }
 
+/** A small arrow pointing down: "opens a list". */
+export function ChevronDownIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export function PlusIcon() {
   return (
     <svg {...ICON_PROPS}>

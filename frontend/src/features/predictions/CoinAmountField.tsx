@@ -101,7 +101,10 @@ export function CoinAmountField({
       )}
       <p className="text-sm text-ink-faint">
         Up to {mostCoins.toLocaleString("en")} coins.{" "}
-        <TextButton onClick={fillTheMost}>Use the most</TextButton>
+        {/* Tall enough for a thumb: it's the last thing above the button that makes the pick. */}
+        <TextButton onClick={fillTheMost} className="inline-flex min-h-11 items-center">
+          Use the most
+        </TextButton>
       </p>
     </fieldset>
   );

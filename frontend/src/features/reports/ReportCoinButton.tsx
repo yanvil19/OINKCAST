@@ -18,7 +18,7 @@ export function ReportCoinButton({ room }: Props) {
 
   return (
     <>
-      <TextButton className="text-sm" onClick={() => setIsDialogOpen(true)}>
+      <TextButton className="inline-flex min-h-11 items-center text-sm" onClick={() => setIsDialogOpen(true)}>
         Report coin
       </TextButton>
       {isDialogOpen && (

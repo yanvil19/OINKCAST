@@ -270,6 +270,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `CardPage` | A narrow page (`max-w-md`): an optional `BackLink`, a `mono-label` label, the h1, the content in a Card, and an optional line under it (e.g. "New to Oinkcast? Make an account"). Used by the login and account settings pages |
 | `BackLink` | *"Back to ..."* at the top of a page, above its label (FRONTEND.md section 3): a left arrow icon and `text-sm` Ink Soft text, Ink on hover, 44px tall to tap. No underline: it stands on its own line with an arrow, not inside text |
 | `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text. An icon (envelope for email, padlock for password; left out in dense admin forms) and the label start inside the empty field like a placeholder (Ink Faint). When the field is focused (they turn Ink) or filled, they slide up together onto the top border, smaller, with a Page background that cuts the border line behind them. The typed text then uses the whole field |
+| `SelectField` | The same box as `TextInput`, its label always on the top border. Our own small down arrow (`ChevronDownIcon`) on the right, because Safari would draw its own gray box over ours |
 | `Checkbox` | The browser's checkbox in Ink (`accent-ink`), 20px, with its label on the right. The label is at least 44px tall to tap and can hold links (e.g. to the Terms) |
 | `Modal` | A Card centered on a Scrim overlay. Tab stays inside it, Escape or a click on the Scrim closes it, and the focus goes back where it was. A long form (New prediction) stays open on a Scrim click, so nothing typed gets lost. `width="wide"` for content that needs room across (the minigame replays) |
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, Mint for success ("saved"), Peach for warnings, On Pastel text, `rounded-lg` |
@@ -381,7 +382,7 @@ That's 15 choices. The server only accepts the colors of the player's palettes (
 - Desktop:
   - Room page: predictions in the middle, members on the side
   - Max content width around `max-w-5xl`
-- Touch targets at least **44×44px** (`min-h-11`). A small icon button (like the theme toggle, 44×32px) may look smaller, but an invisible strip above and below keeps its tap area 44px tall.
+- Touch targets at least **44×44px** (`min-h-11`). A small icon button (like the theme toggle, 44×32px) may look smaller, but an invisible strip above and below keeps its tap area 44px tall. A text button on its own line gets `inline-flex min-h-11 items-center` instead: a strip would cover the control next to it.
 - No horizontal scrolling.
 
 ## 12. Accessibility 🟢 V1

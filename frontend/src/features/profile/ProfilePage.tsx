@@ -25,7 +25,8 @@ export function ProfilePage() {
     <div className="mx-auto max-w-2xl space-y-10">
       <div className="space-y-4">
         <BackLink to="/">home</BackLink>
-        <section className="flex items-center gap-6">
+        {/* Stacked on phones, where a long username doesn't fit next to the frame. */}
+        <section className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
           <div className="pixel-frame shrink-0 bg-surface p-3 text-ink">
             <FrameIcon frame={me.data.frame} size="large" className="block" />
           </div>

@@ -84,7 +84,7 @@ export function LoginForm() {
       <Button type="submit" className="w-full" disabled={login.isPending}>
         {login.isPending ? "Logging in..." : "Log in"}
       </Button>
-      <TextLink to="/forgot-password" className="inline-block text-sm">
+      <TextLink to="/forgot-password" className="inline-flex min-h-11 items-center text-sm">
         Forgot your password?
       </TextLink>
     </form>
