@@ -3,6 +3,7 @@
  * `backend/apps/minigames/pig_race/genes.py`. Looks are always sent; the temper (energy and
  * focus) only after the race, so it can't give the result away.
  */
+import { knownOption } from "../pigs/knownOption";
 
 export const PIG_LOOK_OPTIONS = {
   body_length: ["short", "normal", "long", "sausage"],
@@ -50,16 +51,6 @@ export const ORDINARY_PIG_LOOKS: PigLooks = {
   pattern: "none",
   pattern_color: "grape",
 };
-
-/** `value` if it's one of `options`, else `fallback` (e.g. an option a newer server added). */
-function knownOption<Option extends string>(
-  value: string | undefined,
-  options: readonly Option[],
-  fallback: Option,
-): Option {
-  const match = options.find((option) => option === value);
-  return match ?? fallback;
-}
 
 /** A pig's looks from the traits the server sent. */
 export function readPigLooks(traits: Record<string, string>): PigLooks {

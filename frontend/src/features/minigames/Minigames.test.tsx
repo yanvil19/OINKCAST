@@ -11,10 +11,21 @@ import { sampleMe, samplePage, samplePrediction, sampleRoomDetail } from "../../
 const SERVER_TIME = "2026-11-20T12:00:00Z";
 const PIG_RACE_QUESTION = "Which pig crosses the finish line first?";
 
+const PIG_SPLASH_QUESTION = "Which pig overflows its glass first?";
+
 const PIG_RACE_INFO: MinigameInfo = {
   key: "pig_race",
   name: "Pig race",
   description: "Pigs with their own genes race to the finish line.",
+  min_entrants: 2,
+  max_entrants: 6,
+  default_entrants: 4,
+};
+
+const PIG_SPLASH_INFO: MinigameInfo = {
+  key: "pig_splash",
+  name: "Pig splash",
+  description: "Pigs in floaties drop into glasses of water, all at once.",
   min_entrants: 2,
   max_entrants: 6,
   default_entrants: 4,
@@ -31,6 +42,21 @@ const ORDINARY_PIG: Record<string, string> = {
   ears: "floppy",
   eyes: "dots",
   tail: "curl",
+  coat: "bubblegum",
+  pattern: "none",
+  pattern_color: "grape",
+};
+
+const ORDINARY_FLOATIE_PIG: Record<string, string> = {
+  belly: "round",
+  head_size: "normal",
+  leg_length: "normal",
+  floatie_size: "normal",
+  floatie_style: "stripes",
+  floatie_color: "lemon",
+  snout: "normal",
+  ears: "pointy",
+  eyes: "dots",
   coat: "bubblegum",
   pattern: "none",
   pattern_color: "grape",
@@ -104,6 +130,76 @@ function sampleReplay(): MinigameReplay {
   };
 }
 
+/** Two pigs with floaties: Sir Truffles (answer 41) and Lady Pudding (answer 42). */
+function samplePigSplash(overrides: Partial<Prediction> = {}): Prediction {
+  return samplePigRace({
+    question: PIG_SPLASH_QUESTION,
+    rules: "The splash decides the result.",
+    minigame: {
+      id: 52,
+      game: "pig_splash",
+      entrants: [
+        { answer_id: 41, traits: { ...ORDINARY_FLOATIE_PIG, belly: "chubby", floatie_size: "tiny" } },
+        { answer_id: 42, traits: ORDINARY_FLOATIE_PIG },
+      ],
+      is_played: false,
+      played_at: null,
+    },
+    ...overrides,
+  });
+}
+
+/** The same splash after it was played: Sir Truffles overflowed its glass first. */
+function samplePlayedPigSplash(): Prediction {
+  const openSplash = samplePigSplash();
+  return samplePigSplash({
+    status: "resolved",
+    is_locked: true,
+    correct_answer_id: 41,
+    resolved_at: "2026-11-20T13:00:05Z",
+    minigame: {
+      id: 52,
+      game: "pig_splash",
+      entrants: (openSplash.minigame?.entrants ?? []).map((entrant) => ({
+        ...entrant,
+        traits: { ...entrant.traits, leak: "fast", kicks: "very_wriggly", thirst: "not_thirsty" },
+      })),
+      is_played: true,
+      played_at: "2026-11-20T13:00:05Z",
+    },
+  });
+}
+
+function sampleSplashReplay(): MinigameReplay {
+  return {
+    round_id: 52,
+    game: "pig_splash",
+    outcome: {
+      brim_level: 1_000,
+      start_level: 600,
+      steps_per_second: 10,
+      overflow_pig_index: 0,
+      frames: [
+        [
+          [600, 0, 100],
+          [600, 0, 100],
+        ],
+        [
+          [850, 70, 80],
+          [760, 50, 90],
+        ],
+        [
+          [1_000, 95, 60],
+          [790, 55, 85],
+        ],
+      ],
+      actions: [{ pig_index: 0, kind: "kick", start_step: 1, end_step: 2 }],
+      drips: [[1, 2], [2]],
+    },
+    prediction: samplePlayedPigSplash(),
+  };
+}
+
 type Setup = {
   activePredictions?: () => Prediction[];
   pastPredictions?: () => Prediction[];
@@ -126,7 +222,7 @@ function roomAnswers({
       }
       return { status: 200, body: samplePage(activePredictions()) };
     },
-    "GET /api/minigames": { status: 200, body: [PIG_RACE_INFO] },
+    "GET /api/minigames": { status: 200, body: [PIG_RACE_INFO, PIG_SPLASH_INFO] },
     "GET /api/predictions/31/replay": { status: 200, body: sampleReplay() },
     ...extraAnswers,
   };
@@ -172,6 +268,33 @@ describe("Starting a minigame", () => {
     expect(await screen.findByRole("article", { name: PIG_RACE_QUESTION })).toBeInTheDocument();
     const start = sentRequests.find((request) => request.path === "/api/rooms/7/minigames");
     expect(start?.body).toEqual({ game: "pig_race", entrant_count: 3, timer_seconds: 600 });
+  });
+
+  it("starts a pig splash when the mod chooses it", async () => {
+    let isStarted = false;
+    const sentRequests = fakeApi(
+      roomAnswers({
+        activePredictions: () => (isStarted ? [samplePigSplash()] : []),
+        extraAnswers: {
+          "POST /api/rooms/7/minigames": () => {
+            isStarted = true;
+            return { status: 200, body: samplePigSplash() };
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "Minigames" }));
+    const dialog = await screen.findByRole("dialog", { name: "Minigames" });
+    await user.click(within(dialog).getByRole("radio", { name: "Pig splash" }));
+    await user.click(within(dialog).getByRole("radio", { name: "5" }));
+    await user.click(within(dialog).getByRole("radio", { name: "10 minutes" }));
+    await user.click(within(dialog).getByRole("button", { name: "Start the splash" }));
+
+    expect(await screen.findByRole("article", { name: PIG_SPLASH_QUESTION })).toBeInTheDocument();
+    const start = sentRequests.find((request) => request.path === "/api/rooms/7/minigames");
+    expect(start?.body).toEqual({ game: "pig_splash", entrant_count: 5, timer_seconds: 600 });
   });
 
   it("is only for the room's owner and mods", async () => {
@@ -234,6 +357,82 @@ describe("A pig race on its card", () => {
     ).toBeInTheDocument();
     expect(within(dialog).getByText("1st")).toBeInTheDocument();
     expect(within(dialog).getByText("2nd")).toBeInTheDocument();
+  });
+});
+
+describe("A pig splash on its card", () => {
+  it("shows each pig and what changes how deep it floats", async () => {
+    fakeApi(roomAnswers({ activePredictions: () => [samplePigSplash()] }));
+    renderApp("/rooms/7");
+
+    const card = await screen.findByRole("article", { name: PIG_SPLASH_QUESTION });
+    const pigs = within(card).getByRole("list", { name: "The pigs" });
+    expect(within(pigs).getByText("Sir Truffles")).toBeInTheDocument();
+    expect(within(pigs).getByText("Chubby, tiny floatie")).toBeInTheDocument();
+    expect(within(pigs).getByText("An ordinary pig")).toBeInTheDocument();
+  });
+
+  it("plays the splash back from 'Watch the splash' once it's over", async () => {
+    preferReducedMotion();
+    fakeApi(
+      roomAnswers({
+        pastPredictions: () => [samplePlayedPigSplash()],
+        extraAnswers: { "GET /api/predictions/31/replay": { status: 200, body: sampleSplashReplay() } },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "Past" }));
+    const card = await screen.findByRole("article", { name: PIG_SPLASH_QUESTION });
+    expect(within(card).getAllByText("Leaks fast, kicks a lot, never sips.")).toHaveLength(2);
+    await user.click(within(card).getByRole("button", { name: "Watch the splash" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "The splash" });
+    expect(await within(dialog).findByText("Sir Truffles overflowed its glass first!")).toBeInTheDocument();
+    const glasses = within(dialog).getByRole("list", { name: "Glasses" });
+    const [firstGlass, secondGlass] = within(glasses).getAllByRole("listitem");
+    expect(firstGlass).toHaveTextContent("Overflowed");
+    expect(secondGlass).not.toHaveTextContent("Overflowed");
+  });
+
+  it("skips to the overflow", async () => {
+    fakeApi(
+      roomAnswers({
+        pastPredictions: () => [samplePlayedPigSplash()],
+        extraAnswers: { "GET /api/predictions/31/replay": { status: 200, body: sampleSplashReplay() } },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "Past" }));
+    await user.click(await screen.findByRole("button", { name: "Watch the splash" }));
+    const dialog = await screen.findByRole("dialog", { name: "The splash" });
+    expect(within(dialog).queryByText("Overflowed")).not.toBeInTheDocument();
+    await user.click(await within(dialog).findByRole("button", { name: "Skip to the end" }));
+
+    expect(within(dialog).getByText("Overflowed")).toBeInTheDocument();
+    expect(within(dialog).getByText("Sir Truffles overflowed its glass first!")).toBeInTheDocument();
+  });
+
+  it("says when a splash can't be played back, and still lets the player go on", async () => {
+    const unreadableReplay = { ...sampleSplashReplay(), outcome: { frames: [] } };
+    fakeApi(
+      roomAnswers({
+        pastPredictions: () => [samplePlayedPigSplash()],
+        extraAnswers: { "GET /api/predictions/31/replay": { status: 200, body: unreadableReplay } },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+
+    await user.click(await screen.findByRole("button", { name: "Past" }));
+    await user.click(await screen.findByRole("button", { name: "Watch the splash" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "The splash" });
+    expect(
+      await within(dialog).findByText(
+        "This splash can't be shown here, but its result is on the prediction.",
+      ),
+    ).toBeInTheDocument();
   });
 });
 

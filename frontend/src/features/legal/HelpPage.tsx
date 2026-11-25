@@ -82,9 +82,10 @@ export function HelpPage() {
           rules (like "counts as rain if it rains for 10 minutes or more") help everyone agree.
         </p>
         <p>
-          Minigames like the pig race decide their own result. The owner or a mod starts the race, and when
-          picks close, the pigs race. The first pig over the finish line is the correct answer, and nobody can
-          change it. The coins work the same as any prediction.
+          Minigames decide their own result. The owner or a mod starts one, and when picks close, the game is
+          played. In the pig race, the first pig over the finish line is the correct answer. In the pig
+          splash, it's the first pig to overflow its glass of water. Nobody can change the result, and the
+          coins work the same as any prediction.
         </p>
       </LegalSection>
 

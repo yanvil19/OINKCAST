@@ -9,6 +9,7 @@ import type { ComponentType } from "react";
 import type { MinigameRound } from "../../api/minigames";
 import type { Prediction } from "../../api/predictions";
 import { PIG_RACE_VIEW } from "./pigRace/pigRaceView";
+import { PIG_SPLASH_VIEW } from "./pigSplash/pigSplashView";
 
 export type MinigameLineupProps = {
   prediction: Prediction;
@@ -25,7 +26,15 @@ export type MinigameReplayProps = {
   onFinished: () => void;
 };
 
+/** A minigame's square picture, 24 by 24 pixels, in `PixelArt` rows and colors. */
+export type MinigameThumbnail = {
+  pixels: readonly string[];
+  colors: Record<string, string>;
+};
+
 export type MinigameView = {
+  /** The game's picture next to its name on the start form. */
+  thumbnail: MinigameThumbnail;
   /** Above the entrant count on the start form: "How many pigs". */
   entrantCountLegend: string;
   /** The start form's button: "Start the race". */
@@ -43,8 +52,9 @@ export type MinigameView = {
 };
 
 /** Every minigame the app can show, by the server's key. One line per game. */
-const MINIGAME_VIEWS: Record<string, MinigameView> = {
+export const MINIGAME_VIEWS: Record<string, MinigameView> = {
   pig_race: PIG_RACE_VIEW,
+  pig_splash: PIG_SPLASH_VIEW,
 };
 
 /** How to show the minigame with this key, or null if this app doesn't know it. */

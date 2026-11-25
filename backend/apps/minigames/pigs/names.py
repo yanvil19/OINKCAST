@@ -2,7 +2,7 @@
 Pig names: a first word and a second word, e.g. "Sir Truffles" or "Muddy Dumpling".
 
 The words are fixed and friendly, so the names need no AI moderation. Every pig in
-a race gets a different second word, so no two pigs share a name.
+a round gets a different second word, so no two pigs share a name.
 """
 
 import random

@@ -204,8 +204,8 @@ One per prediction of kind `minigame` (MINIGAMES.md section 2).
 |---|---|---|
 | id | bigint PK | |
 | prediction | OneToOne Prediction | `PROTECT` |
-| game | varchar(30) | The minigame's key, e.g. `pig_race` |
-| entrants | JSON | One per answer, in answer order. The pig race saves each pig's gene code |
+| game | varchar(30) | The minigame's key, e.g. `pig_race` or `pig_splash` |
+| entrants | JSON | One per answer, in answer order. The pig race and the pig splash save each pig's gene code |
 | seed | varchar(64) | Empty until played. Made with `secrets` when the round is played |
 | outcome | JSON, nullable | What happened, for the replay. Empty until played |
 | played_at | timestamp, nullable | |

@@ -4,6 +4,7 @@
  * server decided the result.
  */
 import { isRecord } from "../../../api/client";
+import { isListOfWholeNumbers, isWholeNumber } from "../wholeNumbers";
 
 const PAUSE_KINDS = ["trip", "sniff", "sleep"] as const;
 export type PigPauseKind = (typeof PAUSE_KINDS)[number];
@@ -27,14 +28,6 @@ export type PigRaceReplay = {
   frames: number[][];
   pauses: PigPause[];
 };
-
-function isWholeNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value);
-}
-
-function isListOfWholeNumbers(value: unknown): value is number[] {
-  return Array.isArray(value) && value.every(isWholeNumber);
-}
 
 function readPause(value: unknown): PigPause | null {
   if (!isRecord(value)) {

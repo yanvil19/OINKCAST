@@ -163,6 +163,11 @@ Checked against WCAG contrast (4.5:1 for normal text, 3:1 for input borders and 
 - Sprites and coin designs use `image-rendering: pixelated` so they stay sharp.
 - Scale sprites by **whole numbers only** (2x, 3x, 4x), never 1.5x.
 
+### Pixel borders
+(Not the players' own "pixel frames", which are drawings: section 8.) For things that belong to a game, like the minigames on the start form, and around the player's frame on their profile. Not for the rest of the interface, which keeps its thin borders and round corners. Both are utilities in `index.css`, drawn in 4px pixels with hard shadows, so the corners are pixel steps. Art inside them uses `PixelArt` at **4x**, so every pixel has the same size.
+- `pixel-frame`: one pixel around a picture, in the text color.
+- `pixel-panel`: one pixel of Page, one of Ink, then a one-pixel Line Strong shadow below. On an Ink box the Page pixels show as a second frame inside the first.
+
 ### Spacing
 - Use multiples of **4px** (Tailwind's default scale: `p-1`, `p-2`, `p-4`, `p-6`, `p-8`).
 - Cards: `p-4` on mobile, `p-6` on desktop.
@@ -266,7 +271,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `BackLink` | *"Back to ..."* at the top of a page, above its label (FRONTEND.md section 3): a left arrow icon and `text-sm` Ink Soft text, Ink on hover, 44px tall to tap. No underline: it stands on its own line with an arrow, not inside text |
 | `TextInput` | Page background, Ink Faint border, `rounded-lg`, Ink text. An icon (envelope for email, padlock for password; left out in dense admin forms) and the label start inside the empty field like a placeholder (Ink Faint). When the field is focused (they turn Ink) or filled, they slide up together onto the top border, smaller, with a Page background that cuts the border line behind them. The typed text then uses the whole field |
 | `Checkbox` | The browser's checkbox in Ink (`accent-ink`), 20px, with its label on the right. The label is at least 44px tall to tap and can hold links (e.g. to the Terms) |
-| `Modal` | A Card centered on a Scrim overlay. Tab stays inside it, Escape or a click on the Scrim closes it, and the focus goes back where it was. A long form (New prediction) stays open on a Scrim click, so nothing typed gets lost. `width="wide"` for content that needs room across (the pig race) |
+| `Modal` | A Card centered on a Scrim overlay. Tab stays inside it, Escape or a click on the Scrim closes it, and the focus goes back where it was. A long form (New prediction) stays open on a Scrim click, so nothing typed gets lost. `width="wide"` for content that needs room across (the minigame replays) |
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, Mint for success ("saved"), Peach for warnings, On Pastel text, `rounded-lg` |
 | `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel to the answer's share of the players who picked; above it the label and the votes ("3 votes [75%]", pixel font), below it the answer's coins (`mono-label`). The text sits above and below the track, never on the fill, so it reads well in both themes |
@@ -354,6 +359,7 @@ That's 15 choices. The server only accepts these colors (`backend/apps/coins/pal
   - **Lose:** piggy sad face, gentle shake
   - **Idle blink:** the happy piggy and a closed-eyes copy on top of it take turns (`animate-piggy-eyes-open` and `animate-piggy-eyes-shut`, 4s, `step-end`, forever): eyes open, then shut for the last 160ms of each round. With reduced motion the eyes stay open
   - The win and lose moments use `animate-confetti-fall` (1100ms, `steps(12)`), `animate-coin-rain` (1000ms) and `animate-piggy-shake` (500ms, `steps(4)`, twice). Pieces are spread across the screen and start up to 450ms apart.
+  - **Chosen minigame:** the arrow at its name moves one art pixel (4px) over and back every second, without sliding: `animate-pointer-nudge` (1000ms, `step-end`, forever). With reduced motion it stays put
 - **Respect `prefers-reduced-motion`:** turn off confetti, shaking, bouncing and lifting, and use simple fades instead (`motion-safe:` and `motion-reduce:` in Tailwind).
 
 ## 11. Layout and Responsive Design 🟢 V1

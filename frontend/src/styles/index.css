@@ -74,6 +74,18 @@
      (step-end holds each position until the next one). With reduced motion they only fade. */
   --animate-dot-hop: dot-hop 1200ms step-end infinite;
   --animate-dot-fade: dot-fade 1200ms ease-in-out infinite;
+  /* The arrow at the chosen minigame moves one art pixel over and back (step-end: no sliding). */
+  --animate-pointer-nudge: pointer-nudge 1000ms step-end infinite;
+
+  @keyframes pointer-nudge {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(4px);
+    }
+  }
 
   @keyframes dot-hop {
     0%,
@@ -309,4 +321,45 @@ html.theme-painting::view-transition-group(theme-paint-selection-box) {
 /* STYLES.md section 4: the small uppercase mono label used for every label. */
 @utility mono-label {
   @apply font-mono text-xs tracking-wider uppercase;
+}
+
+/*
+ * Pixel borders (STYLES.md section 5), drawn in 4px pixels, the same as `PixelArt` at 4x. They're
+ * made of hard shadows: each one is a copy of the box moved by whole pixels. The copies don't
+ * reach the corners, which is what cuts the corners into pixel steps. Shadows take no space, so
+ * the margin makes room for them.
+ */
+
+/* One pixel around a picture, in the text color. */
+@utility pixel-frame {
+  margin: 4px;
+  box-shadow:
+    0 -4px currentColor,
+    0 4px currentColor,
+    -4px 0 currentColor,
+    4px 0 currentColor;
+}
+
+/* A panel: one pixel of Page, then one of Ink, then a one-pixel shadow below. Earlier shadows
+   cover later ones. On an Ink box the Page pixels show as a second frame inside the first. */
+@utility pixel-panel {
+  margin: 8px 8px 12px;
+  box-shadow:
+    0 -4px var(--color-page),
+    0 4px var(--color-page),
+    -4px 0 var(--color-page),
+    4px 0 var(--color-page),
+    0 -8px var(--color-ink),
+    0 8px var(--color-ink),
+    -8px 0 var(--color-ink),
+    8px 0 var(--color-ink),
+    4px 4px var(--color-ink),
+    -4px 4px var(--color-ink),
+    4px -4px var(--color-ink),
+    -4px -4px var(--color-ink),
+    0 12px var(--color-line-strong),
+    4px 8px var(--color-line-strong),
+    -4px 8px var(--color-line-strong),
+    8px 4px var(--color-line-strong),
+    -8px 4px var(--color-line-strong);
 }

@@ -20,6 +20,7 @@ import {
   type TimerDraft,
 } from "../predictions/predictionTimer";
 import { TimerField } from "../predictions/TimerField";
+import { MinigameChoice } from "./MinigameChoice";
 import { useMinigames } from "./minigameQueries";
 import { findMinigameView } from "./minigameViews";
 
@@ -141,19 +142,15 @@ function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsP
       <form onSubmit={handleSubmit} className="space-y-6">
         <fieldset className="space-y-3">
           <legend className="mb-4 mono-label text-ink-faint">Minigame</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-3">
             {minigames.map((minigame) => (
-              <label key={minigame.key} className={CHOICE_CHIP_CLASSES}>
-                <input
-                  type="radio"
-                  name={gameGroupName}
-                  value={minigame.key}
-                  checked={minigame.key === chosenKey}
-                  onChange={() => chooseMinigame(minigame)}
-                  className="sr-only"
-                />
-                <span className="font-medium">{minigame.name}</span>
-              </label>
+              <MinigameChoice
+                key={minigame.key}
+                groupName={gameGroupName}
+                minigame={minigame}
+                isChosen={minigame.key === chosenKey}
+                onChoose={() => chooseMinigame(minigame)}
+              />
             ))}
           </div>
           <p className="text-sm text-ink-soft">{chosenMinigame.description}</p>

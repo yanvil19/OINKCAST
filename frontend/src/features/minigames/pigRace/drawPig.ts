@@ -5,6 +5,8 @@
  *
  * The same looks always give the same picture: there's no randomness here.
  */
+import { COAT, drawRoundedBox, OUTLINE, PATTERN, SHINE } from "../pigs/pigPixels";
+import { PixelCanvas, SEE_THROUGH, type PixelOffset } from "../pigs/pixelCanvas";
 import type { PigLooks } from "./pigTraits";
 
 export const PIG_CANVAS_WIDTH = 32;
@@ -14,13 +16,6 @@ const GROUND_ROW = PIG_CANVAS_HEIGHT - 1;
 const TAIL_SPACE = 3;
 // Rows above the head, kept free for the ears.
 const EAR_SPACE = 2;
-
-// One character per pixel (PixelArt). "." is see-through.
-const SEE_THROUGH = ".";
-const OUTLINE = "o";
-const COAT = "c";
-const PATTERN = "p";
-const SHINE = "w";
 
 /**
  * What the pig is doing. A running pig swings its legs (reaching, then pushing). A sniffing
@@ -51,9 +46,6 @@ const SNOUT_SIZE: Record<PigLooks["snout"], { width: number; height: number }> =
   big: { width: 4, height: 4 },
   huge: { width: 5, height: 5 },
 };
-
-/** A pixel to draw, as [columns right of a point, rows below it, character]. */
-type PixelOffset = readonly [number, number, string];
 
 // Tails start at the body's left edge and go left (negative columns) and up (negative rows).
 const TAIL_PIXELS: Record<PigLooks["tail"], PixelOffset[]> = {
@@ -151,84 +143,6 @@ const SPOT_OFFSETS: readonly (readonly [number, number])[] = [
 const PATCH_WIDTH = 3;
 const PATCH_HEIGHT = 2;
 const STRIPE_GAP = 3;
-
-/** Fill classes for each character, by the pig's colors. Full class names, so Tailwind finds them. */
-const COAT_FILL_CLASSES: Record<PigLooks["coat"], string> = {
-  bubblegum: "fill-bubblegum",
-  peach: "fill-peach",
-  latte: "fill-latte",
-  lavender: "fill-lavender",
-};
-const PATTERN_FILL_CLASSES: Record<PigLooks["pattern_color"], string> = {
-  grape: "fill-grape",
-  sky: "fill-sky",
-  mint: "fill-mint",
-  lemon: "fill-lemon",
-};
-
-/**
- * The PixelArt colors for a pig. Outlines use the coin colors, which stay the same in both
- * themes, like the pastels (STYLES.md section 9).
- */
-export function pigColors(looks: PigLooks): Record<string, string> {
-  return {
-    [OUTLINE]: "fill-coin-ink",
-    [COAT]: COAT_FILL_CLASSES[looks.coat],
-    [PATTERN]: PATTERN_FILL_CLASSES[looks.pattern_color],
-    [SHINE]: "fill-coin-white",
-  };
-}
-
-/** A grid of pixels to draw on. Pixels outside the grid are skipped. */
-class PixelCanvas {
-  private readonly rows: string[][];
-
-  constructor(width: number, height: number) {
-    this.rows = [];
-    for (let row = 0; row < height; row += 1) {
-      this.rows.push(Array.from({ length: width }, () => SEE_THROUGH));
-    }
-  }
-
-  get(column: number, row: number): string {
-    return this.rows[row]?.[column] ?? SEE_THROUGH;
-  }
-
-  set(column: number, row: number, character: string): void {
-    const pixelRow = this.rows[row];
-    if (pixelRow === undefined || column < 0 || column >= pixelRow.length) {
-      return;
-    }
-    pixelRow[column] = character;
-  }
-
-  setOffsets(column: number, row: number, offsets: PixelOffset[]): void {
-    for (const [columnOffset, rowOffset, character] of offsets) {
-      this.set(column + columnOffset, row + rowOffset, character);
-    }
-  }
-
-  toRows(): string[] {
-    return this.rows.map((row) => row.join(""));
-  }
-}
-
-/** A box with an outline and the coat inside. The corners are left out, so it looks round. */
-function drawRoundedBox(canvas: PixelCanvas, left: number, top: number, width: number, height: number) {
-  const right = left + width - 1;
-  const bottom = top + height - 1;
-  for (let row = top; row <= bottom; row += 1) {
-    for (let column = left; column <= right; column += 1) {
-      const isLeftOrRight = column === left || column === right;
-      const isTopOrBottom = row === top || row === bottom;
-      if (isLeftOrRight && isTopOrBottom) {
-        continue;
-      }
-      const isEdge = isLeftOrRight || isTopOrBottom;
-      canvas.set(column, row, isEdge ? OUTLINE : COAT);
-    }
-  }
-}
 
 /** Where a leg's foot moves in a running step: legs swing out (reaching) or in (pushing). */
 function poseShift(pose: PigPose, isFrontLeg: boolean): number {

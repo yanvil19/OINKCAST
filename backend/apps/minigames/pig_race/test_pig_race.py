@@ -1,20 +1,10 @@
-"""Pig race tests: genes, the race simulation and the minigame (MINIGAMES.md section 3)."""
+"""Pig race tests: the race simulation and the minigame (MINIGAMES.md section 3)."""
 
-import random
-
-import pytest
-
-from apps.minigames.pig_race.game import PigRace, roll_close_lineup
-from apps.minigames.pig_race.genes import (
-    GENE_CODE_LENGTH,
-    PIG_GENES,
-    is_valid_gene_code,
-    read_gene_code,
-    roll_gene_code,
-    visible_traits,
-)
-from apps.minigames.pig_race.names import pick_pig_names
+from apps.minigames.pig_race.game import PigRace
+from apps.minigames.pig_race.genes import RACE_PIG_BREED
 from apps.minigames.pig_race.race import SLEEP, SNIFF, TRACK_LENGTH, TRIP, run_race, running_numbers
+
+GENE_CODE_LENGTH = RACE_PIG_BREED.gene_code_length
 
 # An ordinary pig, as a gene code: every gene on its first option except the ones we change.
 ORDINARY_PIG_TRAITS = {
@@ -43,33 +33,10 @@ def pig_with(**changes: str) -> dict[str, str]:
 # --- Genes ------------------------------------------------------------------
 
 
-def test_rolled_gene_codes_have_one_letter_per_gene() -> None:
-    randomizer = random.Random(7)
-
-    gene_code = roll_gene_code(randomizer)
-
-    assert len(gene_code) == GENE_CODE_LENGTH
-    assert is_valid_gene_code(gene_code)
-
-
-def test_reading_a_gene_code_gives_every_genes_option() -> None:
-    gene_code = "A" * GENE_CODE_LENGTH
-
-    traits = read_gene_code(gene_code)
-
-    expected_traits = {gene.name: gene.options[0] for gene in PIG_GENES}
-    assert traits == expected_traits
-
-
-def test_reading_a_gene_code_with_wrong_letters_fails() -> None:
-    with pytest.raises(ValueError):
-        read_gene_code("X" * GENE_CODE_LENGTH)
-
-
 def test_visible_traits_leave_out_the_hidden_temper_genes() -> None:
-    traits = read_gene_code("T" * GENE_CODE_LENGTH)
+    traits = RACE_PIG_BREED.read_gene_code("T" * GENE_CODE_LENGTH)
 
-    shown = visible_traits(traits)
+    shown = RACE_PIG_BREED.visible_traits(traits)
 
     assert "energy" not in shown
     assert "focus" not in shown
@@ -192,25 +159,12 @@ def test_every_kind_of_pause_happens_and_a_nap_lasts_longest() -> None:
 # --- The minigame -----------------------------------------------------------
 
 
-def test_pig_names_in_one_race_are_all_different() -> None:
-    names = pick_pig_names(random.Random(3), 6)
-
-    assert len({name.lower() for name in names}) == 6
-
-
-def test_a_close_lineup_has_the_asked_number_of_valid_pigs() -> None:
-    gene_codes = roll_close_lineup(random.Random(11), 5)
-
-    assert len(gene_codes) == 5
-    assert all(is_valid_gene_code(gene_code) for gene_code in gene_codes)
-
-
 def test_make_lineup_gives_a_name_and_genes_for_each_pig() -> None:
     lineup = PigRace().make_lineup(4)
 
     assert len(lineup.entrant_names) == 4
     assert len(lineup.entrants) == 4
-    assert all(is_valid_gene_code(entrant["gene_code"]) for entrant in lineup.entrants)
+    assert all(RACE_PIG_BREED.is_valid_gene_code(entrant["gene_code"]) for entrant in lineup.entrants)
 
 
 def test_temper_is_hidden_until_the_race_is_played() -> None:

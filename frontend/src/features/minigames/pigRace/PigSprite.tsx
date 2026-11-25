@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 
 import { PixelArt } from "../../../components/PixelArt";
-import { drawPig, pigColors, type PigPose } from "./drawPig";
+import { pigColors } from "../pigs/pigPixels";
+import { drawPig, type PigPose } from "./drawPig";
 import type { PigLooks } from "./pigTraits";
 
 type Props = {

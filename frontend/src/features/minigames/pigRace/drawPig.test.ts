@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { pigColors } from "../pigs/pigPixels";
 import {
   columnsToFrontFeet,
   columnsToSnoutTip,
   drawPig,
   PIG_CANVAS_HEIGHT,
   PIG_CANVAS_WIDTH,
-  pigColors,
   sinkWhenTipped,
   type PigPose,
 } from "./drawPig";

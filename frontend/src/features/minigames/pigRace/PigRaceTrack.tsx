@@ -1,11 +1,12 @@
-import { useEffect, useEffectEvent, useMemo } from "react";
+import { useMemo } from "react";
 
 import { answerColorClass } from "../../../components/answerColors";
-import { Button } from "../../../components/Button";
-import { Notice } from "../../../components/Notice";
 import { PixelArt } from "../../../components/PixelArt";
 import { BIG_Z_PIXELS, SMALL_Z_PIXELS, Z_COLORS } from "../../../components/sleepLetters";
+import { entrantNames } from "../entrantNames";
+import { MinigameReplayControls } from "../MinigameReplayControls";
 import type { MinigameReplayProps } from "../minigameViews";
+import { UnreadableReplay } from "../UnreadableReplay";
 import { useReplayClock } from "../useReplayClock";
 import { columnsToFrontFeet, columnsToSnoutTip, sinkWhenTipped } from "./drawPig";
 import { pigActionAt } from "./pigAction";
@@ -46,26 +47,17 @@ export function PigRaceTrack({ prediction, round, outcome, onFinished }: Minigam
     () => readPigRaceReplay(outcome, round.entrants.length),
     [outcome, round.entrants.length],
   );
-  const pigNames = round.entrants.map((entrant) => {
-    const answer = prediction.answers.find((candidate) => candidate.id === entrant.answer_id);
-    return answer?.text ?? "";
-  });
+  const pigNames = entrantNames(prediction, round);
 
   if (replay === null) {
-    return <UnreadableRace onFinished={onFinished} />;
+    return (
+      <UnreadableReplay
+        message="This race can't be shown here, but its result is on the prediction."
+        onFinished={onFinished}
+      />
+    );
   }
   return <RaceTrack replay={replay} round={round} pigNames={pigNames} onFinished={onFinished} />;
-}
-
-type UnreadableRaceProps = {
-  onFinished: () => void;
-};
-
-/** A race this version of the app can't play back. The result still shows on the card. */
-function UnreadableRace({ onFinished }: UnreadableRaceProps) {
-  const finish = useEffectEvent(onFinished);
-  useEffect(() => finish(), []);
-  return <Notice tone="info">This race can't be shown here, but its result is on the prediction.</Notice>;
 }
 
 type RaceTrackProps = {
@@ -82,13 +74,6 @@ function RaceTrack({ replay, round, pigNames, onFinished }: RaceTrackProps) {
     () => round.entrants.map((entrant) => readPigLooks(entrant.traits)),
     [round.entrants],
   );
-
-  const finish = useEffectEvent(onFinished);
-  useEffect(() => {
-    if (clock.isFinished) {
-      finish();
-    }
-  }, [clock.isFinished]);
 
   const firstPlaceIndex = replay.finishOrder[0] ?? 0;
 
@@ -107,23 +92,11 @@ function RaceTrack({ replay, round, pigNames, onFinished }: RaceTrackProps) {
         ))}
       </ol>
 
-      {/* Said out loud once the race is over, and shown for everyone. */}
-      <p role="status" className="min-h-6 font-medium">
-        {clock.isFinished && `${pigNames[firstPlaceIndex]} crossed the finish line first!`}
-      </p>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {!clock.isFinished && (
-          <Button variant="secondary" onClick={clock.skipToEnd}>
-            Skip to the end
-          </Button>
-        )}
-        {clock.isFinished && !clock.isMotionReduced && (
-          <Button variant="secondary" onClick={clock.playAgain}>
-            Watch again
-          </Button>
-        )}
-      </div>
+      <MinigameReplayControls
+        clock={clock}
+        resultMessage={`${pigNames[firstPlaceIndex]} crossed the finish line first!`}
+        onFinished={onFinished}
+      />
     </div>
   );
 }

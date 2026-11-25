@@ -19,6 +19,7 @@ from apps.rooms.models import Room
 from conftest import answer_ids, balance_of, make_pick, move_lock_time_to_the_past, owner_of
 
 PIG_RACE = "pig_race"
+PIG_SPLASH = "pig_splash"
 
 
 @pytest.fixture
@@ -131,6 +132,26 @@ def test_round_is_played_after_picks_close_and_first_place_is_the_correct_answer
     assert minigame_round.seed != ""
 
 
+def test_the_pig_that_overflows_its_glass_is_the_correct_answer(make_user, make_room) -> None:
+    pickers = [make_user(coins=500) for _number in range(3)]
+    room = make_room(members=tuple(pickers))
+    prediction = minigame_services.start_minigame(
+        user=owner_of(room), room_id=room.pk, game_key=PIG_SPLASH, entrant_count=3, timer_seconds=3_600
+    )
+    for pig_index, picker in enumerate(pickers):
+        make_pick(picker, prediction, answer_index=pig_index, amount=100)
+    move_lock_time_to_the_past(prediction)
+
+    minigame_services.play_due_rounds(room_id=room.pk)
+
+    prediction.refresh_from_db()
+    outcome = MinigameRound.objects.get(prediction=prediction).outcome
+    assert prediction.status == Prediction.Status.RESOLVED
+    assert prediction.correct_answer.order == outcome["overflow_pig_index"]
+    assert balance_of(pickers[prediction.correct_answer.order]) == 400 + 300
+    assert total_coins_of(pickers) == 3 * 500
+
+
 def test_rewards_move_coins_between_players_without_making_new_ones(
     make_user, make_room, start_pig_race
 ) -> None:
@@ -222,16 +243,17 @@ def test_due_rounds_with_my_picks_are_played_when_i_look(make_user, make_room, s
 # --- API --------------------------------------------------------------------
 
 
-def test_list_minigames_endpoint_shows_the_pig_race(make_user, api_client) -> None:
+def test_list_minigames_endpoint_shows_every_minigame(make_user, api_client) -> None:
     player = make_user()
 
     response = api_client(player).get("/api/minigames")
 
     assert response.status_code == 200
-    pig_race = response.json()[0]
-    assert pig_race["key"] == PIG_RACE
-    assert pig_race["min_entrants"] == 2
-    assert pig_race["max_entrants"] == 6
+    minigames = response.json()
+    assert [minigame["key"] for minigame in minigames] == [PIG_RACE, PIG_SPLASH]
+    for minigame in minigames:
+        assert minigame["min_entrants"] == 2
+        assert minigame["max_entrants"] == 6
 
 
 def test_start_minigame_endpoint_returns_the_new_prediction(make_room, api_client) -> None:

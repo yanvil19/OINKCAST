@@ -13,7 +13,7 @@ it again.
 import random
 from dataclasses import dataclass
 
-from apps.minigames.pig_race.genes import PigTraits
+from apps.minigames.pigs.genes import PigTraits
 
 TRACK_LENGTH = 1_000
 STEPS_PER_SECOND = 10

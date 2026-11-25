@@ -171,7 +171,7 @@ See MINIGAMES.md.
 |---|---|---|
 | GET | `/minigames` | Every minigame a mod can start: key, name, description, entrant limits |
 | POST | `/rooms/{id}/minigames` | Start a round (owner or mod): `game`, `entrant_count`, `timer_seconds`. Returns the new prediction. Shares the `create_prediction` rate limit |
-| GET | `/predictions/{id}/replay` | A played round's outcome (for the pig race: every pig's distance at each step) and the finished prediction for me. Anyone who can see the room. `minigame_not_played` before the round is played |
+| GET | `/predictions/{id}/replay` | A played round's outcome (for the pig race: every pig's distance at each step, for the pig splash: every glass at each step) and the finished prediction for me. Anyone who can see the room. `minigame_not_played` before the round is played |
 
 ### Coins 🟢 V1
 | Method | Path | What it does |
