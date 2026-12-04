@@ -16,6 +16,8 @@ backend/media/
 # Private project files and original screenshots
 /.private/
 /OINKCAST_SCREENSHOTS/
+/CLAUDE.md
+/md-files/
 
 # Secrets: commit only .env.example
 .env
