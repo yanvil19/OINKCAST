@@ -22,6 +22,16 @@ The local deployment check failed with `mail.E001` when the project fell back to
 
 **How to check.** Run `python manage.py check --deploy` with the production environment, then follow the [email setup and launch checks](md-files/HOSTING.md).
 
+On the first live sign-up, Brevo logged both `Sent` and `Error` for the verification message. The Senders list contained the account's Gmail address, but not the `no-reply@oinkcast.site` address set in Render. Authenticate the domain and add the exact `DEFAULT_FROM_EMAIL` address in Brevo. Use the delivery status and error history to verify the send.
+
+## Render database switches and production secret keys
+
+After updating `DATABASE_URL`, the Render deploy applied Django's initial migrations again. This confirms the credentials worked for that deploy and indicates that the target database did not already have Django's migration history. When an earlier deployment has data, check which Neon branch contains that data before switching the connection string. A healthy endpoint on the new database does not establish that the old data came with it.
+
+The same deploy reported `security.W009` for `SECRET_KEY`. Generate a long, random value locally, put it directly in Render, and redeploy. Replacing the key can invalidate existing sessions and signed links.
+
+**How to check.** Confirm the migration output and check `/api/landing` after the deploy. Verify the expected tables and any existing data on the intended Neon branch. Check that the next deployment no longer reports `security.W009`.
+
 ## Pages API URL and browser security headers
 
 Oinkcast registered `oinkcast.site`. The Pages preview built with a placeholder HTTPS API URL, while its Content Security Policy still allowed the earlier `api.oinkcast.com` hostname. When switching to the live API, set Pages `VITE_API_URL` to `https://api.oinkcast.site` and deploy the matching `_headers` file. The policy needs the new host for API requests, room WebSockets, and social sign-in form submissions.
