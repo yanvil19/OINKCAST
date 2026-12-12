@@ -4,9 +4,6 @@ A free-to-play prediction game. Friends make rooms, ask fun questions and put fr
 coins on their guesses. Coins are free game points: they can't be bought, sold or
 exchanged, and they have no real-world value.
 
-- Docs: `md-files/` (start with `oinkcast-v1.md`)
-- Coding rules: `md-files/CODING-RULES.md`
-
 ## Quick start (Windows)
 
 After the one-time setup in [Backend](#backend) and [Frontend](#frontend), run `dev` from
@@ -19,8 +16,8 @@ Close a window to stop that server.
 
 - **Backend (Django):** V1 is built and tested.
 - **Frontend (React):** built so far:
-  - The theme from `STYLES.md` (monochrome colors with light and dark modes, Geist
-    fonts), the page layout with the coins footer, the not-found and error pages.
+  - A monochrome theme with light and dark modes and Geist fonts, a page layout with
+    the coins footer, and not-found and error pages.
   - Login and sign-up (email, plus Google and Discord when their keys are set), email
     verification, forgot and reset password, two-factor login with its setup page for
     admins (`/settings/security`), the welcome step (username, age, Terms, welcome coins).
@@ -52,8 +49,8 @@ Close a window to stop that server.
     delete rooms or cancel and remove predictions.
   - Admin audit log: every admin action, filtered by admin, action, user and dates.
   - Admins page (Super Admin only): the admin list with their 2FA, adding and removing admins.
-  - Security headers for Cloudflare Pages (`frontend/public/_headers`): the Content-Security-Policy
-    and friends (SECURITY.md section 9).
+  - Security headers for Cloudflare Pages, including the Content Security Policy
+    in `frontend/public/_headers`.
 
 ## Backend
 
@@ -80,7 +77,7 @@ uvicorn config.asgi:application --reload    # http://localhost:8000
 - API docs (only with `DEBUG=true`): http://localhost:8000/api/docs
 - Play due minigames and refund forgotten questions (run every hour in production):
   `python manage.py refund_overdue_predictions`
-- Is everything set for production? `python manage.py check --deploy` (HOSTING.md section 4)
+- Check production settings with `python manage.py check --deploy`.
 - First Super Admin: `python manage.py createsuperuser`, log in, finish the welcome step,
   then turn on 2FA in the app. The admin area needs a login with 2FA.
 
