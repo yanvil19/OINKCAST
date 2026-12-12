@@ -68,7 +68,7 @@ export function PredictionHelper({ roomId, onSuggestion }: Props) {
             Piggy wrote a draft below. Check it and change anything before you post it.
           </Notice>
         )}
-        <Button variant="secondary" onClick={() => setIsOpen(true)}>
+        <Button variant="success" onClick={() => setIsOpen(true)}>
           Help me write this
         </Button>
       </div>
@@ -92,7 +92,7 @@ export function PredictionHelper({ roomId, onSuggestion }: Props) {
       </p>
       {suggest.error && <Notice tone="error">{describeApiError(suggest.error)}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button type="submit" disabled={!canAsk || suggest.isPending}>
+        <Button type="submit" variant="success" disabled={!canAsk || suggest.isPending}>
           {suggest.isPending ? "Writing..." : "Write it for me"}
         </Button>
         <Button variant="secondary" onClick={() => setIsOpen(false)}>

@@ -15,7 +15,7 @@ export type PredictionStatus = "open" | "resolved" | "cancelled";
 export type PredictionKind = "question" | "minigame";
 
 /** Why a prediction was cancelled (everyone got their coins back). */
-export type CancelReason = "mod" | "admin" | "overdue" | "room_deleted";
+export type CancelReason = "mod" | "admin" | "overdue" | "room_deleted" | "not_enough_players";
 
 /** The room page's two lists. */
 export type PredictionListState = "active" | "past";

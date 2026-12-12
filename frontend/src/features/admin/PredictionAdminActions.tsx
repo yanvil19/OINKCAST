@@ -45,7 +45,7 @@ export function PredictionAdminActions({ predictionId, isOpen, onDone }: Props) 
   return (
     <>
       {canCancel && (
-        <Button variant="secondary" onClick={() => setOpenDialog("cancel")}>
+        <Button variant="danger" onClick={() => setOpenDialog("cancel")}>
           Cancel and refund
         </Button>
       )}
@@ -58,7 +58,7 @@ export function PredictionAdminActions({ predictionId, isOpen, onDone }: Props) 
           title="Cancel this prediction?"
           confirmLabel="Cancel and refund"
           pendingLabel="Cancelling..."
-          isDanger={false}
+          isDanger
           nameToType={null}
           isPending={cancellation.isPending}
           error={cancellation.error}

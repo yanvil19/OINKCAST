@@ -117,7 +117,7 @@ function DeleteAccountDialog({ me, onClose }: DialogProps) {
           >
             {deletion.isPending ? "Deleting..." : "Delete my account"}
           </Button>
-          <Button variant="secondary" className="sm:flex-1" onClick={onClose}>
+          <Button variant="danger" className="sm:flex-1" onClick={onClose}>
             Cancel
           </Button>
         </div>

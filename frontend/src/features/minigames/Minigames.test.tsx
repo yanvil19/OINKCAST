@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { MinigameInfo, MinigameReplay } from "../../api/minigames";
+import { PIG_FART_KEY, type MinigameInfo, type MinigameReplay, type PigFartState } from "../../api/minigames";
 import type { Prediction } from "../../api/predictions";
 import { fakeApi, type FakeAnswers, type SentRequest } from "../../test/fakeApi";
 import { latestSocket } from "../../test/fakeWebSocket";
@@ -242,6 +242,105 @@ function countActiveListLoads(sentRequests: SentRequest[]): number {
   ).length;
 }
 
+function samplePigFart(overrides: Partial<Prediction> = {}): Prediction {
+  const answers = [
+    { id: 61, text: "Player slot 1", order: 0, total_coins: 0, picker_count: 0 },
+    { id: 62, text: "Player slot 2", order: 1, total_coins: 0, picker_count: 0 },
+  ];
+  return samplePrediction({
+    id: 35,
+    kind: "minigame",
+    question: "Pig Fart",
+    answers,
+    minigame: {
+      id: 55,
+      game: PIG_FART_KEY,
+      entrants: answers.map((answer) => ({ answer_id: answer.id, traits: {} })),
+      is_played: false,
+      played_at: null,
+    },
+    ...overrides,
+  });
+}
+
+describe("Pig Fart", () => {
+  it("shows a newly available minigame when the chooser is reopened", async () => {
+    const games = [PIG_RACE_INFO, PIG_SPLASH_INFO];
+    fakeApi(roomAnswers({
+      extraAnswers: {
+        "GET /api/minigames": () => ({ status: 200, body: games }),
+      },
+    }));
+    const { user } = renderApp("/rooms/7");
+    const openChooser = await screen.findByRole("button", { name: "Minigames" });
+    await user.click(openChooser);
+    const firstChooser = await screen.findByRole("dialog", { name: "Minigames" });
+    await within(firstChooser).findByText("Game 1 of 2");
+    expect(within(firstChooser).getByText("Pig race")).toBeInTheDocument();
+    await user.click(within(firstChooser).getByRole("button", { name: "Close" }));
+
+    games.push({
+      ...PIG_RACE_INFO,
+      key: PIG_FART_KEY,
+      name: "Pig Fart",
+      max_entrants: 8,
+    });
+    await user.click(openChooser);
+
+    await screen.findByText("Game 1 of 3");
+    await user.click(screen.getByRole("button", { name: "Previous minigame" }));
+
+    expect(screen.getByText("Pig Fart")).toBeInTheDocument();
+    expect(screen.getByText("Game 3 of 3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next minigame" }));
+    expect(screen.getByText("Pig race")).toBeInTheDocument();
+  });
+
+  it("shows how many players can join and offers a clear join action", async () => {
+    fakeApi(roomAnswers({ activePredictions: () => [samplePigFart()] }));
+    renderApp("/rooms/7");
+
+    const card = await screen.findByRole("article", { name: "Pig Fart" });
+    const join = within(card).getByRole("button", { name: /Join\s*0\/2 players joined/ });
+    expect(join).toBeEnabled();
+    expect(join).toHaveClass("w-full", "min-h-22", "font-pixel", "pixel-panel");
+    expect(within(card).queryByText("Player slot 1")).not.toBeInTheDocument();
+  });
+
+  it("sends the current tap count when the current player taps the pig", async () => {
+    preferReducedMotion();
+    let game: Extract<PigFartState, { status: "playing" }> = {
+      status: "playing",
+      server_time: SERVER_TIME,
+      players: { 1: "oinker", 2: "sunny_lemon" },
+      safe_players: [],
+      current_player_id: 1,
+      dice_roll: 2,
+      taps_left: 2,
+      tap_count: 0,
+      next_automatic_tap_at: "2026-11-20T12:00:10Z",
+      is_automatic: false,
+    };
+    const requests = fakeApi(roomAnswers({
+      activePredictions: () => [samplePigFart({ is_locked: true })],
+      extraAnswers: {
+        "GET /api/predictions/35/pig-fart": () => ({ status: 200, body: game }),
+        "POST /api/predictions/35/pig-fart/tap": () => {
+          game = { ...game, taps_left: 1, tap_count: 1 };
+          return { status: 200, body: game };
+        },
+      },
+    }));
+    const { user } = renderApp("/rooms/7");
+    const card = await screen.findByRole("article", { name: "Pig Fart" });
+
+    await user.click(await within(card).findByRole("button", { name: "Tap the pig" }));
+
+    expect(await within(card).findByText(/1 taps? left/)).toBeInTheDocument();
+    expect(requests.find((request) => request.path.endsWith("/pig-fart/tap"))?.body).toEqual({ tap_count: 0 });
+  });
+});
+
 describe("Starting a minigame", () => {
   it("starts a pig race with the number of pigs and timer the mod chose", async () => {
     let isStarted = false;
@@ -260,7 +359,7 @@ describe("Starting a minigame", () => {
 
     await user.click(await screen.findByRole("button", { name: "Minigames" }));
     const dialog = await screen.findByRole("dialog", { name: "Minigames" });
-    expect(within(dialog).getByRole("radio", { name: "Pig race" })).toBeChecked();
+    expect(within(dialog).getByText("Pig race")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("radio", { name: "3" }));
     await user.click(within(dialog).getByRole("radio", { name: "10 minutes" }));
     await user.click(within(dialog).getByRole("button", { name: "Start the race" }));
@@ -287,7 +386,8 @@ describe("Starting a minigame", () => {
 
     await user.click(await screen.findByRole("button", { name: "Minigames" }));
     const dialog = await screen.findByRole("dialog", { name: "Minigames" });
-    await user.click(within(dialog).getByRole("radio", { name: "Pig splash" }));
+    await user.click(within(dialog).getByRole("button", { name: "Next minigame" }));
+    expect(within(dialog).getByText("Pig splash")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("radio", { name: "5" }));
     await user.click(within(dialog).getByRole("radio", { name: "10 minutes" }));
     await user.click(within(dialog).getByRole("button", { name: "Start the splash" }));
@@ -326,7 +426,7 @@ describe("A pig race on its card", () => {
     renderApp("/rooms/7");
 
     const card = await screen.findByRole("article", { name: PIG_RACE_QUESTION });
-    expect(within(card).getByRole("button", { name: "Lock now" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Lock Voting" })).toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: "Give the result" })).not.toBeInTheDocument();
   });
 

@@ -78,7 +78,7 @@ export function TwoFactorSetup({ me, onTurnedOn }: Props) {
         You need an authenticator app on your phone, like Google Authenticator, Microsoft Authenticator or
         1Password.
       </p>
-      <Button className="w-full" onClick={() => setStep("confirming")}>
+      <Button variant="success" className="w-full" onClick={() => setStep("confirming")}>
         Set up 2FA
       </Button>
     </div>
@@ -140,7 +140,7 @@ function AuthenticatorAppStep({ me, setup, onTurnedOn }: AuthenticatorAppStepPro
 
       {turnOn.error && <Notice tone="error">{describeLoginError(turnOn.error)}</Notice>}
 
-      <Button type="submit" className="w-full" disabled={turnOn.isPending}>
+      <Button type="submit" variant="success" className="w-full" disabled={turnOn.isPending}>
         {turnOn.isPending ? "Turning on..." : "Turn on 2FA"}
       </Button>
     </form>

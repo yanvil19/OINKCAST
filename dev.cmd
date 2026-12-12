@@ -6,7 +6,7 @@ set "PROJECT_FOLDER=%~dp0"
 
 rem The backend runs migrate first, so pulling new code never leaves the local database behind.
 rem If migrate fails, uvicorn doesn't start and the window stays open showing the error.
-start "Oinkcast backend" /D "%PROJECT_FOLDER%backend" cmd /k ".venv\Scripts\python manage.py migrate && .venv\Scripts\uvicorn config.asgi:application"
+start "Oinkcast backend" /D "%PROJECT_FOLDER%backend" cmd /k ".venv\Scripts\python manage.py migrate && .venv\Scripts\uvicorn config.asgi:application --reload"
 
 start "Oinkcast frontend" /D "%PROJECT_FOLDER%frontend" cmd /k "npm run dev"
 

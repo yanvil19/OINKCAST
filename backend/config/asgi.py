@@ -18,6 +18,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import OriginValidator  # noqa: E402
 from django.conf import settings  # noqa: E402
 
+from apps.minigames.pig_fart.runner import pig_fart_lifespan  # noqa: E402
 from apps.realtime.routing import websocket_urlpatterns  # noqa: E402
 
 # OriginValidator with FRONTEND_URL, not AllowedHostsOriginValidator: that one
@@ -32,5 +33,6 @@ application = ProtocolTypeRouter(
     {
         "http": django_http_application,
         "websocket": websocket_application,
+        "lifespan": pig_fart_lifespan,
     }
 )

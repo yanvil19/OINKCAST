@@ -24,7 +24,7 @@ class MinigameRound(models.Model):
     # Made from secure randomness only when the round is played, after picks close,
     # so nobody can know the result while picks are open. Empty until then.
     seed = models.CharField(max_length=SEED_MAX_LENGTH, blank=True, default="")
-    # What happened, for the replay in the app (e.g. every pig's position at each step).
+    # What happened for the replay. Pig Fart stores private live state here until it finishes.
     outcome = models.JSONField(null=True, blank=True)
     played_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

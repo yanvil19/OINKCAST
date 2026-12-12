@@ -103,7 +103,7 @@ function SearchResults({ search, onChoose }: { search: string; onChoose: (user: 
           </span>
           {canBecomeAdmin(user) && (
             <Button
-              variant="secondary"
+              variant="success"
               aria-label={`Make ${user.username} an admin`}
               onClick={() => onChoose(user)}
             >

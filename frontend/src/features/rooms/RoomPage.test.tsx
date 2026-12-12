@@ -154,6 +154,41 @@ describe("RoomPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("switches to Past immediately and shows a skeleton until predictions arrive", async () => {
+    let finishLoadingPast = () => {};
+    const past = new Promise<void>((resolve) => {
+      finishLoadingPast = resolve;
+    });
+    fakeApi(
+      roomAnswers({
+        room: sampleRoomDetail({ member_count: 5 }),
+        extraAnswers: {
+          "GET /api/rooms/7/predictions": async (request) => {
+            if (request.query.get("state") === "past") {
+              await past;
+              return { status: 200, body: samplePage([]) };
+            }
+            return { status: 200, body: samplePage([samplePrediction()]) };
+          },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+    await screen.findByRole("article", { name: "Will the movie start on time?" });
+    const sections = screen.getByRole("group", { name: "Show" });
+    expect(within(sections).getByRole("button", { name: "Predictions, 1 ongoing" })).toBeInTheDocument();
+    expect(within(sections).getByRole("button", { name: "Members, 5" })).toBeInTheDocument();
+
+    const pastButton = screen.getByRole("button", { name: "Past" });
+    await user.click(pastButton);
+    expect(pastButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Loading past predictions...")).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "Will the movie start on time?" })).not.toBeInTheDocument();
+
+    finishLoadingPast();
+    expect(await screen.findByText("No finished predictions yet.")).toBeInTheDocument();
+  });
+
   it("searches the predictions by their question", async () => {
     // The movie prediction is newer, so it's the deck's top card before searching.
     const moviePrediction = samplePrediction({ id: 16, question: "Will the movie start on time?" });

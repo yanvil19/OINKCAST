@@ -77,7 +77,7 @@ export function SignupForm({ onSignedUp }: Props) {
 
       {signup.error && <Notice tone="error">{describeApiError(signup.error)}</Notice>}
 
-      <Button type="submit" className="w-full" disabled={signup.isPending}>
+      <Button type="submit" variant="success" className="w-full" disabled={signup.isPending}>
         {signup.isPending ? "Making your account..." : "Sign up"}
       </Button>
     </form>

@@ -199,7 +199,7 @@ function DesignerBoard({ kit, kind, initialDesign, isSaving, saveError, onSave, 
       {saveError && <Notice tone="error">{describeApiError(saveError)}</Notice>}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button disabled={isDesignBlank || isSaving} onClick={() => onSave(design)}>
+        <Button variant="success" disabled={isDesignBlank || isSaving} onClick={() => onSave(design)}>
           {isSaving ? "Saving..." : texts.saveLabel}
         </Button>
         {otherAction}

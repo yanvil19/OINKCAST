@@ -9,6 +9,7 @@ const CANCEL_REASON_MESSAGES: Record<CancelReason, string> = {
   admin: "Cancelled by Oinkcast. Everyone got their coins back.",
   overdue: "Nobody gave the result in time, so everyone got their coins back.",
   room_deleted: "The room was closed, so everyone got their coins back.",
+  not_enough_players: "Fewer than two players joined, so everyone got their coins back.",
 };
 
 type Props = {

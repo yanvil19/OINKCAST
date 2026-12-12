@@ -7,8 +7,8 @@ const FOCUSABLE_SELECTOR =
 
 type Props = {
   title: string;
-  /** Called on Escape, a click on the dimmed background, or a Cancel button inside. */
-  onClose: () => void;
+  /** Called on Escape or a scrim click. Omit while a form submission is in progress. */
+  onClose?: () => void;
   /**
    * False for a long form: then a stray click on the dimmed background doesn't throw away what
    * was typed, and only Escape or a button inside closes it.
@@ -34,6 +34,7 @@ const MODAL_WIDTH_CLASSES: Record<ModalWidth, string> = {
 export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = "normal", children }: Props) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const canClose = onClose !== undefined;
 
   useEffect(() => {
     const focusBeforeOpening = document.activeElement;
@@ -47,10 +48,17 @@ export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = 
     };
   }, []);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (canClose && dialog && !dialog.contains(document.activeElement)) {
+      dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+    }
+  }, [canClose]);
+
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
       event.stopPropagation();
-      onClose();
+      onClose?.();
       return;
     }
     if (event.key === "Tab") {
@@ -63,6 +71,7 @@ export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = 
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
     if (first === undefined || last === undefined) {
+      event.preventDefault();
       return;
     }
 
@@ -81,7 +90,7 @@ export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = 
       onMouseDown={(event) => {
         // Only a click on the background itself, not one that started inside the card.
         if (shouldCloseOnScrimClick && event.target === event.currentTarget) {
-          onClose();
+          onClose?.();
         }
       }}
     >

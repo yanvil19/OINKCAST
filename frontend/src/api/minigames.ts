@@ -73,3 +73,38 @@ export function startMinigame(roomId: number, newRound: NewMinigameRound): Promi
 export function fetchMinigameReplay(predictionId: number): Promise<MinigameReplay> {
   return apiRequest<MinigameReplay>(`/api/predictions/${predictionId}/replay`);
 }
+
+export const PIG_FART_KEY = "pig_fart";
+
+export type PigFartResult = {
+  players: Record<string, string>;
+  places: number[];
+  tap_count: number;
+};
+
+export type PigFartState = { server_time: string } & (
+  | { status: "waiting" | "cancelled" }
+  | ({ status: "finished" } & PigFartResult)
+  | {
+      status: "playing";
+      players: Record<string, string>;
+      safe_players: number[];
+      current_player_id: number;
+      dice_roll: number;
+      taps_left: number;
+      tap_count: number;
+      next_automatic_tap_at: string;
+      is_automatic: boolean;
+    }
+);
+
+export function fetchPigFart(predictionId: number): Promise<PigFartState> {
+  return apiRequest<PigFartState>(`/api/predictions/${predictionId}/pig-fart`);
+}
+
+export function tapPigFart(predictionId: number, tapCount: number): Promise<PigFartState> {
+  return apiRequest<PigFartState>(`/api/predictions/${predictionId}/pig-fart/tap`, {
+    method: "POST",
+    body: { tap_count: tapCount },
+  });
+}

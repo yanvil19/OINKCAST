@@ -6,24 +6,22 @@ import type { Prediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { BackLink } from "../../components/BackLink";
 import { Notice } from "../../components/Notice";
-import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
+import { ClockIcon, UsersIcon } from "../../components/Icons";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { MinigameReplayDialog } from "../minigames/MinigameReplayDialog";
+import { useDeckPages } from "../predictions/predictionQueries";
 import { ResultMoment, type MyResult } from "../predictions/ResultMoment";
 import { RoomPredictions } from "../predictions/RoomPredictions";
 import { InviteBox } from "./InviteBox";
 import { MemberList } from "./MemberList";
 import { RoomHeader } from "./RoomHeader";
 import { RoomNotFound } from "./RoomNotFound";
+import { RoomSectionCount } from "./RoomSectionCount";
 import { useRoom } from "./roomQueries";
 import { useRoomLiveUpdates } from "./useRoomLiveUpdates";
 
 /** On phones the predictions and the members take turns (STYLES.md section 11). */
 type PhoneSection = "predictions" | "members";
-
-const PHONE_SECTION_OPTIONS: SegmentOption<PhoneSection>[] = [
-  { value: "predictions", label: "Predictions" },
-  { value: "members", label: "Members" },
-];
 
 /**
  * /rooms/:roomId (FRONTEND.md section 8): the room's predictions in the middle, and the members
@@ -58,6 +56,9 @@ function RoomLoader({ roomId }: { roomId: number }) {
 
 function RoomView({ room }: { room: RoomDetail }) {
   const [phoneSection, setPhoneSection] = useState<PhoneSection>("predictions");
+  // The unfiltered first deck page has the room-wide total, even while Past or a search is open.
+  const activeDeck = useDeckPages(room.id, "", 1);
+  const activeCount = activeDeck.data?.[0]?.count;
   const [myResult, setMyResult] = useState<MyResult | null>(null);
   // Minigame rounds just played, oldest first: each one plays back for everyone in the room.
   const [playedRoundIds, setPlayedRoundIds] = useState<number[]>([]);
@@ -116,9 +117,22 @@ function RoomView({ room }: { room: RoomDetail }) {
         <Notice tone="info">You're looking at this room as an Oinkcast Admin. Nothing here changes.</Notice>
       )}
 
-      <SegmentedControl
+      <SegmentedControl<PhoneSection>
         label="Show"
-        options={PHONE_SECTION_OPTIONS}
+        options={[
+          {
+            value: "predictions",
+            label: "Predictions",
+            accessibleLabel: activeCount === undefined ? undefined : `Predictions, ${activeCount} ongoing`,
+            trailing: <RoomSectionCount icon={<ClockIcon />} count={activeCount} description="ongoing" />,
+          },
+          {
+            value: "members",
+            label: "Members",
+            accessibleLabel: `Members, ${room.member_count}`,
+            trailing: <RoomSectionCount icon={<UsersIcon />} count={room.member_count} />,
+          },
+        ]}
         value={phoneSection}
         onChange={setPhoneSection}
         className="w-full lg:hidden"
@@ -126,7 +140,7 @@ function RoomView({ room }: { room: RoomDetail }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className={predictionsClasses}>
-          <RoomPredictions room={room} />
+          <RoomPredictions room={room} activeCount={activeCount} />
         </div>
         <aside aria-label="Room members" className={sideClasses}>
           {room.invite_code !== null && <InviteBox inviteCode={room.invite_code} />}

@@ -10,6 +10,7 @@ from apps.accounts.models import User
 from apps.minigames import services as minigame_services
 from apps.minigames.errors import InvalidMinigameError, MinigameNotFoundError
 from apps.minigames.models import MinigameRound
+from apps.minigames.pig_fart.game import PIG_FART_KEY
 from apps.piggybank.models import CoinLedger, PiggyBank
 from apps.predictions import services as prediction_services
 from apps.predictions.errors import InvalidPredictionError, ResultFromMinigameError
@@ -271,10 +272,10 @@ def test_list_minigames_endpoint_shows_every_minigame(make_user, api_client) -> 
 
     assert response.status_code == 200
     minigames = response.json()
-    assert [minigame["key"] for minigame in minigames] == [PIG_RACE, PIG_SPLASH]
+    assert [minigame["key"] for minigame in minigames] == [PIG_RACE, PIG_SPLASH, PIG_FART_KEY]
     for minigame in minigames:
         assert minigame["min_entrants"] == 2
-        assert minigame["max_entrants"] == 6
+        assert minigame["max_entrants"] == (8 if minigame["key"] == PIG_FART_KEY else 6)
 
 
 def test_start_minigame_endpoint_returns_the_new_prediction(make_room, api_client) -> None:

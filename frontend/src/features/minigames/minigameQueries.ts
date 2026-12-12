@@ -8,12 +8,11 @@ export function minigameReplayQueryKey(predictionId: number) {
   return [...MINIGAMES_QUERY_KEY, "replay", predictionId];
 }
 
-/** Every minigame a mod can start. The list only changes with a new server version. */
+/** Load the current server's minigames when the chooser opens. */
 export function useMinigames() {
   return useQuery({
     queryKey: MINIGAMES_QUERY_KEY,
     queryFn: fetchMinigames,
-    staleTime: Infinity,
   });
 }
 

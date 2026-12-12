@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 
 import { describeApiError } from "../../api/client";
-import { startMinigame, type MinigameInfo } from "../../api/minigames";
+import { startMinigame, type MinigameInfo, type NewMinigameRound } from "../../api/minigames";
 import type { RoomDetail } from "../../api/rooms";
 import type { SiteLimits } from "../../api/siteConfig";
 import { Button } from "../../components/Button";
@@ -41,14 +41,14 @@ export function StartMinigameForm({ room, onStarted, onClose }: Props) {
 
   if (minigames.error) {
     return (
-      <Modal title="Minigames" onClose={onClose}>
+      <Modal title="Minigames" onClose={onClose} width="wide">
         <Notice tone="error">{describeApiError(minigames.error)}</Notice>
       </Modal>
     );
   }
   if (!minigames.data || !siteConfig.data) {
     return (
-      <Modal title="Minigames" onClose={onClose}>
+      <Modal title="Minigames" onClose={onClose} width="wide">
         <Loader message="Getting ready..." />
       </Modal>
     );
@@ -58,7 +58,7 @@ export function StartMinigameForm({ room, onStarted, onClose }: Props) {
   const shownMinigames = minigames.data.filter((minigame) => findMinigameView(minigame.key) !== null);
   if (shownMinigames.length === 0) {
     return (
-      <Modal title="Minigames" onClose={onClose}>
+      <Modal title="Minigames" onClose={onClose} width="wide">
         <p className="text-ink-soft">No minigames right now. Check back soon!</p>
       </Modal>
     );
@@ -82,11 +82,10 @@ type FieldsProps = Props & {
 
 function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsProps) {
   const queryClient = useQueryClient();
-  const gameGroupName = useId();
   const entrantGroupName = useId();
-  const [chosenKey, setChosenKey] = useState(minigames[0]?.key ?? "");
-  const chosenMinigame = minigames.find((minigame) => minigame.key === chosenKey) ?? minigames[0];
-  const [entrantCount, setEntrantCount] = useState(chosenMinigame?.default_entrants ?? 0);
+  const [choice, setChoice] = useState({ game: minigames[0]?.key, entrantCount: minigames[0]?.default_entrants });
+  const chosenIndex = Math.max(0, minigames.findIndex((minigame) => minigame.key === choice.game));
+  const chosenMinigame = minigames[chosenIndex];
   const timerPresets = presetsWithinLimits(
     limits.prediction_timer_min_seconds,
     limits.prediction_timer_max_seconds,
@@ -98,8 +97,7 @@ function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsP
   const longestTimer = describeDuration(limits.prediction_timer_max_seconds);
 
   const start = useMutation({
-    mutationFn: (timerSeconds: number) =>
-      startMinigame(room.id, { game: chosenKey, entrant_count: entrantCount, timer_seconds: timerSeconds }),
+    mutationFn: (newRound: NewMinigameRound) => startMinigame(room.id, newRound),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: predictionListQueryKey(room.id, "active") });
       onStarted();
@@ -109,14 +107,21 @@ function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsP
   if (chosenMinigame === undefined) {
     return null;
   }
-  const view = findMinigameView(chosenMinigame.key);
+  const gameKey = chosenMinigame.key;
+  const view = findMinigameView(gameKey);
   if (view === null) {
     return null;
   }
 
-  function chooseMinigame(minigame: MinigameInfo) {
-    setChosenKey(minigame.key);
-    setEntrantCount(minigame.default_entrants);
+  const entrantCount =
+    choice.game === gameKey ? choice.entrantCount ?? chosenMinigame.default_entrants : chosenMinigame.default_entrants;
+
+  function navigateMinigames(direction: -1 | 1) {
+    const nextIndex = (chosenIndex + direction + minigames.length) % minigames.length;
+    const nextGame = minigames[nextIndex];
+    if (nextGame) {
+      setChoice({ game: nextGame.key, entrantCount: nextGame.default_entrants });
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -132,28 +137,23 @@ function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsP
       return;
     }
     setTimerError(null);
-    start.mutate(timerSeconds);
+    start.mutate({ game: gameKey, entrant_count: entrantCount, timer_seconds: timerSeconds });
   }
 
   const entrantCountChoices = countsBetween(chosenMinigame.min_entrants, chosenMinigame.max_entrants);
 
   return (
-    <Modal title="Minigames" onClose={onClose} shouldCloseOnScrimClick={false}>
+    <Modal title="Minigames" onClose={onClose} shouldCloseOnScrimClick={false} width="wide">
       <form onSubmit={handleSubmit} className="space-y-6">
         <fieldset className="space-y-3">
           <legend className="mb-4 mono-label text-ink-faint">Minigame</legend>
-          <div className="grid grid-cols-1 gap-3">
-            {minigames.map((minigame) => (
-              <MinigameChoice
-                key={minigame.key}
-                groupName={gameGroupName}
-                minigame={minigame}
-                isChosen={minigame.key === chosenKey}
-                onChoose={() => chooseMinigame(minigame)}
-              />
-            ))}
-          </div>
-          <p className="text-sm text-ink-soft">{chosenMinigame.description}</p>
+          <MinigameChoice
+            minigame={chosenMinigame}
+            thumbnail={view.thumbnail}
+            positionLabel={minigames.length > 1 ? `Game ${chosenIndex + 1} of ${minigames.length}` : undefined}
+            isStarting={start.isPending}
+            onNavigate={navigateMinigames}
+          />
         </fieldset>
 
         <fieldset>
@@ -166,7 +166,7 @@ function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsP
                   name={entrantGroupName}
                   value={count}
                   checked={count === entrantCount}
-                  onChange={() => setEntrantCount(count)}
+                  onChange={() => setChoice({ game: gameKey, entrantCount: count })}
                   className="sr-only"
                 />
                 <span className="font-medium">{count}</span>
@@ -187,7 +187,7 @@ function MinigameFields({ room, minigames, limits, onStarted, onClose }: FieldsP
         {start.error && <Notice tone="error">{describeApiError(start.error)}</Notice>}
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button type="submit" disabled={start.isPending}>
+          <Button type="submit" variant="success" disabled={start.isPending}>
             {start.isPending ? "Starting..." : view.startLabel}
           </Button>
           <Button variant="secondary" onClick={onClose}>

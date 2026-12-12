@@ -26,14 +26,14 @@ type Props = {
 type OpenDialog = "lock" | "resolve" | "cancel" | null;
 
 /**
- * The owner's and mods' buttons on an open prediction (FRONTEND.md section 9): lock now, give
+ * The owner's and mods' buttons on an open prediction (FRONTEND.md section 9): lock voting, give
  * the result, or cancel. Each one asks first, because none of them can be undone. A minigame
  * gives its own result, so it has no "Give the result" (MINIGAMES.md section 2).
  */
 export function PredictionModTools({ prediction, isLocked }: Props) {
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
   const closeDialog = () => setOpenDialog(null);
-  const canGiveResult = prediction.kind === "question";
+  const canGiveResult = isLocked && prediction.kind === "question";
 
   return (
     <div className="space-y-3 border-t border-line pt-4">
@@ -41,22 +41,22 @@ export function PredictionModTools({ prediction, isLocked }: Props) {
       <div className="flex flex-wrap gap-2">
         {!isLocked && (
           <Button variant="secondary" onClick={() => setOpenDialog("lock")}>
-            Lock now
+            Lock Voting
           </Button>
         )}
         {canGiveResult && (
-          <Button variant="secondary" onClick={() => setOpenDialog("resolve")}>
+          <Button variant="success" onClick={() => setOpenDialog("resolve")}>
             Give the result
           </Button>
         )}
-        <Button variant="secondary" onClick={() => setOpenDialog("cancel")}>
+        <Button variant="danger" onClick={() => setOpenDialog("cancel")}>
           Cancel prediction
         </Button>
       </div>
 
       {openDialog === "lock" && <LockNowDialog prediction={prediction} onClose={closeDialog} />}
-      {openDialog === "resolve" && (
-        <ResolveDialog prediction={prediction} isLocked={isLocked} onClose={closeDialog} />
+      {openDialog === "resolve" && canGiveResult && (
+        <ResolveDialog prediction={prediction} onClose={closeDialog} />
       )}
       {openDialog === "cancel" && <CancelDialog prediction={prediction} onClose={closeDialog} />}
     </div>
@@ -79,12 +79,12 @@ function LockNowDialog({ prediction, onClose }: DialogProps) {
   });
 
   return (
-    <Modal title="Lock now?" onClose={onClose}>
+    <Modal title="Lock Voting?" onClose={onClose}>
       <p className="text-ink-soft">Picks close right away, before the timer ends.</p>
       {lock.error && <Notice tone="error">{describeApiError(lock.error)}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button className="sm:flex-1" disabled={lock.isPending} onClick={() => lock.mutate()}>
-          {lock.isPending ? "Locking..." : "Lock now"}
+          {lock.isPending ? "Locking..." : "Lock Voting"}
         </Button>
         <Button variant="secondary" className="sm:flex-1" onClick={onClose}>
           Back
@@ -110,11 +110,7 @@ function useRefreshAfterFinish() {
   };
 }
 
-type ResolveDialogProps = DialogProps & {
-  isLocked: boolean;
-};
-
-function ResolveDialog({ prediction, isLocked, onClose }: ResolveDialogProps) {
+function ResolveDialog({ prediction, onClose }: DialogProps) {
   const [correctAnswerId, setCorrectAnswerId] = useState<number | null>(null);
   const refreshAfterFinish = useRefreshAfterFinish();
   const resolve = useMutation({
@@ -138,7 +134,6 @@ function ResolveDialog({ prediction, isLocked, onClose }: ResolveDialogProps) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-ink-soft">
           Which answer is correct? Rewards go out right away, and the result can't be changed.
-          {!isLocked && " Picks close first."}
         </p>
         <fieldset>
           <legend className="sr-only">Correct answer</legend>
@@ -159,6 +154,7 @@ function ResolveDialog({ prediction, isLocked, onClose }: ResolveDialogProps) {
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             type="submit"
+            variant="success"
             className="sm:flex-1"
             disabled={correctAnswerId === null || resolve.isPending}
           >

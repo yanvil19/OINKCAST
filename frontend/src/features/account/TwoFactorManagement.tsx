@@ -125,7 +125,7 @@ export function TwoFactorManagement({ me, onShowRecoveryCodes }: Props) {
             Show codes
           </Button>
           <Button
-            variant="secondary"
+            variant="success"
             className="sm:flex-1"
             onClick={() => makeNewCodes.mutate()}
             disabled={makeNewCodes.isPending}

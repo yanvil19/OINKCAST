@@ -64,7 +64,7 @@ export function DesignSettings({ kind, myDesign, shownDesign, onSave }: Props) {
               <DesignStatusText kind={kind} myDesign={myDesign} shownDesign={shownDesign} />
             </div>
             {save.isSuccess && <Notice tone="success">{texts.savedMessage}</Notice>}
-            <Button variant="secondary" onClick={() => setIsEditing(true)}>
+            <Button variant={myDesign === null ? "success" : "secondary"} onClick={() => setIsEditing(true)}>
               {myDesign === null ? texts.startButton : texts.editButton}
             </Button>
           </>

@@ -8,9 +8,11 @@ from ninja import Router
 from apps.adminpanel.permissions import is_admin_session
 from apps.common import rate_limits
 from apps.minigames import services as minigame_services
+from apps.minigames.pig_fart import live_round
 from apps.minigames.schemas import (
     MinigameInfoView,
     MinigameReplayView,
+    PigFartTapRequest,
     StartMinigameRequest,
     build_minigame_info_view,
     build_minigame_replay_view,
@@ -21,6 +23,24 @@ from apps.rooms import services as room_services
 from apps.rooms.permissions import Role, require_room_role
 
 router = Router(tags=["minigames"])
+
+
+@router.get("/predictions/{int:prediction_id}/pig-fart")
+def get_pig_fart(request: HttpRequest, prediction_id: int) -> dict[str, Any]:
+    """Read Pig Fart's public state, advancing a tap only once its deadline arrives."""
+    viewer_is_admin = is_admin_session(request)
+    round = live_round.find_visible_round(request.user, prediction_id, viewer_is_admin)
+    if live_round.is_advance_due(round):
+        minigame_services.play_round(round.pk)
+        round = live_round.find_visible_round(request.user, prediction_id, viewer_is_admin)
+    return live_round.public_state(round)
+
+
+@router.post("/predictions/{int:prediction_id}/pig-fart/tap")
+def tap_pig_fart(request: HttpRequest, prediction_id: int, payload: PigFartTapRequest) -> dict[str, Any]:
+    """Tap the pig on the signed-in player's turn."""
+    round = live_round.find_visible_round(request.user, prediction_id, is_admin_session(request))
+    return live_round.public_state(live_round.manual_tap(request.user, round, payload.tap_count))
 
 
 @router.get("/minigames", response=list[MinigameInfoView])
