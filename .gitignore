@@ -15,6 +15,7 @@ backend/media/
 
 # Private project files and original screenshots
 /.private/
+/OINKCAST FILES/
 /OINKCAST_SCREENSHOTS/
 /CLAUDE.md
 /md-files/
