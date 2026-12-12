@@ -67,8 +67,8 @@ describe("WelcomePage", () => {
 
     const { router } = renderApp("/terms");
 
-    // The username shows in the top bar once the server has said who is logged in.
-    await screen.findByText("piggy_7ctzkn");
+    // The profile link appears once the server has said who is logged in.
+    await screen.findByRole("link", { name: "Your profile" });
     expect(router.state.location.pathname).toBe("/terms");
   });
 

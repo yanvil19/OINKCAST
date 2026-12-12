@@ -30,12 +30,34 @@ describe("HeaderAccount", () => {
   });
 
   it("shows my own frame once players may see it", async () => {
-    fakeApi({ "GET /api/me": { status: 200, body: sampleMe({ frame: sampleDesign("#D0E8C5") }) } });
+    fakeApi({
+      "GET /api/me": {
+        status: 200,
+        body: sampleMe({ username: "oinker", frame: sampleDesign("#D0E8C5") }),
+      },
+    });
 
     renderApp("/");
 
     const profileLink = await screen.findByRole("link", { name: "Your profile" });
     expect(profileLink.querySelector("rect")).toHaveAttribute("fill", "#D0E8C5");
+    expect(profileLink).not.toHaveTextContent("oinker");
+  });
+
+  it("toggles the speaker between sound waves and a muted slash", async () => {
+    fakeApi({ "GET /api/me": { status: 200, body: sampleMe() } });
+    const { user } = renderApp("/");
+
+    const button = await screen.findByRole("button", { name: "Mute sounds", pressed: false });
+    expect(button.querySelector('path[d="M3 3l18 18"]')).not.toBeInTheDocument();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button.querySelector('path[d="M3 3l18 18"]')).toBeInTheDocument();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(button.querySelector('path[d="M3 3l18 18"]')).not.toBeInTheDocument();
   });
 
   it("links players to their profile, where they log out, instead of a Log out button", async () => {

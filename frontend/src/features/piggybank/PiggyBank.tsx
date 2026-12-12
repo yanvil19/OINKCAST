@@ -1,5 +1,5 @@
 import { CoinIcon } from "../../components/CoinIcon";
-import { PiggyFace } from "../../components/PiggyFace";
+import { BlinkingPiggyFace, PiggyFace } from "../../components/PiggyFace";
 
 const PIGGY_SCALE = 6;
 
@@ -24,8 +24,16 @@ export function PiggyBank({ balance, bounceCount }: Props) {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       {/* A new key restarts the bounce each time coins drop in. */}
-      <div key={bounceCount} className={`text-ink ${bounceAnimation}`}>
-        {isEmpty ? <PiggyFace scale={PIGGY_SCALE} mood="sad" className="block" /> : <BlinkingPiggyFace />}
+      <div
+        key={bounceCount}
+        data-testid={isEmpty ? undefined : "blinking-piggy"}
+        className={`text-ink ${bounceAnimation}`}
+      >
+        {isEmpty ? (
+          <PiggyFace scale={PIGGY_SCALE} mood="sad" className="block" />
+        ) : (
+          <BlinkingPiggyFace scale={PIGGY_SCALE} />
+        )}
       </div>
 
       <div className="space-y-1">
@@ -41,24 +49,6 @@ export function PiggyBank({ balance, bounceCount }: Props) {
           Your piggy is empty. Come back tomorrow for your gift.
         </p>
       )}
-    </div>
-  );
-}
-
-/**
- * The happy piggy, blinking now and then while it waits (STYLES.md section 8, "Idle"). Two
- * faces take turns: eyes open most of the time, then eyes shut for a moment. With reduced
- * motion only the open eyes show.
- */
-function BlinkingPiggyFace() {
-  return (
-    <div data-testid="blinking-piggy" className="relative">
-      <PiggyFace scale={PIGGY_SCALE} className="block motion-safe:animate-piggy-eyes-open" />
-      <PiggyFace
-        scale={PIGGY_SCALE}
-        mood="sleepy"
-        className="absolute inset-0 opacity-0 motion-safe:animate-piggy-eyes-shut"
-      />
     </div>
   );
 }

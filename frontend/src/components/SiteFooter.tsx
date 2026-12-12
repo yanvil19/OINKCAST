@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { version } from "../../package.json";
 import { COINS_DISCLAIMER } from "../features/legal/coinsDisclaimer";
 import { ThemeToggle } from "../features/theme/ThemeToggle";
 
@@ -34,9 +35,11 @@ export function SiteFooter() {
           </ul>
         </nav>
 
-        {/* The copyright and the theme toggle share one line, centered on each other. */}
-        <div className="flex items-center justify-between gap-4">
-          <p className="mono-label text-ink-faint">© 2026 Oinkcast</p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mono-label text-ink-faint">
+            <p>© 2026 Oinkcast</p>
+            <p>v{version}</p>
+          </div>
           <ThemeToggle />
         </div>
       </div>

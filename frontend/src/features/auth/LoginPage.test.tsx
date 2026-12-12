@@ -51,7 +51,7 @@ describe("LoginPage", () => {
     await logInWithEmail(user);
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
-    expect(await screen.findByText("oinker")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Welcome back, oinker" })).toBeInTheDocument();
     const loginRequest = sentRequests.find((request) => request.path === "/_allauth/browser/v1/auth/login");
     expect(loginRequest?.body).toEqual({ email: "oinker@example.com", password: "oink-oink-123" });
   });

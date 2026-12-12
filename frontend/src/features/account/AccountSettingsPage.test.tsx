@@ -56,9 +56,7 @@ describe("AccountSettingsPage", () => {
     await user.click(screen.getByRole("button", { name: "Change username" }));
 
     expect(await screen.findByText("Your new username is saved.")).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("link", { name: "Your profile" })).getByText("piggy_star"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Your profile" })).toHaveAttribute("title", "piggy_star");
     const usernameChange = sentRequests.find((request) => request.method === "PATCH");
     expect(usernameChange?.body).toEqual({ username: "piggy_star" });
   });
