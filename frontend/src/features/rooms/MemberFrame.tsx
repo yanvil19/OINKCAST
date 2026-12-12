@@ -34,7 +34,7 @@ export function MemberFrame({ room, member }: Props) {
         aria-label={`Look at ${member.user.username}'s frame`}
         title="Look at this frame"
         onClick={() => setIsDialogOpen(true)}
-        className="flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-page"
+        className="flex size-11 shrink-0 items-center justify-center rounded-md button-hover-fill-page"
       >
         <FrameIcon frame={member.frame} size="small" />
       </button>

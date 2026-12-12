@@ -358,7 +358,7 @@ How it works:
 - Connect to `wss://api.oinkcast.com/ws/rooms/<roomId>/` when a room page opens (members only).
 - Events received: `prediction_created`, `pick_made` (new totals), `prediction_locked`, `prediction_resolved`, `prediction_cancelled`, `prediction_removed`, `member_joined`, `member_left`, `room_updated`, `room_deleted`.
 - Each event carries `server_time` for clock correction.
-- **Auto-reconnect** with backoff, then re-fetch the room's current state.
+- **Auto-reconnect** with backoff. Refresh the room snapshot whenever the server confirms the subscription, including the first successful connection.
 - **Phones:** a phone that sleeps, switches apps or moves between Wi-Fi and mobile data can lose its connection without the page hearing about it. Coming back after 30 seconds or more, coming back while waiting for the next try, or getting online again reconnects right away.
 - The socket only receives. Every action goes through the normal API.
 - How it's built:

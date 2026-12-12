@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import pytest
+from django.core.management import call_command
 from django.db.models import Sum
 
 from apps.accounts.models import User
@@ -16,6 +17,7 @@ from apps.predictions.models import Prediction
 from apps.realtime import broadcast
 from apps.rooms.errors import NotRoomModError
 from apps.rooms.models import Room
+from apps.sitesettings.services import get_system_settings
 from conftest import answer_ids, balance_of, make_pick, move_lock_time_to_the_past, owner_of
 
 PIG_RACE = "pig_race"
@@ -238,6 +240,25 @@ def test_due_rounds_with_my_picks_are_played_when_i_look(make_user, make_room, s
     played_count = minigame_services.play_due_rounds(user_id=member.pk)
 
     assert played_count == 1
+
+
+def test_refund_command_plays_overdue_minigames_and_refunds_questions(
+    make_room, make_prediction, start_pig_race
+) -> None:
+    room = make_room()
+    race = start_pig_race(room=room)
+    question = make_prediction(room=room)
+    overdue_days = get_system_settings().overdue_refund_days
+    move_lock_time_to_the_past(race, days=overdue_days)
+    move_lock_time_to_the_past(question, days=overdue_days)
+
+    call_command("refund_overdue_predictions")
+
+    race.refresh_from_db()
+    question.refresh_from_db()
+    assert race.minigame_round.is_played
+    assert race.status == Prediction.Status.RESOLVED
+    assert question.cancel_reason == Prediction.CancelReason.OVERDUE
 
 
 # --- API --------------------------------------------------------------------

@@ -8,5 +8,15 @@ import { TEXT_LINK_CLASSES } from "./TextLink";
  * another account"). It's `type="button"` unless told otherwise, so it never submits a form by accident.
  */
 export function TextButton({ type = "button", className, ...buttonProps }: ComponentProps<"button">) {
-  return <button type={type} className={joinClassNames(TEXT_LINK_CLASSES, className)} {...buttonProps} />;
+  return (
+    <button
+      type={type}
+      className={joinClassNames(
+        TEXT_LINK_CLASSES,
+        "rounded-sm [--button-cap-radius:11px] [--button-inset-x:-4px]",
+        className,
+      )}
+      {...buttonProps}
+    />
+  );
 }

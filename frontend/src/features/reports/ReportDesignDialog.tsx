@@ -65,7 +65,7 @@ export function ReportDesignDialog({ title, thanksText, sendReport, onClose }: P
           {REASON_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 transition-colors has-checked:border-ink has-checked:bg-surface"
+              className="pixel-button flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 button-edge-line button-fill-page has-checked:button-edge-ink has-checked:button-fill-surface"
             >
               <input
                 type="radio"

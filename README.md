@@ -78,7 +78,7 @@ uvicorn config.asgi:application --reload    # http://localhost:8000
   their free limits. Without a key, AI features act as unavailable: coin designs,
   pixel frames and public names wait for an admin to review them.
 - API docs (only with `DEBUG=true`): http://localhost:8000/api/docs
-- Refund forgotten predictions (run every hour in production):
+- Play due minigames and refund forgotten questions (run every hour in production):
   `python manage.py refund_overdue_predictions`
 - Is everything set for production? `python manage.py check --deploy` (HOSTING.md section 4)
 - First Super Admin: `python manage.py createsuperuser`, log in, finish the welcome step,

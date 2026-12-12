@@ -319,7 +319,7 @@ Actions that need a reason use `POST .../delete` or `POST .../remove` with a JSO
 - **Lock now** (`POST /predictions/{id}/lock`): sets `locks_at` to now and sends `prediction_locked`.
 - **Resolving before the timer ends** locks the prediction first, in the same transaction.
 - Resolve and cancel only work once.
-- **Forgotten predictions:** an open prediction still unresolved `overdue_refund_days` (default 7) after `locks_at` is cancelled and refunded with `cancel_reason = overdue`. V1 has no background jobs, so this runs:
+- **Forgotten predictions:** an open question still unresolved `overdue_refund_days` (default 7) after `locks_at` is cancelled and refunded with `cancel_reason = overdue`. V1 has no background jobs, so this runs:
   - when anyone loads that room's predictions
   - when someone with a pick in it loads `/me` or `/piggybank`
   - with `python manage.py refund_overdue_predictions` (manual, or an outside cron)

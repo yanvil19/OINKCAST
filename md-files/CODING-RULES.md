@@ -16,6 +16,7 @@ Readable code beats short code. If making code shorter makes it harder to unders
 2. Check the **version label** (🟢 V1, 🔵 V2, ⚪ Later). **Only build what belongs to the current version.** Don't add V2 features while working on V1.
 3. If the docs don't answer something, or two docs disagree, **stop and ask** instead of guessing. Don't invent rules about coins, permissions or money.
 4. Look at existing code first and follow its patterns.
+5. Check the [lessons learned log](../LESSONS.md) for earlier mistakes in this area. When you discover a bug, encounter a project-specific error, or receive a correction about design, code, or logic, add or update its entry during the same task.
 
 ---
 

@@ -4,6 +4,7 @@ import { PresenceHeartbeat } from "../features/landing/PresenceHeartbeat";
 import { WelcomeStepGate } from "../features/onboarding/WelcomeStepGate";
 import { ThemePaintCursor } from "../features/theme/ThemePaintCursor";
 import { MaintenanceBanner } from "./MaintenanceBanner";
+import { PixelBackground } from "./PixelBackground";
 import { ServerWakeUpLoader } from "./ServerWakeUpLoader";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -16,7 +17,8 @@ export function AppLayout() {
       {/* Full width with its own background, so the theme paint covers the whole middle
           of the page, not only the centered column (themePaint.ts). Clipped sideways, so a
           prediction card swinging out past the screen's edge can't make the page wider (PredictionDeck). */}
-      <main data-theme-paint-part="main" className="flex-1 overflow-x-clip bg-page">
+      <main data-theme-paint-part="main" className="relative isolate flex-1 overflow-x-clip bg-page">
+        <PixelBackground />
         <MaintenanceBanner />
         <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-16">
           <WelcomeStepGate>

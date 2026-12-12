@@ -15,7 +15,7 @@ type Props<Value extends string> = {
 };
 
 /**
- * A row of buttons in a `rounded-full` pill where one is chosen (like the theme toggle), e.g.
+ * A row of buttons in a bordered group where one is chosen (like the theme toggle), e.g.
  * "Active" and "Past" predictions. The chosen one is Ink with Page text, and says so to screen
  * readers with `aria-pressed`.
  */
@@ -30,7 +30,7 @@ export function SegmentedControl<Value extends string>({
     <div
       role="group"
       aria-label={label}
-      className={joinClassNames("inline-flex rounded-full border border-line bg-page p-1", className)}
+      className={joinClassNames("inline-flex rounded-lg border border-line bg-page p-1", className)}
     >
       {options.map((option) => {
         const isChosen = option.value === value;
@@ -41,8 +41,10 @@ export function SegmentedControl<Value extends string>({
             aria-pressed={isChosen}
             onClick={() => onChange(option.value)}
             className={joinClassNames(
-              "min-h-11 flex-1 rounded-full px-5 font-medium transition-colors",
-              isChosen ? "bg-ink text-page" : "text-ink-soft hover:bg-surface hover:text-ink",
+              "min-h-11 flex-1 rounded-sm px-5 font-medium transition-colors",
+              isChosen
+                ? "text-page button-fill-ink"
+                : "text-ink-soft button-hover-fill-surface hover:text-ink",
             )}
           >
             {option.label}

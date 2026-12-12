@@ -10,12 +10,10 @@ const THEME_OPTIONS: { preference: ThemePreference; label: string; icon: ReactNo
   { preference: "dark", label: "Dark", icon: <MoonIcon /> },
 ];
 
-// The buttons look small (32px tall), but each one is 44px wide and an invisible strip above
-// and below (the `after:` part) makes it 44px tall to tap (STYLES.md section 11).
+// The 32px face sits inside a 44px tap target (STYLES.md section 11).
 const OPTION_CLASSES =
-  "relative inline-flex h-8 w-11 items-center justify-center rounded-full transition-colors " +
-  "after:absolute after:inset-x-0 after:-inset-y-1.5";
-const SELECTED_OPTION_CLASSES = `${OPTION_CLASSES} bg-ink text-page`;
+  "-my-1.5 inline-flex h-11 w-11 items-center justify-center rounded-sm transition-colors [--button-cap-radius:16px] [--button-inset-y:6px]";
+const SELECTED_OPTION_CLASSES = `${OPTION_CLASSES} button-fill-ink text-page`;
 const OTHER_OPTION_CLASSES = `${OPTION_CLASSES} text-ink-faint hover:text-ink`;
 
 /** Lets the visitor pick the light or dark theme, or follow their device (STYLES.md section 1). */
@@ -23,7 +21,7 @@ export function ThemeToggle() {
   const { preference, choosePreference } = useThemePreference();
 
   return (
-    <div role="group" aria-label="Color theme" className="inline-flex rounded-full border border-line p-0.5">
+    <div role="group" aria-label="Color theme" className="inline-flex rounded-md border border-line p-0.5">
       {THEME_OPTIONS.map((option) => {
         const isSelected = option.preference === preference;
         let optionClasses = OTHER_OPTION_CLASSES;

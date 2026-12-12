@@ -157,12 +157,12 @@ function PersonFilters({ filters, entries, onChange }: PersonFiltersProps) {
 
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-surface py-1 pr-1 pl-3 text-sm text-ink">
+    <span className="inline-flex items-center gap-1 rounded-md bg-surface py-1 pr-1 pl-3 text-sm text-ink">
       {label}
       <button
         type="button"
         aria-label={`Remove filter ${label}`}
-        className="flex size-8 items-center justify-center rounded-full hover:bg-page"
+        className="flex size-8 items-center justify-center rounded-sm [--button-cap-radius:16px] button-hover-fill-page"
         onClick={onRemove}
       >
         <CloseIcon />

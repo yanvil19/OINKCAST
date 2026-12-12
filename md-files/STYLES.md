@@ -151,7 +151,9 @@ Checked against WCAG contrast (4.5:1 for normal text, 3:1 for input borders and 
 
 ### Corners
 - Cards, panels and modals: `rounded-xl`
-- Buttons, badges and toggles: `rounded-full`
+- Buttons, button links, and bordered choices: `rounded-md` (6px).
+- Segmented and theme buttons: `rounded-sm` (4px) inside a lightly rounded group.
+- Status badges and dots: `rounded-full`.
 - Inputs: `rounded-lg`
 - Small chips and keyboard keys: `rounded-md`
 
@@ -265,7 +267,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 
 | Component | Look |
 |---|---|
-| `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-full`. `ButtonLink` is the same look for a link to another page (e.g. "Log in" after verifying an email) |
+| `Button` | Primary: Ink with Page text. Secondary: Page with an Ink Faint border and Ink text. Danger: Rose with On Pastel text. `rounded-md`. `ButtonLink` is the same look for a link to another page (e.g. "Log in" after verifying an email) |
 | `Card` | Page background, Line border, `rounded-xl`, `shadow-card`, `p-4`/`p-6` |
 | `CardPage` | A narrow page (`max-w-md`): an optional `BackLink`, a `mono-label` label, the h1, the content in a Card, and an optional line under it (e.g. "New to Oinkcast? Make an account"). Used by the login and account settings pages |
 | `BackLink` | *"Back to ..."* at the top of a page, above its label (FRONTEND.md section 3): a left arrow icon and `text-sm` Ink Soft text, Ink on hover, 44px tall to tap. No underline: it stands on its own line with an arrow, not inside text |
@@ -276,7 +278,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `Notice` | A short message inside a page (form errors, "check your inbox"): Rose for errors, Sky for info, Mint for success ("saved"), Peach for warnings, On Pastel text, `rounded-lg` |
 | `TextButton` | A button that looks like a text link (underlined), for small actions inside a sentence, e.g. "Log in with another account" |
 | `AnswerBar` (prediction bar) | Line-bordered Surface track, filled with the answer's pastel to the answer's share of the players who picked; above it the label and the votes ("3 votes [75%]", pixel font), below it the answer's coins (`mono-label`). The text sits above and below the track, never on the fill, so it reads well in both themes |
-| `SegmentedControl` | A row of buttons in a `rounded-full` Line-bordered pill where one is chosen (Ink with Page text), e.g. "Active / Past" predictions |
+| `SegmentedControl` | A row of `rounded-sm` buttons inside a `rounded-lg` Line-bordered group. The chosen button uses Ink with Page text (e.g. "Active / Past" predictions) |
 | `Badge` | Small `mono-label` pill: "Owner" (Ink fill, Page text), "Mod" (outline), "Locked" (outline with a lock icon) |
 | `PagedList` | A list that shows one page at a time (FRONTEND.md section 3), with `Pagination` under it. While another page loads, the page showing fades to 60% and can't be clicked |
 | `Pagination` | Under a list: Previous and Next arrow buttons (Secondary) and the page numbers between them, 44px each to tap. The page showing is Ink with Page text, the others Ink Soft (Surface on hover), and "..." stands for the pages left out. At most 7 places, so the buttons stay put from page to page. Where the list is narrow (under 512px: phones, the members on the side), `mono-label` *"Page 2 of 9"* takes the numbers' place. Not shown for a single page |
@@ -289,7 +291,7 @@ The same file also sets the page background and text color, headings in Geist Pi
 | `GiftBox` | Pixel gift sprite with a countdown or "Ready!" |
 | `Toast` | Small Card in the corner with a pastel role strip (Mint, Rose, Peach, Sky) |
 | `Loader` | Sleepy piggy with two pixel "z" letters that pulse gently: *"Piggy is waking up..."* |
-| `ThemeToggle` | Monitor, sun and moon icon buttons (System, Light, Dark) in a small `rounded-full` pill, on the same line as the copyright in the footer (section 1). Each button has an `aria-label` and a `title` with its name. A pick that changes the colors plays the theme paint (section 10) |
+| `ThemeToggle` | Monitor, sun and moon icon buttons (System, Light, Dark) with `rounded-sm` corners in a `rounded-md` group, on the same line as the copyright in the footer (section 1). Each button has an `aria-label` and a `title` with its name. A pick that changes the colors plays the theme paint (section 10) |
 | `PixelArt` | Draws a sprite from rows of characters, one per pixel, as an SVG with crisp edges. Each character maps to a color token (e.g. Ink or Page), and the size is a whole-number scale (section 5) |
 | `QrCode` | A QR code drawn with `PixelArt`, with a 4-square quiet border. Always dark squares on a light background, in both themes (the dark theme swaps Ink and Page back), because cameras read codes best that way. Screen readers skip it, so the same information shows as text next to it |
 | `PiggyFace` | The pixel piggy's face (ears, eyes, a big snout with two nostrils), 14 by 12 pixels, in the text color (`fill-current`). The eyes and snout are see-through. Moods change the eyes: happy (default), sleepy (closed, a flat line), sad (droopy) and cheering (squeezed shut with joy, "> <", reaching up into the forehead). Used next to the logo, on the pig cursor (section 8) and in the mascot moments |
@@ -348,9 +350,11 @@ That's 15 choices. The server only accepts the colors of the player's palettes (
 ## 10. Animation and Motion 🟢 V1
 
 - Short and smooth: 150 to 300ms for buttons and cards, up to about 1s for wins.
+- With a mouse, button faces and borders morph into pixelated capsules over 220ms on hover and reverse when the pointer leaves. Uneven steps trace a curve around each end. The hit area and keyboard focus outline stay in place. With reduced motion the shape changes instantly.
 - Text field icons and labels slide up onto the border in 200ms when the field is focused or filled, and move instantly with reduced motion.
 - Clickable cards lift a little on hover (`-translate-y-0.5` with `shadow-card-hover`).
 - The landing page's coin total glides to a new number in 1.2 seconds, fast at first and slowing down. With reduced motion it jumps straight there.
+- The main page background uses a faint square grid with cells close in size to the landing page world map. Monochrome clouds, pigs, coins and gifts form from the grid's own filled cells. The shapes fade in and out at different positions. With reduced motion the filled cells stay still.
 - **Theme paint:** when a pick on the theme toggle changes the colors, the pig cursor (section 8) changes the page in three steps instead of all at once:
   - The header, then the main section, then the footer. For each part the cursor drags a selection box from the part's top-left corner to its bottom-right corner in 800ms, then moves to the next part in 250ms. With the fade out at the end, the whole effect takes 3 seconds.
   - The selection box stretches from the part's top-left corner to the cursor's tip. The cursor goes all the way to the corner, even past the window's edge, so the box covers the whole part.

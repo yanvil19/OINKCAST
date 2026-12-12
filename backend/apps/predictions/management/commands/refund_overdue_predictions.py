@@ -9,12 +9,15 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 
+from apps.minigames.services import play_due_rounds
 from apps.predictions.services import refund_overdue_predictions
 
 
 class Command(BaseCommand):
-    help = "Cancel and refund predictions still open overdue_refund_days after they locked."
+    help = "Play due minigames, then cancel and refund forgotten questions."
 
     def handle(self, *args: Any, **options: Any) -> None:
+        played_count = play_due_rounds()
         refunded_count = refund_overdue_predictions()
+        self.stdout.write(self.style.SUCCESS(f"Played {played_count} minigame round(s)."))
         self.stdout.write(self.style.SUCCESS(f"Refunded {refunded_count} forgotten prediction(s)."))

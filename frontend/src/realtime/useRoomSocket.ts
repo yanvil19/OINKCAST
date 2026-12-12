@@ -25,8 +25,6 @@ type Options = {
   /** Only members can connect (FRONTEND.md section 13). */
   isEnabled: boolean;
   onEvent: (event: RoomEvent) => void;
-  /** Events may have been missed while the connection was down, so load the room again. */
-  onReconnect: () => void;
 };
 
 /** `wss://api.oinkcast.com/ws/rooms/7/` in production, or this site's own host on a laptop (Vite forwards /ws). */
@@ -45,11 +43,10 @@ export function roomSocketUrl(roomId: number): string {
  * and loads the room again once it's back. Coming back to the page (a phone waking up) or back
  * online doesn't wait for the next try.
  */
-export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Options): RoomSocketStatus {
+export function useRoomSocket({ roomId, isEnabled, onEvent }: Options): RoomSocketStatus {
   const [status, setStatus] = useState<RoomSocketStatus>("connecting");
   // Always call the latest handlers, without opening a new connection when they change.
   const handleEvent = useEffectEvent(onEvent);
-  const handleReconnect = useEffectEvent(onReconnect);
 
   useEffect(() => {
     if (!isEnabled) {
@@ -59,7 +56,6 @@ export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Optio
     let socket: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let failedTries = 0;
-    let hasBeenLive = false;
     let isRefusedByServer = false;
     let hiddenSince: number | null = null;
 
@@ -67,21 +63,17 @@ export function useRoomSocket({ roomId, isEnabled, onEvent, onReconnect }: Optio
       retryTimer = null;
       socket = new WebSocket(roomSocketUrl(roomId));
 
-      socket.onopen = () => {
-        failedTries = 0;
-        setStatus("live");
-        if (hasBeenLive) {
-          handleReconnect();
-        }
-        hasBeenLive = true;
-      };
-
       socket.onmessage = (message: MessageEvent) => {
         if (typeof message.data !== "string") {
           return;
         }
         const event = parseRoomEvent(message.data);
         if (event !== null) {
+          // The server sends this after subscribing the socket to the room.
+          if (event.type === "connected") {
+            failedTries = 0;
+            setStatus("live");
+          }
           handleEvent(event);
         }
       };

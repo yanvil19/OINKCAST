@@ -4,13 +4,14 @@ import { joinClassNames } from "../../components/joinClassNames";
 import { PixelRadio } from "../../components/PixelRadio";
 
 const OPTION_CLASSES =
-  "flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink";
+  "pixel-button flex cursor-pointer items-start gap-3 rounded-md p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink";
 // The chosen answer gets an Ink border and ring (two pixels thick) on Surface, so it stands out
 // in both themes without relying on the answer's pastel color.
-const CHOSEN_CLASSES = "border-ink bg-surface ring-1 ring-ink";
-const NOT_CHOSEN_CLASSES = "border-line hover:border-line-strong hover:bg-surface";
+const CHOSEN_CLASSES = "button-edge-ink button-fill-surface [--button-face-inset:1px]";
+const NOT_CHOSEN_CLASSES =
+  "button-edge-line button-fill-page hover:button-edge-line-strong button-hover-fill-surface";
 // After the first pick the answer can't change, so the other answers can't be chosen.
-const LOCKED_OUT_CLASSES = "cursor-default border-line";
+const LOCKED_OUT_CLASSES = "cursor-default button-edge-line button-fill-page";
 
 type Props = {
   /** The radio group's name, the same for every answer of one prediction. */

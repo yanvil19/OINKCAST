@@ -63,7 +63,7 @@ type OptionProps = {
 /** A radio button as a card: the whole card is clickable, and the chosen one gets an Ink border. */
 function VisibilityOption({ value, chosenValue, onChoose, icon, title, description }: OptionProps) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 transition-colors has-checked:border-ink has-checked:bg-surface">
+    <label className="pixel-button flex cursor-pointer items-start gap-3 rounded-md p-4 button-edge-line button-fill-page has-checked:button-edge-ink has-checked:button-fill-surface">
       <input
         type="radio"
         name="visibility"

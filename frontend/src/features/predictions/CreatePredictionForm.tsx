@@ -189,7 +189,7 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
                     type="button"
                     aria-label={`Remove answer ${answerNumber}`}
                     onClick={() => removeAnswer(answer.key)}
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-ink-faint text-ink transition hover:bg-surface"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink button-edge-ink-faint button-fill-page button-hover-fill-surface"
                   >
                     <CloseIcon />
                   </button>

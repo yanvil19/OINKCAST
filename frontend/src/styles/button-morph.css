@@ -1,0 +1,133 @@
+/* Keep the drawing on two noninteractive layers so the hit area and focus outline stay in place. */
+@layer components {
+  :where(button, .pixel-button) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  :where(button, .pixel-button)::before,
+  :where(button, .pixel-button)::after {
+    /* The wider steps at the top and narrower steps at the side trace a rounded cap. */
+    --cap-x: 0px;
+    --cap-y: 0%;
+    --cap-x-outer: var(--cap-x);
+    --cap-x-upper: calc(var(--cap-x) * 0.61);
+    --cap-x-middle: calc(var(--cap-x) * 0.37);
+    --cap-x-lower: calc(var(--cap-x) * 0.18);
+    --cap-x-inner: calc(var(--cap-x) * 0.07);
+    --cap-y-upper: calc(var(--cap-y) * 0.12);
+    --cap-y-middle: calc(var(--cap-y) * 0.27);
+    --cap-y-lower: calc(var(--cap-y) * 0.47);
+    --cap-y-inner: calc(var(--cap-y) * 0.7);
+    --cap-y-end: calc(var(--cap-y) * 0.88);
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    content: "";
+    clip-path: polygon(
+      calc(100% - var(--cap-x-outer)) 0,
+      calc(100% - var(--cap-x-outer)) var(--cap-y-upper),
+      calc(100% - var(--cap-x-upper)) var(--cap-y-upper),
+      calc(100% - var(--cap-x-upper)) var(--cap-y-middle),
+      calc(100% - var(--cap-x-middle)) var(--cap-y-middle),
+      calc(100% - var(--cap-x-middle)) var(--cap-y-lower),
+      calc(100% - var(--cap-x-lower)) var(--cap-y-lower),
+      calc(100% - var(--cap-x-lower)) var(--cap-y-inner),
+      calc(100% - var(--cap-x-inner)) var(--cap-y-inner),
+      calc(100% - var(--cap-x-inner)) var(--cap-y-end),
+      100% var(--cap-y-end),
+      100% calc(100% - var(--cap-y-end)),
+      calc(100% - var(--cap-x-inner)) calc(100% - var(--cap-y-end)),
+      calc(100% - var(--cap-x-inner)) calc(100% - var(--cap-y-inner)),
+      calc(100% - var(--cap-x-lower)) calc(100% - var(--cap-y-inner)),
+      calc(100% - var(--cap-x-lower)) calc(100% - var(--cap-y-lower)),
+      calc(100% - var(--cap-x-middle)) calc(100% - var(--cap-y-lower)),
+      calc(100% - var(--cap-x-middle)) calc(100% - var(--cap-y-middle)),
+      calc(100% - var(--cap-x-upper)) calc(100% - var(--cap-y-middle)),
+      calc(100% - var(--cap-x-upper)) calc(100% - var(--cap-y-upper)),
+      calc(100% - var(--cap-x-outer)) calc(100% - var(--cap-y-upper)),
+      calc(100% - var(--cap-x-outer)) 100%,
+      var(--cap-x-outer) 100%,
+      var(--cap-x-outer) calc(100% - var(--cap-y-upper)),
+      var(--cap-x-upper) calc(100% - var(--cap-y-upper)),
+      var(--cap-x-upper) calc(100% - var(--cap-y-middle)),
+      var(--cap-x-middle) calc(100% - var(--cap-y-middle)),
+      var(--cap-x-middle) calc(100% - var(--cap-y-lower)),
+      var(--cap-x-lower) calc(100% - var(--cap-y-lower)),
+      var(--cap-x-lower) calc(100% - var(--cap-y-inner)),
+      var(--cap-x-inner) calc(100% - var(--cap-y-inner)),
+      var(--cap-x-inner) calc(100% - var(--cap-y-end)),
+      0 calc(100% - var(--cap-y-end)),
+      0 var(--cap-y-end),
+      var(--cap-x-inner) var(--cap-y-end),
+      var(--cap-x-inner) var(--cap-y-inner),
+      var(--cap-x-lower) var(--cap-y-inner),
+      var(--cap-x-lower) var(--cap-y-lower),
+      var(--cap-x-middle) var(--cap-y-lower),
+      var(--cap-x-middle) var(--cap-y-middle),
+      var(--cap-x-upper) var(--cap-y-middle),
+      var(--cap-x-upper) var(--cap-y-upper),
+      var(--cap-x-outer) var(--cap-y-upper),
+      var(--cap-x-outer) 0
+    );
+  }
+
+  :where(button, .pixel-button)::before {
+    inset: calc(var(--button-inset-y, 0px) - var(--button-stroke, 0px))
+      calc(var(--button-inset-x, 0px) - var(--button-stroke, 0px));
+    background-color: var(--button-edge, transparent);
+  }
+
+  :where(button, .pixel-button)::after {
+    inset: calc(var(--button-inset-y, 0px) + var(--button-face-inset, 0px))
+      calc(var(--button-inset-x, 0px) + var(--button-face-inset, 0px));
+    background-color: var(--button-fill, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :where(button, .pixel-button):where(
+        :hover:not(:disabled, [aria-disabled="true"], :has(input:disabled))
+      )::before,
+    :where(button, .pixel-button):where(
+        :hover:not(:disabled, [aria-disabled="true"], :has(input:disabled))
+      )::after {
+      --cap-x: min(var(--button-cap-radius, 22px), 50%);
+      --cap-y: 50%;
+      border-radius: 0;
+    }
+
+    :where(button, .pixel-button):where(
+        :hover:not(:disabled, [aria-disabled="true"], :has(input:disabled))
+      )::after {
+      background-color: var(
+        --button-hover-fill,
+        var(--button-fill, color-mix(in srgb, var(--color-ink) 7%, transparent))
+      );
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :where(button, .pixel-button)::before,
+      :where(button, .pixel-button)::after {
+        transition:
+          clip-path 220ms ease,
+          border-radius 220ms ease,
+          background-color 150ms ease;
+      }
+    }
+  }
+}
+
+@utility button-fill-* {
+  --button-fill: --value(--color-*);
+}
+
+@utility button-hover-fill-* {
+  --button-hover-fill: --value(--color-*);
+}
+
+@utility button-edge-* {
+  --button-edge: --value(--color-*);
+  --button-stroke: 1px;
+  border: 1px solid transparent;
+}

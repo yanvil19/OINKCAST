@@ -15,6 +15,7 @@ import {
 
 const SERVER_TIME = "2026-11-20T12:00:00Z";
 const LOST_CONNECTION = 1006;
+const CONNECTED = { type: "connected", room_id: 7, server_time: SERVER_TIME };
 const NOT_A_MEMBER = 4403;
 const TOO_MANY_OPEN_TABS = 4429;
 // The first retry waits 1 to 1.5 seconds.
@@ -190,10 +191,60 @@ describe("Live room updates", () => {
     expect(screen.getByText("Live updates paused. Trying to reconnect...")).toBeInTheDocument();
     await waitFor(() => expect(FakeWebSocket.createdSockets).toHaveLength(2), RETRY_WAIT);
     latestSocket().open();
+    latestSocket().receive(CONNECTED);
     expect(screen.queryByText("Live updates paused. Trying to reconnect...")).not.toBeInTheDocument();
     await waitFor(() => {
       expect(countRequests(sentRequests, "GET", "/api/rooms/7")).toBeGreaterThan(roomLoadsBefore);
     });
+  });
+
+  it("loads changes missed before the first successful subscription", async () => {
+    let question = "Will the movie start on time?";
+    fakeApi(
+      roomAnswers({
+        extraAnswers: {
+          "GET /api/rooms/7/predictions": () => ({
+            status: 200,
+            body: samplePage([samplePrediction({ question })]),
+          }),
+        },
+      }),
+    );
+    renderApp("/rooms/7");
+    await screen.findByRole("article", { name: question });
+
+    latestSocket().closeFromServer(LOST_CONNECTION);
+    question = "Which movie will play next?";
+    comeBackOnline();
+    latestSocket().open();
+    expect(screen.getByText("Live updates paused. Trying to reconnect...")).toBeInTheDocument();
+    latestSocket().receive(CONNECTED);
+
+    expect(await screen.findByRole("article", { name: question })).toBeInTheDocument();
+  });
+
+  it("discards a prediction list that started loading before the server confirmed the subscription", async () => {
+    const oldList = { status: 200, body: samplePage([samplePrediction()]) };
+    const newQuestion = "Which movie will play next?";
+    const newList = { status: 200, body: samplePage([samplePrediction({ question: newQuestion })]) };
+    let releaseOldList = () => {};
+    const pending = new Promise<void>((resolve) => {
+      releaseOldList = resolve;
+    });
+    const predictions = vi
+      .fn()
+      .mockImplementationOnce(() => pending.then(() => oldList))
+      .mockResolvedValue(newList);
+    fakeApi(roomAnswers({ extraAnswers: { "GET /api/rooms/7/predictions": predictions } }));
+    renderApp("/rooms/7");
+    await waitFor(() => expect(predictions).toHaveBeenCalled());
+
+    latestSocket().open();
+    latestSocket().receive(CONNECTED);
+    await screen.findByRole("article", { name: newQuestion });
+    await act(async () => releaseOldList());
+
+    expect(screen.getByRole("article", { name: newQuestion })).toBeInTheDocument();
   });
 
   it("connects again when a phone wakes up after a while, and loads the room again", async () => {
@@ -206,6 +257,7 @@ describe("Live room updates", () => {
     expect(socket.isClosedByPage).toBe(true);
     expect(FakeWebSocket.createdSockets).toHaveLength(2);
     latestSocket().open();
+    latestSocket().receive(CONNECTED);
     await waitFor(() => {
       expect(countRequests(sentRequests, "GET", "/api/rooms/7")).toBeGreaterThan(roomLoadsBefore);
     });

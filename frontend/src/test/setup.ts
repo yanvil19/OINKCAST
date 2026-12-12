@@ -1,11 +1,14 @@
 // Runs before every test file (see `test.setupFiles` in vite.config.ts).
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import { fakeApi, takeUnansweredRequests } from "./fakeApi";
 import { fakeDeviceColorScheme } from "./fakeDeviceColorScheme";
 import { FakeWebSocket } from "./fakeWebSocket";
+
+// Full-page tests can load a lazy route and several queries before an element appears.
+configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom can't scroll, and React Router's <ScrollRestoration> scrolls on every page change.
 // Without this, each test prints "Not implemented: Window's scrollTo() method".

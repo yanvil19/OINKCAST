@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import { drawableColor, type PixelColor, type PixelDesign } from "../../components/pixelDesign";
 import { pixelAfterArrowKey } from "./drawing";
@@ -116,8 +116,8 @@ export function PixelBoard({
             onFocus={() => setKeyboardPixel(pixelIndex)}
             // See-through pixels show the page. The focused one sits above its neighbors, so
             // they don't cover its outline.
-            className="relative aspect-square bg-page focus-visible:z-10"
-            style={{ backgroundColor: drawableColor(color) ?? undefined }}
+            className="relative aspect-square [--button-cap-radius:4px] button-fill-page focus-visible:z-10"
+            style={{ "--button-fill": drawableColor(color) ?? undefined } as CSSProperties}
           />
         ))}
       </div>

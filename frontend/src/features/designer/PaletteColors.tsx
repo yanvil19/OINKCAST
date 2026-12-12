@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import type { Palette } from "../../api/designs";
 import { joinClassNames } from "../../components/joinClassNames";
 import { drawableColor, type PixelColor } from "../../components/pixelDesign";
@@ -57,8 +59,8 @@ function ColorButton({ name, hex, isChosen, onChoose }: ColorButtonProps) {
       title={name}
       aria-pressed={isChosen}
       onClick={() => onChoose(hex)}
-      className={joinClassNames("size-11 rounded-lg border border-line-strong", chosenClasses)}
-      style={{ backgroundColor: drawableColor(hex) ?? undefined }}
+      className={joinClassNames("size-11 rounded-md button-edge-line-strong button-fill-page", chosenClasses)}
+      style={{ "--button-fill": drawableColor(hex) ?? undefined } as CSSProperties}
     />
   );
 }

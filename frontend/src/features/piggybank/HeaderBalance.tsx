@@ -24,7 +24,7 @@ export function HeaderBalance({ me }: Props) {
       to="/"
       aria-label={label}
       title={label}
-      className="relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-2 font-pixel text-ink transition-colors hover:bg-surface"
+      className="pixel-button relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 font-pixel text-ink button-hover-fill-surface"
     >
       <CoinIcon coin={null} size="small" />
       {balanceText}

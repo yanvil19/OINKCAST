@@ -668,7 +668,8 @@ def predictions_to_refund_automatically(
     overdue_if_locked_before = clock.now() - timedelta(days=overdue_days)
 
     predictions = Prediction.objects.filter(status=Prediction.Status.OPEN).filter(
-        Q(locks_at__lte=overdue_if_locked_before) | Q(room__deleted_at__isnull=False)
+        Q(kind=Prediction.Kind.QUESTION, locks_at__lte=overdue_if_locked_before)
+        | Q(room__deleted_at__isnull=False)
     )
     if room_id is not None:
         predictions = predictions.filter(room_id=room_id)
@@ -717,7 +718,7 @@ def refund_one_forgotten_prediction(prediction_id: int) -> bool:
         overdue_if_locked_before = clock.now() - timedelta(days=overdue_days)
         if room.is_deleted:
             cancel_reason = Prediction.CancelReason.ROOM_DELETED
-        elif prediction.locks_at <= overdue_if_locked_before:
+        elif prediction.kind == Prediction.Kind.QUESTION and prediction.locks_at <= overdue_if_locked_before:
             cancel_reason = Prediction.CancelReason.OVERDUE
         else:
             return False

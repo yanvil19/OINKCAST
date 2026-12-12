@@ -81,8 +81,8 @@ function PageButton({ page, isCurrent, onChoose }: PageButtonProps) {
       aria-current={isCurrent ? "page" : undefined}
       onClick={onChoose}
       className={joinClassNames(
-        "min-h-11 min-w-11 rounded-full px-2 font-medium transition-colors",
-        isCurrent ? "bg-ink text-page" : "text-ink-soft hover:bg-surface hover:text-ink",
+        "min-h-11 min-w-11 rounded-md px-2 font-medium transition-colors",
+        isCurrent ? "text-page button-fill-ink" : "text-ink-soft button-hover-fill-surface hover:text-ink",
       )}
     >
       {pageText}

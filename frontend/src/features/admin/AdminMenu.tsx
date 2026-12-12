@@ -18,8 +18,8 @@ const MENU_ITEMS: MenuItem[] = [
   { label: "Admins", path: "/admin/admins", isExactMatch: false, isSuperAdminOnly: true },
 ];
 
-const LINK_CLASSES = "block rounded-lg px-3 py-2 whitespace-nowrap transition-colors";
-const CURRENT_PAGE_LINK_CLASSES = `${LINK_CLASSES} bg-page font-medium text-ink`;
+const LINK_CLASSES = "pixel-button block rounded-md px-3 py-2 whitespace-nowrap transition-colors";
+const CURRENT_PAGE_LINK_CLASSES = `${LINK_CLASSES} button-fill-page font-medium text-ink`;
 const OTHER_PAGE_LINK_CLASSES = `${LINK_CLASSES} text-ink-soft hover:text-ink`;
 
 type Props = {

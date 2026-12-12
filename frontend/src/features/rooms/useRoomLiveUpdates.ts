@@ -30,6 +30,10 @@ export function useRoomLiveUpdates(
 
   async function handleEvent(event: RoomEvent) {
     switch (event.type) {
+      case "connected":
+        // The HTTP snapshot can predate even the first successful subscription.
+        await refetchEverything();
+        return;
       case "prediction_created":
         await queryClient.invalidateQueries({ queryKey: predictionListQueryKey(room.id, "active") });
         return;
@@ -86,25 +90,31 @@ export function useRoomLiveUpdates(
         return;
       }
       default:
-        // "connected", and any event this version of the page doesn't know yet.
+        // An event this version of the page doesn't know yet.
         return;
     }
   }
 
   async function refetchEverything() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: roomQueryKey(room.id) }),
-      queryClient.invalidateQueries({ queryKey: membersQueryKey(room.id) }),
-      queryClient.invalidateQueries({ queryKey: roomPredictionsQueryKey(room.id) }),
-      queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
-    ]);
+    const keys = [
+      roomQueryKey(room.id),
+      membersQueryKey(room.id),
+      roomPredictionsQueryKey(room.id),
+      ME_QUERY_KEY,
+    ];
+    await Promise.all(
+      keys.map(async (queryKey) => {
+        // An initial request still in flight could return a snapshot from before the subscription.
+        await queryClient.cancelQueries({ queryKey });
+        await queryClient.invalidateQueries({ queryKey });
+      }),
+    );
   }
 
   return useRoomSocket({
     roomId: room.id,
     isEnabled: room.my_role !== null,
     onEvent: (event) => void handleEvent(event),
-    onReconnect: () => void refetchEverything(),
   });
 }
 

@@ -33,6 +33,9 @@ export default defineConfig({
     },
   },
   test: {
+    // Bound contention between full-app jsdom tests and allow for a cold route load.
+    maxWorkers: 3,
+    testTimeout: 15_000,
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
