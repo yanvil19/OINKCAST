@@ -37,7 +37,7 @@ export function JoinWithCode() {
     <form
       onSubmit={handleSubmit}
       aria-labelledby="join-with-code-heading"
-      className="space-y-4 rounded-xl bg-surface p-4 sm:p-6"
+      className="card-surface space-y-4 p-4 sm:p-6"
     >
       <h2 id="join-with-code-heading" className="text-xl">
         Have a room code?

@@ -49,7 +49,7 @@ function InvitedVisitor({ inviteCode }: Props) {
       </p>
       <div className="flex flex-col gap-3">
         <ButtonLink to="/login">Log in</ButtonLink>
-        <ButtonLink to="/signup" variant="secondary">
+        <ButtonLink to="/signup" variant="success">
           Make an account
         </ButtonLink>
       </div>

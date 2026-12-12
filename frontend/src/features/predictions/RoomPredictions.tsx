@@ -4,7 +4,7 @@ import { LONG_PAGE_SIZE } from "../../api/pagination";
 import { QUESTION_MAX_LENGTH, type PredictionListState } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
-import { FlagIcon, PlusIcon, SearchIcon } from "../../components/Icons";
+import { ClockIcon, FlagIcon, PlusIcon, SearchIcon } from "../../components/Icons";
 import { LoadError } from "../../components/LoadError";
 import { PagedList } from "../../components/PagedList";
 import { SegmentedControl, type SegmentOption } from "../../components/SegmentedControl";
@@ -13,10 +13,12 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { usePageNumber } from "../../hooks/usePageNumber";
 import { useServerNow } from "../../hooks/useServerNow";
 import { StartMinigameForm } from "../minigames/StartMinigameForm";
+import { RoomSectionCount } from "../rooms/RoomSectionCount";
 import { CreatePredictionForm } from "./CreatePredictionForm";
 import { pageOfCard, placeInDeck } from "./deckPages";
 import { PredictionCard } from "./PredictionCard";
 import { PredictionDeck } from "./PredictionDeck";
+import { PastPredictionSkeleton } from "./PastPredictionSkeleton";
 import { useDeckPages, useRoomPredictions } from "./predictionQueries";
 
 // Wait until the player stops typing before searching.
@@ -29,6 +31,7 @@ const LIST_OPTIONS: SegmentOption<PredictionListState>[] = [
 
 type Props = {
   room: RoomDetail;
+  activeCount: number | undefined;
 };
 
 /** The dialog that's open for a new prediction or minigame round, if any. */
@@ -38,7 +41,7 @@ type OpenForm = "prediction" | "minigame" | null;
  * The room's predictions (FRONTEND.md section 9): the active ones, or the past ones with their
  * results. A search box finds predictions by their question, in the list that's showing.
  */
-export function RoomPredictions({ room }: Props) {
+export function RoomPredictions({ room, activeCount }: Props) {
   const [listState, setListState] = useState<PredictionListState>("active");
   const [openForm, setOpenForm] = useState<OpenForm>(null);
   const [typedSearch, setTypedSearch] = useState("");
@@ -61,18 +64,19 @@ export function RoomPredictions({ room }: Props) {
   return (
     <section aria-labelledby="predictions-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="predictions-heading" className="text-2xl">
-          Predictions
+        <h2 className="flex items-center gap-2 text-2xl">
+          <span id="predictions-heading">Predictions</span>
+          <RoomSectionCount icon={<ClockIcon />} count={activeCount} description="ongoing" />
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           {canManage && (
-            <Button onClick={() => openNewForm("prediction")}>
+            <Button variant="success" onClick={() => openNewForm("prediction")}>
               <PlusIcon />
               New prediction
             </Button>
           )}
           {canManage && (
-            <Button variant="secondary" onClick={() => openNewForm("minigame")}>
+            <Button variant="success" onClick={() => openNewForm("minigame")}>
               <FlagIcon />
               Minigames
             </Button>
@@ -173,6 +177,10 @@ function PastPredictions({ room, search, canManage }: ListProps) {
     predictions.dataUpdatedAt,
   );
 
+  if (predictions.isPending) {
+    return <PastPredictionSkeleton />;
+  }
+
   return (
     <PagedList
       list={predictions}
@@ -211,5 +219,5 @@ function NoPredictions({ listState, search }: NoPredictionsProps) {
   } else if (listState === "past") {
     message = "No finished predictions yet.";
   }
-  return <p className="rounded-xl bg-surface p-6 text-center break-words text-ink-soft">{message}</p>;
+  return <p className="card-surface p-6 text-center break-words text-ink-soft">{message}</p>;
 }

@@ -14,7 +14,7 @@ export function ServerWakeUpLoader() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-      <div className="rounded-xl border border-line bg-page px-5 py-4 shadow-card-hover">
+      <div className="card-surface px-5 py-4 shadow-card-hover">
         <Loader />
       </div>
     </div>

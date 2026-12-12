@@ -58,13 +58,13 @@ export function DesignSettings({ kind, myDesign, shownDesign, onSave }: Props) {
         ) : (
           <>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="flex size-28 shrink-0 items-center justify-center rounded-xl bg-surface">
+              <div className="card-surface flex size-28 shrink-0 items-center justify-center">
                 <DesignIcon kind={kind} design={myDesign ?? shownDesign} size="large" />
               </div>
               <DesignStatusText kind={kind} myDesign={myDesign} shownDesign={shownDesign} />
             </div>
             {save.isSuccess && <Notice tone="success">{texts.savedMessage}</Notice>}
-            <Button variant="secondary" onClick={() => setIsEditing(true)}>
+            <Button variant={myDesign === null ? "success" : "secondary"} onClick={() => setIsEditing(true)}>
               {myDesign === null ? texts.startButton : texts.editButton}
             </Button>
           </>

@@ -64,7 +64,7 @@ function CreateRoomButton({ ownedRoomCount }: CreateRoomButtonProps) {
 
   if (maxOwnedRooms !== undefined && ownedRoomCount >= maxOwnedRooms) {
     return (
-      <Button disabled title={`You own ${maxOwnedRooms} rooms, the most allowed.`}>
+      <Button variant="success" disabled title={`You own ${maxOwnedRooms} rooms, the most allowed.`}>
         <PlusIcon />
         Create room
       </Button>
@@ -72,7 +72,7 @@ function CreateRoomButton({ ownedRoomCount }: CreateRoomButtonProps) {
   }
 
   return (
-    <ButtonLink to="/rooms/new">
+    <ButtonLink to="/rooms/new" variant="success">
       <PlusIcon />
       Create room
     </ButtonLink>

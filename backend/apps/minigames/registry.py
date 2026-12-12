@@ -10,10 +10,11 @@ Adding a minigame:
 
 from apps.minigames.errors import MinigameNotFoundError
 from apps.minigames.minigame import Minigame
+from apps.minigames.pig_fart.game import PigFart
 from apps.minigames.pig_race.game import PigRace
 from apps.minigames.pig_splash.game import PigSplash
 
-ALL_MINIGAMES: tuple[Minigame, ...] = (PigRace(), PigSplash())
+ALL_MINIGAMES: tuple[Minigame, ...] = (PigRace(), PigSplash(), PigFart())
 
 MINIGAMES: dict[str, Minigame] = {minigame.key: minigame for minigame in ALL_MINIGAMES}
 

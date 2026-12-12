@@ -38,7 +38,7 @@ export function InviteCodeSettings({ room }: Props) {
   return (
     <div className="space-y-3">
       <InviteBox inviteCode={room.invite_code} />
-      <Button variant="secondary" className="w-full" onClick={() => setIsDialogOpen(true)}>
+      <Button variant="success" className="w-full" onClick={() => setIsDialogOpen(true)}>
         Make a new invite code
       </Button>
 
@@ -47,7 +47,12 @@ export function InviteCodeSettings({ room }: Props) {
           <p className="text-ink-soft">The old link will stop working. People already in the room stay.</p>
           {newCode.error && <Notice tone="error">{describeApiError(newCode.error)}</Notice>}
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button className="sm:flex-1" disabled={newCode.isPending} onClick={() => newCode.mutate()}>
+            <Button
+              variant="success"
+              className="sm:flex-1"
+              disabled={newCode.isPending}
+              onClick={() => newCode.mutate()}
+            >
               {newCode.isPending ? "Making it..." : "Make a new code"}
             </Button>
             <Button variant="secondary" className="sm:flex-1" onClick={() => setIsDialogOpen(false)}>

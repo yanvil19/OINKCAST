@@ -21,6 +21,8 @@ from apps.common import clock
 from apps.minigames.errors import InvalidMinigameError, MinigameNotPlayedError, MinigameRoundNotFoundError
 from apps.minigames.minigame import Minigame
 from apps.minigames.models import MinigameRound
+from apps.minigames.pig_fart import live_round
+from apps.minigames.pig_fart.game import PIG_FART_KEY
 from apps.minigames.registry import ALL_MINIGAMES, get_minigame
 from apps.predictions import services as prediction_services
 from apps.predictions.models import Answer, Prediction
@@ -150,7 +152,10 @@ def play_round(round_id: int) -> bool:
             return False
         # 2. Then the room. Rounds in a deleted room are refunded instead
         #    (refund_overdue_predictions).
-        room = prediction_services.lock_room_of_prediction(prediction)
+        try:
+            room = prediction_services.lock_room_of_prediction(prediction)
+        except RoomNotFoundError:
+            return False
 
         minigame_round = MinigameRound.objects.get(pk=round_id)
         if minigame_round.is_played:
@@ -159,6 +164,8 @@ def play_round(round_id: int) -> bool:
         # The seed is made only now, after picks closed, so nobody could know the
         # result while picks were open (MINIGAMES.md section 2, "Fair play").
         seed = secrets.token_hex(SEED_BYTES)
+        if minigame_round.game == PIG_FART_KEY:
+            return live_round.advance_due_round(minigame_round, prediction, room, seed)
         minigame = get_minigame(minigame_round.game)
         played_round = minigame.play(minigame_round.entrants, seed)
 

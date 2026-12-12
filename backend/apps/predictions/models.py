@@ -27,6 +27,7 @@ class Prediction(models.Model):
         ADMIN = "admin"
         OVERDUE = "overdue"
         ROOM_DELETED = "room_deleted"
+        NOT_ENOUGH_PLAYERS = "not_enough_players"
 
     class Kind(models.TextChoices):
         # A question a mod wrote. A mod gives the result.

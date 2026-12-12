@@ -26,7 +26,7 @@ export function HeaderBalance({ me }: Props) {
       title={label}
       className="pixel-button relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 font-pixel text-ink button-hover-fill-surface"
     >
-      <CoinIcon coin={null} size="small" />
+      <CoinIcon coin={null} size="small" className="shrink-0 motion-safe:animate-header-coin-spin" />
       {balanceText}
       {me.gift_ready && (
         <span aria-hidden="true" className="absolute top-2 right-0 size-2 rounded-full bg-rose" />

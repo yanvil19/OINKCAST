@@ -21,6 +21,8 @@ type Props = {
   chosenAnswerId: number | null;
   /** The room's coin, or null for the default coin. */
   coin: PixelDesign | null;
+  /** The live slot count when this form joins a minigame. */
+  joinCountLabel?: string;
 };
 
 type PickRequest = {
@@ -33,20 +35,29 @@ type PickRequest = {
  * first pick the answer stays the same, and more coins can be added to it. The form shows the
  * most coins that can still go in; the server checks it all again.
  */
-export function PickForm({ prediction, chosenAnswerId, coin }: Props) {
+export function PickForm({ prediction, chosenAnswerId, coin, joinCountLabel }: Props) {
   const me = useMe();
   if (!me.data) {
     return null;
   }
-  return <PickFormFields prediction={prediction} chosenAnswerId={chosenAnswerId} coin={coin} me={me.data} />;
+  return (
+    <PickFormFields
+      prediction={prediction}
+      chosenAnswerId={chosenAnswerId}
+      coin={coin}
+      me={me.data}
+      joinCountLabel={joinCountLabel}
+    />
+  );
 }
 
 type FieldsProps = Props & {
   me: Me;
 };
 
-function PickFormFields({ prediction, chosenAnswerId, coin, me }: FieldsProps) {
+function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }: FieldsProps) {
   const queryClient = useQueryClient();
+  const isJoiningGame = joinCountLabel !== undefined;
   const myPick = prediction.my_pick;
   const [coinChoice, setCoinChoice] = useState<CoinChoice | null>(null);
   const [customAmountText, setCustomAmountText] = useState("");
@@ -75,7 +86,12 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me }: FieldsProps) {
 
   const mostCoins = mostCoinsToAdd(me, prediction);
   if (mostCoins === 0) {
-    return <NoCoinsToAdd me={me} />;
+    return (
+      <>
+        {isJoiningGame && <p className="mono-label text-ink-soft" aria-live="polite">{joinCountLabel}</p>}
+        <NoCoinsToAdd me={me} />
+      </>
+    );
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -93,10 +109,16 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me }: FieldsProps) {
   }
 
   const chosenAnswer = prediction.answers.find((answer) => answer.id === chosenAnswerId);
+  let submitLabel = myPick === null ? "Pick" : "Add coins";
+  if (isJoiningGame) {
+    submitLabel = "Join";
+  }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl bg-surface p-4">
-      {myPick === null ? (
+    <form onSubmit={handleSubmit} className="card-surface space-y-4 p-4">
+      {isJoiningGame ? (
+        <p className="text-sm text-ink-soft">Set the coins you'll put into the game.</p>
+      ) : myPick === null ? (
         <PickInstruction chosenAnswerText={chosenAnswer?.text ?? null} />
       ) : (
         <p className="text-sm text-ink-soft">
@@ -124,18 +146,30 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me }: FieldsProps) {
       )}
       {pick.error && <Notice tone="error">{describeApiError(pick.error)}</Notice>}
 
-      <Button type="submit" className="w-full sm:w-auto" disabled={pick.isPending}>
-        {myPick === null ? "Pick" : "Add coins"}
+      <Button
+        type="submit"
+        variant={isJoiningGame ? "success" : "primary"}
+        className={
+          isJoiningGame
+            ? "pixel-panel m-0! min-h-22 w-full flex-col rounded-none! font-pixel text-xl font-normal! [--button-cap-radius:0px] focus-visible:outline-offset-12 motion-safe:enabled:hover:not-active:scale-103"
+            : "w-full sm:w-auto"
+        }
+        disabled={pick.isPending}
+      >
+        {submitLabel}
+        {isJoiningGame && <span className="text-sm" aria-live="polite">{joinCountLabel}</span>}
       </Button>
 
       {pickToConfirm !== null && chosenAnswer !== undefined && (
-        <Modal title="Confirm your pick" onClose={() => setPickToConfirm(null)}>
+        <Modal title={isJoiningGame ? "Join Pig Fart?" : "Confirm your pick"} onClose={() => setPickToConfirm(null)}>
           <p className="text-ink-soft">
-            {myPick === null ? "Put" : "Add"}{" "}
-            <span className="font-medium text-ink">{pickToConfirm.amount.toLocaleString("en")} coins</span>{" "}
-            {myPick === null ? "on" : "to"} <span className="font-medium text-ink">{chosenAnswer.text}</span>?
+            {isJoiningGame ? "Join with" : myPick === null ? "Put" : "Add"}{" "}
+            <span className="font-medium text-ink">{pickToConfirm.amount.toLocaleString("en")} coins</span>
+            {isJoiningGame ? "?" : (
+              <> {myPick === null ? "on" : "to"} <span className="font-medium text-ink">{chosenAnswer.text}</span>?</>
+            )}
           </p>
-          {myPick === null && (
+          {!isJoiningGame && myPick === null && (
             <p className="text-sm text-ink-soft">
               You can add more coins to this answer later, but you can't switch to another answer.
             </p>
@@ -143,10 +177,11 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me }: FieldsProps) {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
               className="sm:flex-1"
+              variant={isJoiningGame ? "success" : "primary"}
               disabled={pick.isPending}
               onClick={() => pick.mutate(pickToConfirm)}
             >
-              {pick.isPending ? "Picking..." : "Confirm pick"}
+              {isJoiningGame ? "Confirm join" : pick.isPending ? "Picking..." : "Confirm pick"}
             </Button>
             <Button variant="secondary" className="sm:flex-1" onClick={() => setPickToConfirm(null)}>
               Back
@@ -174,13 +209,13 @@ function PickInstruction({ chosenAnswerText }: { chosenAnswerText: string | null
 function NoCoinsToAdd({ me }: { me: Me }) {
   if (me.balance === 0) {
     return (
-      <p className="rounded-xl bg-surface p-4 text-sm text-ink-soft">
+      <p className="card-surface p-4 text-sm text-ink-soft">
         Your piggy is empty. Come back tomorrow for your gift.
       </p>
     );
   }
   return (
-    <p className="rounded-xl bg-surface p-4 text-sm text-ink-soft">
+    <p className="card-surface p-4 text-sm text-ink-soft">
       You put in the most coins one prediction allows.
     </p>
   );

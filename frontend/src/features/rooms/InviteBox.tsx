@@ -39,7 +39,7 @@ export function InviteBox({ inviteCode }: Props) {
   return (
     <section
       aria-labelledby="invite-heading"
-      className="space-y-3 rounded-xl border border-line bg-page p-4 sm:p-6"
+      className="card-surface space-y-3 p-4 sm:p-6"
     >
       <h2 id="invite-heading" className="text-xl">
         Invite friends

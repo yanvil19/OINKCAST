@@ -20,7 +20,7 @@ export function RoomHeader({ room }: Props) {
   return (
     <section className="flex flex-col gap-6 sm:flex-row sm:items-center">
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-center">
-        <div className="flex size-28 items-center justify-center rounded-xl bg-surface">
+        <div className="card-surface flex size-28 items-center justify-center">
           <CoinIcon coin={room.coin} size="large" />
         </div>
         {canReportCoin(room) && <ReportCoinButton room={room} />}

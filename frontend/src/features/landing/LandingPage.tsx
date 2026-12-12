@@ -126,7 +126,7 @@ function AboutOinkcast() {
         Everyone gets free coins every day. They are game points only: they can't be bought or cashed out.
       </p>
       <div className="flex flex-wrap gap-3">
-        <ButtonLink to="/signup">Make an account</ButtonLink>
+        <ButtonLink to="/signup" variant="success">Make an account</ButtonLink>
         <ButtonLink to="/login" variant="secondary">
           I already have an account
         </ButtonLink>

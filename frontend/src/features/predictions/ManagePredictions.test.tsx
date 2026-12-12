@@ -54,6 +54,10 @@ describe("Creating predictions", () => {
   it("posts a question with its answers, a custom timer and result rules", async () => {
     let isPosted = false;
     const newPrediction = samplePrediction({ id: 12, question: "Who wins the quiz?" });
+    let finishPosting = () => {};
+    const posting = new Promise<void>((resolve) => {
+      finishPosting = resolve;
+    });
     const sentRequests = fakeApi(
       roomAnswers({
         activePredictions: () => {
@@ -63,8 +67,8 @@ describe("Creating predictions", () => {
           return [];
         },
         extraAnswers: {
-          "POST /api/rooms/7/predictions": () => {
-            isPosted = true;
+          "POST /api/rooms/7/predictions": async () => {
+            await posting;
             return { status: 200, body: newPrediction };
           },
         },
@@ -85,7 +89,15 @@ describe("Creating predictions", () => {
     // Pasted, not typed key by key: a long sentence typed one key at a time makes this test slow.
     await user.click(screen.getByLabelText("Result rules (optional)"));
     await user.paste("The quiz host's score sheet decides.");
-    await user.click(screen.getByRole("button", { name: "Post prediction" }));
+    await user.click(screen.getByRole("button", { name: "Start Prediction!" }));
+
+    const loading = await screen.findByRole("dialog", { name: "Starting prediction" });
+    expect(within(loading).getByRole("status")).toHaveTextContent("Generating...");
+    expect(within(loading).getByRole("progressbar")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(loading).toBeInTheDocument();
+    isPosted = true;
+    finishPosting();
 
     expect(await screen.findByRole("article", { name: "Who wins the quiz?" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Question")).not.toBeInTheDocument();
@@ -98,6 +110,26 @@ describe("Creating predictions", () => {
       rules: "The quiz host's score sheet decides.",
       timer_seconds: 7_200,
     });
+  });
+
+  it("flags duplicate answers during input and clears the warning when they differ", async () => {
+    fakeApi(roomAnswers());
+    const { user } = renderApp("/rooms/7");
+    await user.click(await screen.findByRole("button", { name: "New prediction" }));
+    const firstAnswer = screen.getByLabelText("Answer 1");
+    const secondAnswer = screen.getByLabelText("Answer 2");
+    const start = screen.getByRole("button", { name: "Start Prediction!" });
+
+    await user.type(firstAnswer, "Team Oink");
+    await user.type(secondAnswer, " team oink ");
+    expect(screen.getByText("Each answer must be different.")).toBeInTheDocument();
+    expect(firstAnswer).toHaveAttribute("aria-invalid", "true");
+    expect(secondAnswer).toHaveAttribute("aria-invalid", "true");
+    expect(start).toBeDisabled();
+
+    await user.type(secondAnswer, "again");
+    expect(screen.queryByText("Each answer must be different.")).not.toBeInTheDocument();
+    expect(start).toBeEnabled();
   });
 
   it("removes an answer, but always keeps two", async () => {
@@ -161,7 +193,7 @@ describe("Creating predictions", () => {
     await user.type(screen.getByLabelText("Answer 1"), "Yes");
     await user.type(screen.getByLabelText("Answer 2"), "No");
     await user.click(screen.getByRole("radio", { name: "30 minutes" }));
-    await user.click(screen.getByRole("button", { name: "Post prediction" }));
+    await user.click(screen.getByRole("button", { name: "Start Prediction!" }));
 
     await waitFor(() => {
       const create = sentRequests.find(
@@ -212,7 +244,7 @@ describe("Creating predictions", () => {
     await user.clear(screen.getByLabelText("How long"));
     await user.type(screen.getByLabelText("How long"), "30");
     await user.click(screen.getByRole("button", { name: "Days" }));
-    await user.click(screen.getByRole("button", { name: "Post prediction" }));
+    await user.click(screen.getByRole("button", { name: "Start Prediction!" }));
 
     expect(screen.getByText("Picks can stay open from 30 seconds to 7 days.")).toBeInTheDocument();
     const createRequests = sentRequests.filter(
@@ -247,13 +279,15 @@ describe("Mod tools", () => {
     const { user } = renderApp("/rooms/7");
     const card = await findPredictionCard();
 
-    await user.click(within(card).getByRole("button", { name: "Lock now" }));
+    expect(within(card).queryByRole("button", { name: "Give the result" })).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Lock Voting" }));
     await user.click(
-      within(screen.getByRole("dialog", { name: "Lock now?" })).getByRole("button", { name: "Lock now" }),
+      within(screen.getByRole("dialog", { name: "Lock Voting?" })).getByRole("button", { name: "Lock Voting" }),
     );
 
     expect(await within(card).findByText("Locked")).toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: "Lock now" })).not.toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Give the result" })).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Lock Voting" })).not.toBeInTheDocument();
     expect(sentRequests.some((request) => request.path === "/api/predictions/11/lock")).toBe(true);
   });
 
@@ -266,7 +300,7 @@ describe("Mod tools", () => {
           if (isResolved) {
             return [];
           }
-          return [samplePrediction()];
+          return [samplePrediction({ is_locked: true })];
         },
         pastPredictions: () => [resolvedPrediction],
         extraAnswers: {

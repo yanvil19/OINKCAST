@@ -1,61 +1,63 @@
 import type { MinigameInfo } from "../../api/minigames";
+import { Button } from "../../components/Button";
 import { PixelArt } from "../../components/PixelArt";
-import { findMinigameView } from "./minigameViews";
+import type { MinigameThumbnail } from "./minigameViews";
 
-// 4 screen pixels per art pixel, the same as the pixel frames around it (STYLES.md section 5).
 const PIXEL_SCALE = 4;
-
-// An arrow that points at the chosen game, like in an old video game's menu.
-const POINTER_PIXELS = ["#..", "##.", "###", "##.", "#.."];
-const POINTER_COLORS = { "#": "fill-current" };
-
-// The radio button is hidden, so the box shows the keyboard focus, outside its pixel frame.
-const BOX_CLASSES =
-  "pixel-panel flex cursor-pointer items-center gap-3 bg-page p-2 has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-16 has-focus-visible:outline-ink";
+const ARROW_PIXELS = ["#..", "##.", "###", "##.", "#.."];
+const ARROW_COLORS = { "#": "fill-current" };
+const ARROW_BUTTON_CLASSES = "size-11 shrink-0 px-0!";
 
 type Props = {
-  /** The radio group's name, the same for every minigame on the form. */
-  groupName: string;
   minigame: MinigameInfo;
-  isChosen: boolean;
-  onChoose: () => void;
+  thumbnail: MinigameThumbnail;
+  positionLabel?: string;
+  isStarting: boolean;
+  onNavigate: (direction: -1 | 1) => void;
 };
 
-/**
- * One minigame to choose on the start form (FRONTEND.md section 9), drawn like a menu in an old
- * video game: its square pixel picture, then its name, in a pixel frame. The whole box is the
- * choice. When chosen, it turns Ink and an arrow points at the name.
- */
-export function MinigameChoice({ groupName, minigame, isChosen, onChoose }: Props) {
-  const view = findMinigameView(minigame.key);
-  if (view === null) {
-    return null;
-  }
-
+/** Show the selected game's art and description between two pixel arrow buttons. */
+export function MinigameChoice({ minigame, thumbnail, positionLabel, isStarting, onNavigate }: Props) {
   return (
-    <label className={BOX_CLASSES}>
-      <input
-        type="radio"
-        name={groupName}
-        value={minigame.key}
-        checked={isChosen}
-        onChange={onChoose}
-        className="sr-only"
-      />
-      <PixelArt
-        pixels={view.thumbnail.pixels}
-        colors={view.thumbnail.colors}
-        scale={PIXEL_SCALE}
-        className="pixel-frame shrink-0"
-      />
-      {/* Takes its space even when hidden, so the name doesn't move when the game is chosen. */}
-      <PixelArt
-        pixels={POINTER_PIXELS}
-        colors={POINTER_COLORS}
-        scale={PIXEL_SCALE}
-        className={isChosen ? "shrink-0 motion-safe:animate-pointer-nudge" : "invisible shrink-0"}
-      />
-      <span className="min-w-0 font-pixel text-xl break-words">{minigame.name}</span>
-    </label>
+    <div className="flex items-center gap-2 sm:gap-4">
+      {positionLabel && (
+        <Button
+          variant="secondary"
+          aria-label="Previous minigame"
+          className={ARROW_BUTTON_CLASSES}
+          disabled={isStarting}
+          onClick={() => onNavigate(-1)}
+        >
+          <PixelArt pixels={ARROW_PIXELS} colors={ARROW_COLORS} scale={PIXEL_SCALE} className="rotate-180" />
+        </Button>
+      )}
+      <div
+        role="status"
+        className="pixel-panel flex min-w-0 flex-1 flex-col items-center gap-3 bg-card p-3 text-center text-ink [--pixel-panel-edge:var(--color-card-border)] sm:flex-row sm:gap-5 sm:p-4 sm:text-left"
+      >
+        <PixelArt
+          pixels={thumbnail.pixels}
+          colors={thumbnail.colors}
+          scale={PIXEL_SCALE}
+          className="pixel-frame max-w-full shrink-0"
+        />
+        <div className="min-w-0 space-y-1">
+          {positionLabel && <span className="sr-only">{positionLabel}</span>}
+          <p className="font-pixel text-xl break-words">{minigame.name}</p>
+          <p className="text-sm break-words">{minigame.description}</p>
+        </div>
+      </div>
+      {positionLabel && (
+        <Button
+          variant="secondary"
+          aria-label="Next minigame"
+          className={ARROW_BUTTON_CLASSES}
+          disabled={isStarting}
+          onClick={() => onNavigate(1)}
+        >
+          <PixelArt pixels={ARROW_PIXELS} colors={ARROW_COLORS} scale={PIXEL_SCALE} />
+        </Button>
+      )}
+    </div>
   );
 }

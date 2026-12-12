@@ -70,6 +70,16 @@ export function UserIcon() {
   );
 }
 
+/** A speaker with sound waves or a slash, depending on the mute state. */
+export function SpeakerIcon({ isMuted }: { isMuted: boolean }) {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      {isMuted ? <path d="M3 3l18 18" /> : <path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />}
+    </svg>
+  );
+}
+
 /** A shield, for two-factor login code fields. */
 export function ShieldIcon() {
   return (

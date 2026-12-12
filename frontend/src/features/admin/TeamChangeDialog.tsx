@@ -53,7 +53,7 @@ export function TeamChangeDialog({
       {change.error && <Notice tone="error">{describeApiError(change.error)}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
-          variant={isDanger ? "danger" : "primary"}
+          variant={isDanger ? "danger" : "success"}
           className="sm:flex-1"
           disabled={change.isPending}
           onClick={onConfirm}

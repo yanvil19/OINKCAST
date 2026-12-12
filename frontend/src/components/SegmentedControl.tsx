@@ -1,8 +1,12 @@
+import type { ReactNode } from "react";
+
 import { joinClassNames } from "./joinClassNames";
 
 export type SegmentOption<Value extends string> = {
   value: Value;
   label: string;
+  accessibleLabel?: string;
+  trailing?: ReactNode;
 };
 
 type Props<Value extends string> = {
@@ -38,16 +42,21 @@ export function SegmentedControl<Value extends string>({
           <button
             key={option.value}
             type="button"
+            aria-label={option.accessibleLabel}
             aria-pressed={isChosen}
             onClick={() => onChange(option.value)}
             className={joinClassNames(
-              "min-h-11 flex-1 rounded-sm px-5 font-medium transition-colors",
+              "min-h-11 flex-1 rounded-sm font-medium transition-colors",
+              option.trailing
+                ? "flex min-w-0 items-center justify-center gap-2 px-2 leading-none whitespace-nowrap sm:px-5"
+                : "px-5",
               isChosen
                 ? "text-page button-fill-ink"
                 : "text-ink-soft button-hover-fill-surface hover:text-ink",
             )}
           >
             {option.label}
+            {option.trailing}
           </button>
         );
       })}

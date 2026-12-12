@@ -7,7 +7,7 @@ type Props = {
   className?: string;
 };
 
-const CARD_CLASSES = "rounded-xl border border-line bg-page p-4 shadow-card sm:p-6";
+const CARD_CLASSES = "card-surface p-4 shadow-card sm:p-6";
 
 /** A bordered panel with soft corners (STYLES.md section 7). */
 export function Card({ children, className }: Props) {

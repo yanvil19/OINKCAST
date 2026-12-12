@@ -16,10 +16,10 @@ type Props = {
   children: ReactNode;
   confirmLabel: string;
   pendingLabel: string;
-  /** Rose confirm button for bans, deleting, removing and coin changes (STYLES.md section 17). */
+  /** Rose confirm button for bans, deleting, removing, cancelling and coin changes. */
   isDanger: boolean;
   /**
-   * For dangerous actions: the admin types this username or room name before confirming
+   * When required, the admin types this username or room name before confirming
    * (FRONTEND.md section 20), so they can't act on the wrong one by mistake.
    */
   nameToType: string | null;
@@ -32,8 +32,8 @@ type Props = {
 };
 
 /**
- * The confirm dialog for admin actions that need a reason (saved in the audit log). Dangerous
- * ones also ask for the username or room name.
+ * The confirm dialog for admin actions that need a reason in the audit log. Some actions also
+ * ask for the username or room name.
  */
 export function ReasonDialog({
   title,

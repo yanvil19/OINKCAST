@@ -1,10 +1,12 @@
 import { useId, useState } from "react";
 
+import { PIG_FART_KEY } from "../../api/minigames";
 import type { Prediction } from "../../api/predictions";
 import { CoinIcon } from "../../components/CoinIcon";
 import type { PixelDesign } from "../../components/pixelDesign";
 import { useMe } from "../../hooks/useMe";
 import { MinigameLineup } from "../minigames/MinigameLineup";
+import { PigFartPanel } from "../minigames/pigFart/PigFartPanel";
 import { useAskToPlayAfterLock } from "../minigames/useAskToPlayAfterLock";
 import { OngoingDots } from "./OngoingDots";
 import { PickForm } from "./PickForm";
@@ -38,6 +40,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
   const me = useMe();
   const [chosenAnswerId, setChosenAnswerId] = useState<number | null>(null);
   const isLocked = isPredictionLocked(prediction, serverNow);
+  const isPigFart = prediction.minigame?.game === PIG_FART_KEY;
   useAskToPlayAfterLock(prediction, isLocked);
 
   const isPickOpen = canPick && prediction.status === "open" && !isLocked;
@@ -56,7 +59,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
   return (
     <article
       aria-labelledby={questionId}
-      className="space-y-5 rounded-xl border border-line bg-page p-4 shadow-card sm:p-6"
+      className="card-surface space-y-5 p-4 shadow-card sm:p-6"
     >
       <div className="space-y-2">
         <div className="flex items-center gap-3">
@@ -79,7 +82,11 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
 
       <MinigameLineup prediction={prediction} />
 
-      <PredictionAnswers prediction={prediction} coin={coin} choosing={choosing} />
+      {isPigFart ? (
+        <PigFartPanel prediction={prediction} coin={coin} isLocked={isLocked} canJoin={isPickOpen} />
+      ) : (
+        <PredictionAnswers prediction={prediction} coin={coin} choosing={choosing} />
+      )}
 
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 mono-label text-ink-faint">
         <span className="inline-flex items-center gap-1">
@@ -90,7 +97,9 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
         <span>By {prediction.created_by.username}</span>
       </p>
 
-      {isPickOpen && <PickForm prediction={prediction} chosenAnswerId={answerIdForPick} coin={coin} />}
+      {isPickOpen && !isPigFart && (
+        <PickForm prediction={prediction} chosenAnswerId={answerIdForPick} coin={coin} />
+      )}
 
       <PredictionOutcome prediction={prediction} isLocked={isLocked} />
 

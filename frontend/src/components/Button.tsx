@@ -3,7 +3,7 @@ import { Link, type LinkProps } from "react-router";
 
 import { joinClassNames } from "./joinClassNames";
 
-type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonVariant = "primary" | "secondary" | "success" | "danger";
 
 // Looks and states from STYLES.md section 7.
 const BASE_CLASSES =
@@ -16,7 +16,7 @@ const BUTTON_STATE_CLASSES =
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "button-fill-ink text-page",
   secondary: "button-edge-ink-faint button-fill-page button-hover-fill-surface text-ink",
-  // Rose with On Pastel text, in both themes (STYLES.md section 7).
+  success: "button-fill-mint text-on-pastel",
   danger: "button-fill-rose text-on-pastel",
 };
 
@@ -27,8 +27,8 @@ type ButtonProps = ComponentProps<"button"> & {
 };
 
 /**
- * The app's button. Primary for the main action on a screen, secondary for the others, danger
- * for actions that are hard to undo (only after the player confirmed what happens).
+ * The app's button. Primary for standard main actions, success for creating, starting, or
+ * confirming a result, and danger for deleting or cancelling.
  * It's `type="button"` unless told otherwise, so it never submits a form by accident.
  */
 export function Button({ variant = "primary", type = "button", className, ...buttonProps }: ButtonProps) {

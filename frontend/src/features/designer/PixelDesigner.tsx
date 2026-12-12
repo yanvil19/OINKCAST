@@ -186,7 +186,7 @@ function DesignerBoard({ kit, kind, initialDesign, isSaving, saveError, onSave, 
           />
           <div className="space-y-2">
             <p className="mono-label text-ink-faint">Preview</p>
-            <div className="flex items-end gap-6 rounded-xl bg-surface p-4">
+            <div className="card-surface flex items-end gap-6 p-4">
               <DesignIcon kind={kind} design={previewDesign} size="large" />
               <DesignIcon kind={kind} design={previewDesign} size="medium" />
               <DesignIcon kind={kind} design={previewDesign} size="small" />
@@ -199,7 +199,7 @@ function DesignerBoard({ kit, kind, initialDesign, isSaving, saveError, onSave, 
       {saveError && <Notice tone="error">{describeApiError(saveError)}</Notice>}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button disabled={isDesignBlank || isSaving} onClick={() => onSave(design)}>
+        <Button variant="success" disabled={isDesignBlank || isSaving} onClick={() => onSave(design)}>
           {isSaving ? "Saving..." : texts.saveLabel}
         </Button>
         {otherAction}

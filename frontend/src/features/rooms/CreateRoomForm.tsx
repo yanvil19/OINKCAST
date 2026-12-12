@@ -48,7 +48,7 @@ export function CreateRoomForm({ onCreated }: Props) {
 
       {roomCreation.error && <Notice tone="error">{describeApiError(roomCreation.error)}</Notice>}
 
-      <Button type="submit" className="w-full" disabled={roomCreation.isPending}>
+      <Button type="submit" variant="success" className="w-full" disabled={roomCreation.isPending}>
         {roomCreation.isPending ? "Making your room..." : "Next: design the coin"}
       </Button>
     </form>

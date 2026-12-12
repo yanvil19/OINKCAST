@@ -52,7 +52,7 @@ export function HelpPage() {
           the coins they put in. They also get their own coins back. Everyone else loses the coins they put
           in.
         </p>
-        <div className="space-y-2 rounded-xl bg-surface p-4 text-ink">
+        <div className="card-surface space-y-2 p-4 text-ink">
           <p className="mono-label text-ink-faint">Example</p>
           <p>
             The correct answer has {EXAMPLE_CORRECT_ANSWER_TOTAL} coins on it, and {EXAMPLE_YOUR_COINS} of

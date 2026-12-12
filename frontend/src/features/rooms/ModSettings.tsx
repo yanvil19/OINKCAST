@@ -92,7 +92,7 @@ function ModButton({ member, isChanging, onChange }: ModButtonProps) {
 
   return (
     <Button
-      variant="secondary"
+      variant={isMod ? "danger" : "success"}
       className="shrink-0"
       aria-label={label}
       disabled={isChanging}

@@ -28,6 +28,10 @@ class StartMinigameRequest(Schema):
     timer_seconds: int = Field(..., ge=1, le=LONGEST_TIMER_SECONDS)
 
 
+class PigFartTapRequest(Schema):
+    tap_count: int = Field(..., ge=0)
+
+
 class MinigameReplayView(Schema):
     """What happened when a round was played, for watching it in the app."""
 

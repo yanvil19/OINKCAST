@@ -68,7 +68,7 @@ export function PredictionHelper({ roomId, onSuggestion }: Props) {
             Piggy wrote a draft below. Check it and change anything before you post it.
           </Notice>
         )}
-        <Button variant="secondary" onClick={() => setIsOpen(true)}>
+        <Button variant="success" onClick={() => setIsOpen(true)}>
           Help me write this
         </Button>
       </div>
@@ -77,7 +77,7 @@ export function PredictionHelper({ roomId, onSuggestion }: Props) {
 
   return (
     // Its own form, so Enter in the idea box asks for a draft instead of posting the prediction.
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-xl bg-surface p-4">
+    <form onSubmit={handleSubmit} className="card-surface space-y-3 p-4">
       <TextInput
         label="Your idea"
         name="idea"
@@ -92,7 +92,7 @@ export function PredictionHelper({ roomId, onSuggestion }: Props) {
       </p>
       {suggest.error && <Notice tone="error">{describeApiError(suggest.error)}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button type="submit" disabled={!canAsk || suggest.isPending}>
+        <Button type="submit" variant="success" disabled={!canAsk || suggest.isPending}>
           {suggest.isPending ? "Writing..." : "Write it for me"}
         </Button>
         <Button variant="secondary" onClick={() => setIsOpen(false)}>

@@ -10,7 +10,7 @@ type Props = {
 
 /**
  * A player's frame: the picture they drew, or the default piggy (STYLES.md section 7,
- * `FrameIcon`). Decorative only, the username is always next to it.
+ * `FrameIcon`). Its containing link or surrounding text provides the accessible name.
  */
 export function FrameIcon({ frame, size, className }: Props) {
   return <DesignIcon kind="frame" design={frame} size={size} className={className} />;

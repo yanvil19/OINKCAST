@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 
 import { describeApiError } from "../../api/client";
 import type { PredictionSuggestion } from "../../api/ai";
@@ -9,6 +9,7 @@ import type { SiteLimits } from "../../api/siteConfig";
 import { Button } from "../../components/Button";
 import { describeDuration } from "../../components/describeCount";
 import { CloseIcon, PlusIcon } from "../../components/Icons";
+import { Loader } from "../../components/Loader";
 import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
 import { TextArea } from "../../components/TextArea";
@@ -71,6 +72,7 @@ type DraftAnswer = {
 
 function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: FieldsProps) {
   const queryClient = useQueryClient();
+  const duplicateMessageId = useId();
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<DraftAnswer[]>([
     { key: 1, text: "" },
@@ -84,6 +86,12 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
   const [timer, setTimer] = useState<TimerDraft>(() => startingTimerDraft(timerPresets));
   const [rules, setRules] = useState("");
   const [timerError, setTimerError] = useState<string | null>(null);
+
+  const answerTexts = answers.map((answer) => answer.text.trim().toLowerCase());
+  const duplicateTexts = new Set(
+    answerTexts.filter((answer, index) => answer !== "" && answerTexts.indexOf(answer) !== index),
+  );
+  const hasDuplicateAnswers = duplicateTexts.size > 0;
 
   const shortestTimer = describeDuration(limits.prediction_timer_min_seconds);
   const longestTimer = describeDuration(limits.prediction_timer_max_seconds);
@@ -141,6 +149,9 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (hasDuplicateAnswers || create.isPending) {
+      return;
+    }
     // A custom timer is typed in minutes, hours or days, so check it here for a clear message.
     const timerSeconds = chosenTimerSeconds(timer);
     const isTimerAllowed =
@@ -153,6 +164,23 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
     }
     setTimerError(null);
     create.mutate(timerSeconds);
+  }
+
+  if (create.isPending) {
+    return (
+      <Modal title="Starting prediction">
+        <div ref={(element) => element?.focus()} tabIndex={-1} className="space-y-4">
+          <Loader message="Generating..." />
+          <div
+            role="progressbar"
+            aria-label="Starting prediction"
+            className="h-2 overflow-hidden rounded-full bg-line"
+          >
+            <div className="h-full w-1/3 rounded-full bg-ink motion-safe:animate-prediction-progress" />
+          </div>
+        </div>
+      </Modal>
+    );
   }
 
   return (
@@ -173,6 +201,7 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
           <legend className="mb-4 mono-label text-ink-faint">Answers</legend>
           {answers.map((answer, answerIndex) => {
             const answerNumber = answerIndex + 1;
+            const isDuplicate = duplicateTexts.has(answerTexts[answerIndex] ?? "");
             return (
               <div key={answer.key} className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
@@ -181,24 +210,37 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
                     maxLength={ANSWER_MAX_LENGTH}
                     required
                     value={answer.text}
+                    aria-invalid={isDuplicate || undefined}
+                    aria-describedby={isDuplicate ? duplicateMessageId : undefined}
                     onChange={(event) => changeAnswer(answer.key, event.target.value)}
                   />
                 </div>
                 {answers.length > MIN_ANSWERS && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
                     aria-label={`Remove answer ${answerNumber}`}
                     onClick={() => removeAnswer(answer.key)}
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-ink button-edge-ink-faint button-fill-page button-hover-fill-surface"
+                    className="size-11 shrink-0 px-0!"
                   >
                     <CloseIcon />
-                  </button>
+                  </Button>
                 )}
               </div>
             );
           })}
+          <div
+            id={duplicateMessageId}
+            aria-live="polite"
+            className={hasDuplicateAnswers ? undefined : "sr-only"}
+          >
+            {hasDuplicateAnswers && (
+              <Notice tone="error" shouldAnnounce={false}>
+                Each answer must be different.
+              </Notice>
+            )}
+          </div>
           {answers.length < MAX_ANSWERS ? (
-            <Button variant="secondary" onClick={addAnswer}>
+            <Button variant="success" onClick={addAnswer}>
               <PlusIcon />
               Add answer
             </Button>
@@ -232,8 +274,8 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
         {create.error && <Notice tone="error">{describeApiError(create.error)}</Notice>}
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? "Posting..." : "Post prediction"}
+          <Button type="submit" variant="success" disabled={hasDuplicateAnswers}>
+            Start Prediction!
           </Button>
           <Button variant="secondary" onClick={onClose}>
             Close

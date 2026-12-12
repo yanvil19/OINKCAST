@@ -61,7 +61,7 @@ export function DesignReviewCard({ kind, design, owner, ownerName, onDone }: Pro
       {review.error && <Notice tone="error">{describeApiError(review.error)}</Notice>}
 
       <div className="flex flex-wrap gap-3">
-        <Button disabled={review.isPending} onClick={() => review.mutate(true)}>
+        <Button variant="success" disabled={review.isPending} onClick={() => review.mutate(true)}>
           Approve
         </Button>
         <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate(false)}>

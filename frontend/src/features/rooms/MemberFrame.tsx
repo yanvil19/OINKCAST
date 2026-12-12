@@ -69,7 +69,7 @@ function MemberFrameDialog({ room, member, onClose }: DialogProps) {
 
   return (
     <Modal title={`${username}'s frame`} onClose={onClose}>
-      <div className="flex justify-center rounded-xl bg-surface p-6">
+      <div className="card-surface flex justify-center p-6">
         <FrameIcon frame={member.frame} size="large" />
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">

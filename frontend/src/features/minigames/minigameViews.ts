@@ -8,6 +8,9 @@ import type { ComponentType } from "react";
 
 import type { MinigameRound } from "../../api/minigames";
 import type { Prediction } from "../../api/predictions";
+import { PIG_FART_KEY } from "../../api/minigames";
+import { PigFartRecap } from "./pigFart/PigFartResults";
+import { PIG_FART_THUMBNAIL } from "./pigFart/sittingPig";
 import { PIG_RACE_VIEW } from "./pigRace/pigRaceView";
 import { PIG_SPLASH_VIEW } from "./pigSplash/pigSplashView";
 
@@ -55,6 +58,16 @@ export type MinigameView = {
 export const MINIGAME_VIEWS: Record<string, MinigameView> = {
   pig_race: PIG_RACE_VIEW,
   pig_splash: PIG_SPLASH_VIEW,
+  [PIG_FART_KEY]: {
+    thumbnail: PIG_FART_THUMBNAIL,
+    entrantCountLegend: "Player limit",
+    startLabel: "Open Pig Fart lobby",
+    watchLabel: "See the results",
+    replayTitle: "Pig Fart results",
+    playingMessage: "Voting is closed. Pig Fart is live.",
+    Lineup: () => null,
+    Replay: PigFartRecap,
+  },
 };
 
 /** How to show the minigame with this key, or null if this app doesn't know it. */

@@ -19,6 +19,7 @@ from django.db.models import F, Prefetch, Q, QuerySet
 
 from apps.accounts.models import User
 from apps.common import clock
+from apps.minigames.pig_fart.game import PIG_FART_KEY
 from apps.moderation import services as moderation_services
 from apps.moderation.models import FlaggedContent
 from apps.piggybank import services as piggybank_services
@@ -379,6 +380,15 @@ def make_pick(*, user: User, prediction_id: int, answer_id: int, amount: int) ->
             raise InvalidAnswerError()
 
         pick = Pick.objects.filter(prediction=prediction, user=user).first()
+        if prediction.kind == Prediction.Kind.MINIGAME:
+            minigame_round = getattr(prediction, "minigame_round", None)
+            if minigame_round is not None and minigame_round.game == PIG_FART_KEY:
+                if pick is not None:
+                    raise InvalidPickAmountError("You've already joined this game.")
+                answer = prediction.answers.filter(picker_count=0).order_by("order").first()
+                if answer is None:
+                    raise InvalidPickAmountError("This game is full.")
+
         if pick is not None and pick.answer_id != answer.pk:
             raise AlreadyPickedOtherAnswerError(details={"answer_id": pick.answer_id})
 

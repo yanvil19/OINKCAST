@@ -53,7 +53,7 @@ export function ConfirmItsYou({ me, onConfirmed, onCancel }: Props) {
           <Button className="sm:flex-1" onClick={() => emailCode.mutate()} disabled={emailCode.isPending}>
             {emailCode.isPending ? "Sending..." : "Email me a code"}
           </Button>
-          <Button variant="secondary" className="sm:flex-1" onClick={onCancel}>
+          <Button variant="danger" className="sm:flex-1" onClick={onCancel}>
             Cancel
           </Button>
         </div>
@@ -79,7 +79,7 @@ export function ConfirmItsYou({ me, onConfirmed, onCancel }: Props) {
         <Button type="submit" className="sm:flex-1" disabled={confirmation.isPending}>
           {confirmation.isPending ? "Checking..." : "Confirm"}
         </Button>
-        <Button variant="secondary" className="sm:flex-1" onClick={onCancel}>
+        <Button variant="danger" className="sm:flex-1" onClick={onCancel}>
           Cancel
         </Button>
       </div>
