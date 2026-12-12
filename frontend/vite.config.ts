@@ -13,7 +13,7 @@ function ensureApiUrlForCloudflare() {
   const isCloudflareBuild = process.env.CF_PAGES === "1";
   const apiUrl = process.env.VITE_API_URL ?? "";
   if (isCloudflareBuild && !apiUrl.startsWith("https://")) {
-    throw new Error("Set VITE_API_URL (https://api.oinkcast.com) in the Cloudflare Pages settings.");
+    throw new Error("Set VITE_API_URL (https://api.oinkcast.site) in the Cloudflare Pages settings.");
   }
 }
 

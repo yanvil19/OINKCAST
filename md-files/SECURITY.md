@@ -52,9 +52,9 @@ How Oinkcast protects accounts, coins, rooms and data.
 ## 3. CSRF, CORS and Cookies 🟢 V1
 
 - Keep Django's **CSRF protection on** for all requests that change data. React sends the CSRF token in a header.
-- **CORS:** only allow `https://oinkcast.com`, with credentials.
+- **CORS:** only allow `https://oinkcast.site`, with credentials.
 - `CSRF_TRUSTED_ORIGINS` lists only the real frontend.
-- Use the same main domain (`oinkcast.com` + `api.oinkcast.com`) so cookies don't need `SameSite=None`.
+- Use the same main domain (`oinkcast.site` + `api.oinkcast.site`) so cookies don't need `SameSite=None`.
 
 ## 4. Permissions (Who Can Do What) 🟢 V1
 
@@ -193,7 +193,7 @@ Cloudflare's free protections also help in front of the frontend.
 - **Security headers** on the frontend (Cloudflare Pages `_headers` file, `frontend/public/_headers`):
   - `Content-Security-Policy` allowing only your own domain, the API and needed fonts
     - Scripts, styles, fonts and images: this site only (`'self'`). There are no inline scripts (the theme picker is the separate `/theme-init.js`) and the fonts are bundled, so nothing else is needed.
-    - `connect-src`: the API (`https://api.oinkcast.com`) and its live updates socket (`wss://api.oinkcast.com`).
+    - `connect-src`: the API (`https://api.oinkcast.site`) and its live updates socket (`wss://api.oinkcast.site`).
     - `form-action`: this site, the API, `https://accounts.google.com` and `https://discord.com`. "Log in with Google/Discord" posts a form to the API, which redirects to the provider, and browsers check each redirect after a form post.
     - `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`.
     - The domains are written in the file (it can't read `VITE_` variables). Change them there if the domain changes.
@@ -212,7 +212,7 @@ Cloudflare's free protections also help in front of the frontend.
 ## 11. WebSocket Security 🟢 V1
 
 - Wrap the Channels router with `OriginValidator(..., [FRONTEND_URL])` and `AuthMiddlewareStack`.
-  - **Not** `AllowedHostsOriginValidator`: it compares the browser's origin (`https://oinkcast.com`) with `ALLOWED_HOSTS` (`api.oinkcast.com`) and would reject every real connection.
+  - **Not** `AllowedHostsOriginValidator`: it compares the browser's origin (`https://oinkcast.site`) with `ALLOWED_HOSTS` (`api.oinkcast.site`) and would reject every real connection.
 - On connect: reject if not logged in, the welcome step isn't done, or **not a member** of that room.
 - WebSockets are **receive-only** for clients in V1. Picks and actions go through the normal API (which has the permission checks and rate limits). Ignore messages sent by clients.
 - Only send room events to that room's group.
@@ -349,11 +349,11 @@ Cloudflare's free protections also help in front of the frontend.
 
 - **API key** only in environment variables (`BREVO_API_KEY`). Restrict it in Brevo (e.g. to transactional email, and to known IPs if available).
 - **2FA** on the Brevo account.
-- **Domain authentication** (DKIM, DMARC) so nobody can easily fake emails from oinkcast.com.
+- **Domain authentication** (DKIM, DMARC) so nobody can easily fake emails from oinkcast.site.
 - **Links:**
   - Verification and reset links are **random, single-use and expire** (allauth handles this).
   - Reset links expire after **1 hour**: set `PASSWORD_RESET_TIMEOUT = 3600`. allauth uses this Django setting, and its default is 3 days.
-  - Links point only to `https://oinkcast.com`.
+  - Links point only to `https://oinkcast.site`.
 - **No account enumeration:** forgot password and sign-up never reveal whether an email is registered (`ACCOUNT_PREVENT_ENUMERATION`).
 - **Notifications:** send "password changed" to the user, and "email changed" to the **old** email, so account takeovers get noticed.
 - **Change email:** the new email only becomes active after it's verified. Ask for the current password before changing email or password.
@@ -371,7 +371,7 @@ Cloudflare's free protections also help in front of the frontend.
 - [ ] allauth login with email verification
 - [ ] Admin URL changed, admin 2FA on
 - [ ] Django Admin has no own login: only superuser sessions that used 2FA
-- [ ] CSRF on, CORS limited to oinkcast.com, secure cookies
+- [ ] CSRF on, CORS limited to oinkcast.site, secure cookies
 - [ ] One room permission helper used on every endpoint
 - [ ] Coin transactions with row locks, balance CHECK, unique pick constraint
 - [ ] Picks lock the prediction row first; fixed lock order everywhere

@@ -16,6 +16,18 @@ The user asked for a neutral comparison of Cloudflare Pages and Render, then con
 
 **How to check.** Read the [hosting decision](md-files/HOSTING-DECISION.md) alongside the [hosting setup](md-files/HOSTING.md).
 
+## Production checks and email delivery
+
+The local deployment check failed with `mail.E001` when the project fell back to the console email backend. Setting a placeholder `BREVO_API_KEY` made the configuration check pass with only `security.W004` for Django's HSTS setting. A passing configuration check confirms that the email backend is selected. Delivery still needs a real Brevo key, a verified sender, and a test of sign-up and password reset on the hosted site.
+
+**How to check.** Run `python manage.py check --deploy` with the production environment, then follow the [email setup and launch checks](md-files/HOSTING.md).
+
+## Pages API URL and browser security headers
+
+Oinkcast registered `oinkcast.site`. The Pages preview built with a placeholder HTTPS API URL, while its Content Security Policy still allowed the earlier `api.oinkcast.com` hostname. When switching to the live API, set Pages `VITE_API_URL` to `https://api.oinkcast.site` and deploy the matching `_headers` file. The policy needs the new host for API requests, room WebSockets, and social sign-in form submissions.
+
+**How to check.** Build the frontend with the live API URL, check `dist/_headers`, then verify sign-in and live room updates on the custom domain. [Pages setup](md-files/HOSTING.md)
+
 ## Minigames and overdue refunds
 
 An unattended Pig Race could end two ways. Opening its room played the round, while running the overdue refund command first cancelled it. A round in an active room must play once picks close, even after the overdue threshold. The maintenance command plays due rounds before refunding forgotten questions. Deleted rooms still follow their refund rules.

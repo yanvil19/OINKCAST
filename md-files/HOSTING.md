@@ -26,13 +26,13 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
 
 ```
              ┌──────────────────────────┐
-  Browser ──▶│  Cloudflare Pages        │  oinkcast.com
+  Browser ──▶│  Cloudflare Pages        │  oinkcast.site
              │  React + Vite + Tailwind │
              └────────────┬─────────────┘
                           │  HTTPS API + WebSocket
                           ▼
              ┌──────────────────────────┐
-             │  Render Web Service      │  api.oinkcast.com
+             │  Render Web Service      │  api.oinkcast.site
              │  Django + Ninja +        │
              │  Channels (Uvicorn)      │
              └───────┬──────────┬───────┘
@@ -67,12 +67,12 @@ Where each part of Oinkcast runs, how to set it up, and when to upgrade.
    - Root directory: `frontend`
    - Build command: `npm run build`
    - Output directory: `dist`
-4. Environment variable: `VITE_API_URL` = `https://api.oinkcast.com`. The build stops with a clear message when it's missing. `frontend/.node-version` already picks Node 24.
+4. Environment variable: `VITE_API_URL` = `https://api.oinkcast.site`. The build stops with a clear message when it's missing. `frontend/.node-version` already picks Node 24.
 5. Push to `main` deploys automatically. Other branches get preview URLs.
 
 React routes work automatically (Pages serves `index.html` for unknown paths when there's no `404.html`).
 
-Security headers (the CSP and friends, SECURITY.md section 9) come from `frontend/public/_headers`, which the build copies into `dist`. It names `api.oinkcast.com` directly, so update it if the API moves. After the first deploy, check that "Log in with Google" and "Log in with Discord" still reach the provider: the CSP's `form-action` must allow every address on the way.
+Security headers (the CSP and friends, SECURITY.md section 9) come from `frontend/public/_headers`, which the build copies into `dist`. It names `api.oinkcast.site` directly. Keep it aligned with `VITE_API_URL` if the API moves. After the first deploy, check that "Log in with Google" and "Log in with Discord" still reach the provider: the CSP's `form-action` must allow every address on the way.
 
 Stays the same in 🔵 V2.
 
@@ -169,32 +169,32 @@ DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 ## 7. Domain, Cookies and CORS 🟢 V1
 
-Buy **oinkcast.com** early and manage DNS in Cloudflare.
+Buy **oinkcast.site** early and manage DNS in Cloudflare.
 
 | Address | Points to |
 |---|---|
-| `oinkcast.com` | Cloudflare Pages custom domain |
-| `www.oinkcast.com` | Redirect to `oinkcast.com` (a Cloudflare redirect rule): the API only answers pages on `oinkcast.com` |
-| `api.oinkcast.com` | Render web service (CNAME + custom domain in Render), **DNS only** (gray cloud) |
+| `oinkcast.site` | Cloudflare Pages custom domain |
+| `www.oinkcast.site` | Redirect to `oinkcast.site` (a Cloudflare redirect rule): the API only answers pages on `oinkcast.site` |
+| `api.oinkcast.site` | Render web service (CNAME + custom domain in Render), **DNS only** (gray cloud) |
 
 - Turn on **Always Use HTTPS** in Cloudflare (SSL/TLS → Edge Certificates). A page opened on `http://` isn't the address the API allows, so nothing on it would load.
 - Same main domain → login cookies work simply. Without a domain (`pages.dev` + `onrender.com`), cookies are cross-site. **iPhones always block those, so nobody could log in on one.**
 - Google and Discord login: register these exact callback addresses, with the slash at the end:
-  - `https://api.oinkcast.com/accounts/google/login/callback/`
-  - `https://api.oinkcast.com/accounts/discord/login/callback/`
+  - `https://api.oinkcast.site/accounts/google/login/callback/`
+  - `https://api.oinkcast.site/accounts/discord/login/callback/`
 
 ```python
 CORS_ALLOWED_ORIGINS = [os.environ["FRONTEND_URL"]]
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = (*default_headers, "x-password-reset-key")  # the reset password page sends it
 CSRF_TRUSTED_ORIGINS = [os.environ["FRONTEND_URL"]]
-CSRF_COOKIE_DOMAIN = os.environ["COOKIE_DOMAIN"]  # ".oinkcast.com"
+CSRF_COOKIE_DOMAIN = os.environ["COOKIE_DOMAIN"]  # ".oinkcast.site"
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 ```
 
-- `CSRF_COOKIE_DOMAIN` must be `.oinkcast.com`: the React app on `oinkcast.com` reads the CSRF cookie to send it back in a header.
-- The **session cookie stays on `api.oinkcast.com` only** (no `SESSION_COOKIE_DOMAIN`). The frontend never needs to read it, so there's no reason to send it to other subdomains.
+- `CSRF_COOKIE_DOMAIN` must be `.oinkcast.site`: the React app on `oinkcast.site` reads the CSRF cookie to send it back in a header.
+- The **session cookie stays on `api.oinkcast.site` only** (no `SESSION_COOKIE_DOMAIN`). The frontend never needs to read it, so there's no reason to send it to other subdomains.
 
 ## 8. Emails: Brevo 🟢 V1
 
@@ -204,13 +204,13 @@ CSRF_COOKIE_SECURE = True
 
 **Setup**
 1. Create a Brevo account and turn on **2FA**.
-2. **Add and verify the domain** `oinkcast.com` in Brevo.
+2. **Add and verify the domain** `oinkcast.site` in Brevo.
 3. Add the DNS records Brevo shows (in Cloudflare DNS):
    - **Brevo code / verification** record
    - **DKIM** record(s)
    - **DMARC** record, e.g. start with `v=DMARC1; p=none; rua=mailto:...` and tighten later
    - These help emails land in the inbox, not spam.
-4. Create the sender **`no-reply@oinkcast.com`** (name: Oinkcast).
+4. Create the sender **`no-reply@oinkcast.site`** (name: Oinkcast).
 5. Create an **API key** and add it to Render as `BREVO_API_KEY`.
 6. Add `DEFAULT_FROM_EMAIL` and `BREVO_DAILY_LIMIT=300` to Render.
 7. Local development uses Django's console email backend, so no real emails are sent while testing.
@@ -254,7 +254,7 @@ Upgrade when:
 ## 12. Payments: PayMongo 🔵 V2
 
 - Add `PAYMONGO_SECRET_KEY` and `PAYMONGO_WEBHOOK_SECRET` to backend environment variables.
-- Register webhook URL: `https://api.oinkcast.com/api/billing/webhook`
+- Register webhook URL: `https://api.oinkcast.site/api/billing/webhook`
 - The backend must be always-on (paid instance) so webhooks aren't missed.
 - Test with PayMongo's test mode before going live.
 
@@ -277,7 +277,7 @@ Upgrade when:
 - [ ] Set the health check path to `/api/health`
 - [ ] Create the Google AI Studio API key in a Google project **without billing**, so it stays on the free tier
 - [ ] Create Cloudflare Pages project (root `frontend`, output `dist`)
-- [ ] Buy domain, point `oinkcast.com` and `api.oinkcast.com` (DNS only), redirect `www`, turn on Always Use HTTPS
+- [ ] Buy domain, point `oinkcast.site` and `api.oinkcast.site` (DNS only), redirect `www`, turn on Always Use HTTPS
 - [ ] Set CORS, CSRF and cookie settings
 - [ ] Brevo account with 2FA, domain verified (DKIM, DMARC), sender created
 - [ ] Add `BREVO_API_KEY`, `DEFAULT_FROM_EMAIL`, `BREVO_DAILY_LIMIT` to Render
