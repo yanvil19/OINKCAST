@@ -100,7 +100,7 @@ export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = 
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className={`max-h-[90dvh] w-full ${MODAL_WIDTH_CLASSES[width]} space-y-4 overflow-y-auto rounded-xl border border-line bg-page p-6 text-ink shadow-card-hover`}
+        className={`card-surface max-h-[90dvh] w-full ${MODAL_WIDTH_CLASSES[width]} space-y-4 overflow-y-auto p-6 text-ink shadow-card-hover`}
       >
         <h2 id={titleId} className="text-xl">
           {title}

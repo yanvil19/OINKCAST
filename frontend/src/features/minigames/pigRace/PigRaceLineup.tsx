@@ -27,7 +27,7 @@ export function PigRaceLineup({ prediction, round }: MinigameLineupProps) {
       {pigs.map((pig, pigIndex) => {
         const answer = prediction.answers.find((candidate) => candidate.id === pig.answerId);
         return (
-          <li key={pig.answerId} className="flex items-center gap-3 rounded-lg bg-surface p-3">
+          <li key={pig.answerId} className="card-surface flex items-center gap-3 p-3">
             <div className="shrink-0 rounded-md bg-mint p-1">
               <PigSprite looks={pig.looks} scale={LINEUP_PIG_SCALE} />
             </div>

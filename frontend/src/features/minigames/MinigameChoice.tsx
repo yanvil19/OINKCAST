@@ -33,7 +33,7 @@ export function MinigameChoice({ minigame, thumbnail, positionLabel, isStarting,
       )}
       <div
         role="status"
-        className="pixel-panel flex min-w-0 flex-1 flex-col items-center gap-3 bg-ink p-3 text-center text-page sm:flex-row sm:gap-5 sm:p-4 sm:text-left"
+        className="pixel-panel flex min-w-0 flex-1 flex-col items-center gap-3 bg-card p-3 text-center text-ink [--pixel-panel-edge:var(--color-card-border)] sm:flex-row sm:gap-5 sm:p-4 sm:text-left"
       >
         <PixelArt
           pixels={thumbnail.pixels}

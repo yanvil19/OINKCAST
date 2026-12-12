@@ -77,7 +77,7 @@ export function PredictionHelper({ roomId, onSuggestion }: Props) {
 
   return (
     // Its own form, so Enter in the idea box asks for a draft instead of posting the prediction.
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-xl bg-surface p-4">
+    <form onSubmit={handleSubmit} className="card-surface space-y-3 p-4">
       <TextInput
         label="Your idea"
         name="idea"

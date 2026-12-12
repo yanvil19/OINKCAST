@@ -59,7 +59,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
   return (
     <article
       aria-labelledby={questionId}
-      className="space-y-5 rounded-xl border border-line bg-page p-4 shadow-card sm:p-6"
+      className="card-surface space-y-5 p-4 shadow-card sm:p-6"
     >
       <div className="space-y-2">
         <div className="flex items-center gap-3">

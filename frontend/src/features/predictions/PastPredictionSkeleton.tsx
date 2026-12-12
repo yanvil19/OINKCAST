@@ -5,7 +5,7 @@ export function PastPredictionSkeleton() {
       <span className="sr-only">Loading past predictions...</span>
       <div aria-hidden="true" className="space-y-4 motion-safe:animate-pulse">
         {[1, 2].map((card) => (
-          <div key={card} className="space-y-5 rounded-xl border border-line bg-page p-4 shadow-card sm:p-6">
+          <div key={card} className="card-surface space-y-5 p-4 shadow-card sm:p-6">
             <div className="space-y-2">
               <div className="h-5 w-24 rounded-sm bg-line" />
               <div className="h-6 w-3/4 rounded-sm bg-line" />

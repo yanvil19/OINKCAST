@@ -115,7 +115,7 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl bg-surface p-4">
+    <form onSubmit={handleSubmit} className="card-surface space-y-4 p-4">
       {isJoiningGame ? (
         <p className="text-sm text-ink-soft">Set the coins you'll put into the game.</p>
       ) : myPick === null ? (
@@ -209,13 +209,13 @@ function PickInstruction({ chosenAnswerText }: { chosenAnswerText: string | null
 function NoCoinsToAdd({ me }: { me: Me }) {
   if (me.balance === 0) {
     return (
-      <p className="rounded-xl bg-surface p-4 text-sm text-ink-soft">
+      <p className="card-surface p-4 text-sm text-ink-soft">
         Your piggy is empty. Come back tomorrow for your gift.
       </p>
     );
   }
   return (
-    <p className="rounded-xl bg-surface p-4 text-sm text-ink-soft">
+    <p className="card-surface p-4 text-sm text-ink-soft">
       You put in the most coins one prediction allows.
     </p>
   );

@@ -83,12 +83,14 @@ function ResultMessage({ result }: { result: MyResult }) {
     return (
       <div
         role="status"
-        className={`flex w-full max-w-sm items-center gap-4 rounded-xl bg-mint p-4 text-on-pastel shadow-card ${fadeInClasses}`}
+        className={`card-surface flex w-full max-w-sm items-center gap-4 p-4 text-ink shadow-card ${fadeInClasses}`}
       >
         <PiggyFace scale={3} mood="cheering" className="shrink-0 motion-safe:animate-piggy-cheer" />
         <div>
-          <p className="font-pixel text-xl">You called it!</p>
-          <p className="text-sm break-words">{result.question}</p>
+          <p className="mb-1 inline-block rounded-sm bg-mint px-2 font-pixel text-xl text-on-pastel">
+            You called it!
+          </p>
+          <p className="text-sm break-words text-ink-soft">{result.question}</p>
         </div>
       </div>
     );
@@ -97,7 +99,7 @@ function ResultMessage({ result }: { result: MyResult }) {
   return (
     <div
       role="status"
-      className={`flex w-full max-w-sm items-center gap-4 rounded-xl border border-line bg-page p-4 text-ink shadow-card ${fadeInClasses}`}
+      className={`card-surface flex w-full max-w-sm items-center gap-4 p-4 text-ink shadow-card ${fadeInClasses}`}
     >
       <PiggyFace scale={3} mood="sad" className="shrink-0 motion-safe:animate-piggy-shake" />
       <div>

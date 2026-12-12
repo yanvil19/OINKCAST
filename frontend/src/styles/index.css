@@ -18,6 +18,9 @@
   /* Interface colors, light theme (the dark theme swaps them below) */
   --color-page: #ffffff;
   --color-surface: #fafafa;
+  --color-card: rgb(239 239 240 / 25%);
+  --color-card-border: var(--color-ink);
+  --color-card-muted: #67676b;
   --color-line: #e9e9e9;
   --color-line-strong: #d4d4d4;
   --color-ink: #0a0a0a;
@@ -271,6 +274,9 @@
     color-scheme: dark;
     --color-page: #0c0c0f;
     --color-surface: #18181b;
+    --color-card: rgb(20 20 23 / 25%);
+    --color-card-border: rgb(244 244 245 / 25%);
+    --color-card-muted: #a0a0a8;
     --color-line: #2a2a30;
     --color-line-strong: #3a3a42;
     --color-ink: #f4f4f5;
@@ -334,6 +340,12 @@ html.theme-painting::view-transition-group(theme-paint-selection-box) {
   background-color: color-mix(in oklab, var(--color-page) 10%, transparent);
 }
 
+/* Cards use translucent gray and a theme-aware border. Their contents stay opaque. */
+@utility card-surface {
+  @apply rounded-xl border border-card-border bg-card;
+  --color-ink-faint: var(--color-card-muted);
+}
+
 /* STYLES.md section 4: the small uppercase mono label used for every label. */
 @utility mono-label {
   @apply font-mono text-xs tracking-wider uppercase;
@@ -365,14 +377,14 @@ html.theme-painting::view-transition-group(theme-paint-selection-box) {
     0 4px var(--color-page),
     -4px 0 var(--color-page),
     4px 0 var(--color-page),
-    0 -8px var(--color-ink),
-    0 8px var(--color-ink),
-    -8px 0 var(--color-ink),
-    8px 0 var(--color-ink),
-    4px 4px var(--color-ink),
-    -4px 4px var(--color-ink),
-    4px -4px var(--color-ink),
-    -4px -4px var(--color-ink),
+    0 -8px var(--pixel-panel-edge, var(--color-ink)),
+    0 8px var(--pixel-panel-edge, var(--color-ink)),
+    -8px 0 var(--pixel-panel-edge, var(--color-ink)),
+    8px 0 var(--pixel-panel-edge, var(--color-ink)),
+    4px 4px var(--pixel-panel-edge, var(--color-ink)),
+    -4px 4px var(--pixel-panel-edge, var(--color-ink)),
+    4px -4px var(--pixel-panel-edge, var(--color-ink)),
+    -4px -4px var(--pixel-panel-edge, var(--color-ink)),
     0 12px var(--color-line-strong),
     4px 8px var(--color-line-strong),
     -4px 8px var(--color-line-strong),

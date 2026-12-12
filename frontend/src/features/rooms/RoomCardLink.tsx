@@ -18,7 +18,7 @@ type Props = {
  */
 export function RoomCardLink({ room, action }: Props) {
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-line bg-page shadow-card transition hover:shadow-card-hover motion-safe:hover:-translate-y-0.5">
+    <li className="card-surface flex items-center gap-3 shadow-card transition hover:shadow-card-hover motion-safe:hover:-translate-y-0.5">
       <Link to={`/rooms/${room.id}`} className="flex min-w-0 flex-1 items-center gap-4 p-4">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface">
           <CoinIcon coin={room.coin} size="medium" />

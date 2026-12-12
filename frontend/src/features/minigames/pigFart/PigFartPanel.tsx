@@ -106,7 +106,7 @@ function LivePigFart({ prediction }: { prediction: Prediction }) {
   const canTap = me.data?.id === game.current_player_id && !game.is_automatic && !tap.isPending;
   const turnStartTap = game.tap_count - (game.dice_roll - game.taps_left);
   return (
-    <div className="grid justify-items-center gap-2 rounded-xl bg-surface p-4 text-center">
+    <div className="card-surface grid justify-items-center gap-2 p-4 text-center">
       <PigFartPig
         canTap={canTap}
         tapCount={game.tap_count}

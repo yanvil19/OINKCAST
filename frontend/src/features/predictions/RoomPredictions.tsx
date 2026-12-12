@@ -219,5 +219,5 @@ function NoPredictions({ listState, search }: NoPredictionsProps) {
   } else if (listState === "past") {
     message = "No finished predictions yet.";
   }
-  return <p className="rounded-xl bg-surface p-6 text-center break-words text-ink-soft">{message}</p>;
+  return <p className="card-surface p-6 text-center break-words text-ink-soft">{message}</p>;
 }

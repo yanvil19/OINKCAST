@@ -17,7 +17,7 @@ export function MemberList({ room }: Props) {
   const members = useMembers(room.id, page);
 
   return (
-    <section aria-labelledby="members-heading" className="space-y-4 rounded-xl bg-surface p-4 sm:p-6">
+    <section aria-labelledby="members-heading" className="card-surface space-y-4 p-4 sm:p-6">
       <h2 className="flex items-center gap-2 text-xl">
         <span id="members-heading">Members</span>
         <RoomSectionCount icon={<UsersIcon />} count={room.member_count} limit={room.effective_member_limit} />

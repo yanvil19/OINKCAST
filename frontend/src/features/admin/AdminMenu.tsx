@@ -31,7 +31,7 @@ export function AdminMenu({ isSuperAdmin }: Props) {
   const visibleItems = MENU_ITEMS.filter((item) => isSuperAdmin || !item.isSuperAdminOnly);
 
   return (
-    <nav aria-label="Admin menu" className="rounded-xl bg-surface p-2 md:self-start">
+    <nav aria-label="Admin menu" className="card-surface p-2 md:self-start">
       <ul className="flex flex-wrap gap-1 md:flex-col">
         {visibleItems.map((item) => (
           <li key={item.path}>
