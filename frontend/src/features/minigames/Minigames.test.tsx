@@ -296,15 +296,28 @@ describe("Pig Fart", () => {
     expect(screen.getByText("Pig race")).toBeInTheDocument();
   });
 
-  it("shows how many players can join and offers a clear join action", async () => {
-    fakeApi(roomAnswers({ activePredictions: () => [samplePigFart()] }));
-    renderApp("/rooms/7");
+  it("shows the player count and joins without a confirmation dialog", async () => {
+    const prediction = samplePigFart();
+    const joined = samplePigFart({ my_pick: { answer_id: 61, amount: 10, reward: null } });
+    const requests = fakeApi(roomAnswers({
+      activePredictions: () => [prediction],
+      extraAnswers: {
+        "POST /api/predictions/35/picks": { status: 200, body: { prediction: joined, balance: 140 } },
+      },
+    }));
+    const { user } = renderApp("/rooms/7");
 
     const card = await screen.findByRole("article", { name: "Pig Fart" });
     const join = within(card).getByRole("button", { name: /Join\s*0\/2 players joined/ });
     expect(join).toBeEnabled();
     expect(join).toHaveClass("w-full", "min-h-22", "font-pixel", "pixel-panel");
     expect(within(card).queryByText("Player slot 1")).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("radio", { name: "Custom" }));
+    await user.type(within(card).getByLabelText("Coins"), "10");
+    await user.click(join);
+    expect(await within(card).findByText("You've joined with 10 coins.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(requests.find((request) => request.path === "/api/predictions/35/picks")?.body).toEqual({ answer_id: 61, amount: 10 });
   });
 
   it.each(["keyboard", "drag"])("feeds the pig with %s and passes the turn", async (input) => {
@@ -503,7 +516,7 @@ describe("A pig race on its card", () => {
     renderApp("/rooms/7");
 
     const card = await screen.findByRole("article", { name: PIG_RACE_QUESTION });
-    expect(within(card).getByRole("button", { name: "Lock Voting" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Start Now" })).toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: "Give the result" })).not.toBeInTheDocument();
   });
 

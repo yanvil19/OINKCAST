@@ -103,7 +103,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
         kind: "number",
         name: "overdue_refund_days",
         label: "Refund forgotten predictions after (days)",
-        description: "Days after a prediction locks without a result before everyone gets their coins back.",
+        description: "How many days a started prediction can go without a result before everyone gets their coins back.",
         unit: "days",
       },
     ],

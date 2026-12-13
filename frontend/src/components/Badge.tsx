@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Filled (Ink) for "Owner" or "Admin", outline for "Mod" or "Locked". */
+/** Filled (Ink) for "Owner" or "Admin", outline for "Mod" or "Waiting for result". */
 type BadgeLook = "filled" | "outline";
 
 const LOOK_CLASSES: Record<BadgeLook, string> = {
@@ -13,7 +13,7 @@ type Props = {
   look?: BadgeLook;
 };
 
-/** A small label pill, like "Owner", "Mod" or "Locked" with a lock icon (STYLES.md section 7). */
+/** A small label pill, like "Owner", "Mod" or "Waiting for result" (STYLES.md section 7). */
 export function Badge({ children, look = "filled" }: Props) {
   return (
     <span

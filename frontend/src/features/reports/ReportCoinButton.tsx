@@ -15,17 +15,26 @@ type Props = {
  */
 export function ReportCoinButton({ room }: Props) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [wasReported, setWasReported] = useState(false);
 
   return (
     <>
       <TextButton className="inline-flex min-h-11 items-center text-sm" onClick={() => setIsDialogOpen(true)}>
         Report coin
       </TextButton>
+      {wasReported && (
+        <span role="status" className="max-w-40 text-sm text-ink-soft">
+          Coin reported. An Oinkcast admin will review it.
+        </span>
+      )}
       {isDialogOpen && (
         <ReportDesignDialog
           title="Report this coin"
-          thanksText={`An Oinkcast admin will take a look at ${room.name}'s coin.`}
           sendReport={(report) => reportCoin(room.id, report)}
+          onReported={() => {
+            setWasReported(true);
+            setIsDialogOpen(false);
+          }}
           onClose={() => setIsDialogOpen(false)}
         />
       )}

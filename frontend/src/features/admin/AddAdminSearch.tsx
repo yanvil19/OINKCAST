@@ -11,10 +11,10 @@ import { SearchIcon } from "../../components/Icons";
 import { Notice } from "../../components/Notice";
 import { TextInput } from "../../components/TextInput";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { ConfirmItsYou } from "../account/ConfirmItsYou";
 import { useConfirmedMutation } from "../account/useConfirmedMutation";
 import { ADMIN_TEAM_QUERY_KEY } from "./adminTeamQueries";
 import { ADMIN_USERS_QUERY_KEY, useAdminUsers } from "./adminUserQueries";
-import { TeamChangeDialog } from "./TeamChangeDialog";
 import { UserBadges } from "./UserBadges";
 
 // Ask the server only after the Super Admin stops typing.
@@ -31,7 +31,6 @@ type Props = {
 export function AddAdminSearch({ me, onAdded }: Props) {
   const queryClient = useQueryClient();
   const [typedSearch, setTypedSearch] = useState("");
-  const [chosenUser, setChosenUser] = useState<AdminUserRow | null>(null);
   const search = useDebouncedValue(typedSearch.trim(), SEARCH_DELAY_MS);
 
   const addition = useConfirmedMutation({
@@ -39,7 +38,6 @@ export function AddAdminSearch({ me, onAdded }: Props) {
     onSuccess: async (newAdmin) => {
       await queryClient.invalidateQueries({ queryKey: ADMIN_TEAM_QUERY_KEY });
       await queryClient.invalidateQueries({ queryKey: ADMIN_USERS_QUERY_KEY });
-      setChosenUser(null);
       setTypedSearch("");
       onAdded(`${newAdmin.username} is an Oinkcast Admin now. They need 2FA to open the admin area.`);
     },
@@ -57,25 +55,31 @@ export function AddAdminSearch({ me, onAdded }: Props) {
         value={typedSearch}
         onChange={(event) => setTypedSearch(event.target.value)}
       />
-      {search !== "" && <SearchResults search={search} onChoose={setChosenUser} />}
-
-      {chosenUser !== null && (
-        <TeamChangeDialog
-          title={`Make ${chosenUser.username} an admin?`}
-          description="They can see every player's email, ban players, adjust coins and moderate rooms. They need 2FA before the admin area opens for them."
-          confirmLabel="Make admin"
-          isDanger={false}
-          change={addition}
-          me={me}
-          onConfirm={() => addition.mutate(chosenUser.id)}
-          onClose={() => setChosenUser(null)}
-        />
+      {addition.needsConfirmation ? (
+        <ConfirmItsYou me={me} onConfirmed={addition.retry} onCancel={addition.cancel} />
+      ) : (
+        search !== "" && (
+          <SearchResults
+            search={search}
+            isAdding={addition.isPending}
+            onChoose={(userId) => addition.mutate(userId)}
+          />
+        )
       )}
+      {addition.error && <Notice tone="error">{describeApiError(addition.error)}</Notice>}
     </Card>
   );
 }
 
-function SearchResults({ search, onChoose }: { search: string; onChoose: (user: AdminUserRow) => void }) {
+function SearchResults({
+  search,
+  isAdding,
+  onChoose,
+}: {
+  search: string;
+  isAdding: boolean;
+  onChoose: (userId: number) => void;
+}) {
   const users = useAdminUsers(search, null, 1);
 
   // Never the last search's players: the buttons make people admins.
@@ -93,26 +97,33 @@ function SearchResults({ search, onChoose }: { search: string; onChoose: (user: 
   }
 
   return (
-    <ul aria-label="Players found" className="divide-y divide-line">
-      {foundUsers.map((user) => (
-        <li key={user.id} className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-2">
-          <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-ink">{user.username}</span>
-            <span className="text-sm break-all text-ink-soft">{user.email}</span>
-            <UserBadges user={user} />
-          </span>
-          {canBecomeAdmin(user) && (
-            <Button
-              variant="success"
-              aria-label={`Make ${user.username} an admin`}
-              onClick={() => onChoose(user)}
-            >
-              Make admin
-            </Button>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <p className="text-sm text-ink-soft">
+        Admins can see player emails, ban players, adjust coins and moderate rooms. They need 2FA to open the
+        admin area.
+      </p>
+      <ul aria-label="Players found" className="divide-y divide-line">
+        {foundUsers.map((user) => (
+          <li key={user.id} className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-2">
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="text-ink">{user.username}</span>
+              <span className="text-sm break-all text-ink-soft">{user.email}</span>
+              <UserBadges user={user} />
+            </span>
+            {canBecomeAdmin(user) && (
+              <Button
+                variant="success"
+                aria-label={`Make ${user.username} an admin`}
+                disabled={isAdding}
+                onClick={() => onChoose(user.id)}
+              >
+                Make admin
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

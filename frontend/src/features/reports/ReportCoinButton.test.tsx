@@ -35,7 +35,8 @@ describe("ReportCoinButton", () => {
     await user.type(within(dialog).getByLabelText("More details (optional)"), "Looks like a mean symbol");
     await user.click(within(dialog).getByRole("button", { name: "Send report" }));
 
-    expect(await screen.findByRole("dialog", { name: "Thanks for telling us" })).toBeInTheDocument();
+    expect(await screen.findByText("Coin reported. An Oinkcast admin will review it.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const report = sentRequests.find((request) => request.path === "/api/rooms/7/coin/report");
     expect(report?.body).toEqual({ reason: "hateful", details: "Looks like a mean symbol" });
   });
@@ -58,7 +59,8 @@ describe("ReportCoinButton", () => {
     await user.click(screen.getByLabelText("Something else"));
     await user.click(screen.getByRole("button", { name: "Send report" }));
 
-    expect(await screen.findByRole("dialog", { name: "Thanks for telling us" })).toBeInTheDocument();
+    expect(await screen.findByText("Coin reported. An Oinkcast admin will review it.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("shows the server's message when the room went back to the default coin", async () => {

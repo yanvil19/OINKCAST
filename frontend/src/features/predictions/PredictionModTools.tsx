@@ -26,7 +26,7 @@ type Props = {
 type OpenDialog = "lock" | "resolve" | "cancel" | null;
 
 /**
- * The owner's and mods' buttons on an open prediction (FRONTEND.md section 9): lock voting, give
+ * The owner's and mods' buttons on an open prediction (FRONTEND.md section 9): start now, give
  * the result, or cancel. Each one asks first, because none of them can be undone. A minigame
  * gives its own result, so it has no "Give the result" (MINIGAMES.md section 2).
  */
@@ -41,7 +41,7 @@ export function PredictionModTools({ prediction, isLocked }: Props) {
       <div className="flex flex-wrap gap-2">
         {!isLocked && (
           <Button variant="secondary" onClick={() => setOpenDialog("lock")}>
-            Lock Voting
+            Start Now
           </Button>
         )}
         {canGiveResult && (
@@ -79,12 +79,12 @@ function LockNowDialog({ prediction, onClose }: DialogProps) {
   });
 
   return (
-    <Modal title="Lock Voting?" onClose={onClose}>
+    <Modal title="Start Now?" onClose={onClose}>
       <p className="text-ink-soft">Picks close right away, before the timer ends.</p>
       {lock.error && <Notice tone="error">{describeApiError(lock.error)}</Notice>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button className="sm:flex-1" disabled={lock.isPending} onClick={() => lock.mutate()}>
-          {lock.isPending ? "Locking..." : "Lock Voting"}
+          {lock.isPending ? "Starting..." : "Start Now"}
         </Button>
         <Button variant="secondary" className="sm:flex-1" onClick={onClose}>
           Back

@@ -8,7 +8,7 @@ type Props = {
 };
 
 /**
- * A long Ink bar under "Locks in" that empties as the time for picks runs out (FRONTEND.md
+ * A long Ink bar under "Starts in" that empties as the time for picks runs out (FRONTEND.md
  * section 9). Monochrome and square, like the pixel art. Decorative: the countdown text says the
  * same thing. It shrinks smoothly between the one-second ticks, or jumps once a second with
  * reduced motion.

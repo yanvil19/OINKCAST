@@ -113,10 +113,9 @@ describe("RoomSettingsPage", () => {
     );
     const { user } = renderApp("/rooms/7/settings");
 
-    await user.click(await screen.findByRole("button", { name: "Make a new invite code" }));
-    const dialog = screen.getByRole("dialog", { name: "Make a new invite code?" });
-    expect(dialog).toHaveTextContent("The old link will stop working.");
-    await user.click(within(dialog).getByRole("button", { name: "Make a new code" }));
+    expect(await screen.findByText(/Making a new code disables the old link/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Make a new invite code" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     expect(await screen.findByText("PIGGY-NEW123")).toBeInTheDocument();
     expect(screen.queryByText("CLOUD-XF8QDM")).not.toBeInTheDocument();

@@ -118,7 +118,7 @@ describe("Live room updates", () => {
     expect(within(card).getByText(/Coin pool/)).toHaveTextContent("80");
   });
 
-  it("shows a prediction as locked when a mod locks it", async () => {
+  it("shows that a prediction is waiting for a result when a mod starts it early", async () => {
     fakeApi(roomAnswers());
     const { card, socket } = await openRoomWithLiveUpdates();
 
@@ -129,7 +129,7 @@ describe("Live room updates", () => {
       server_time: SERVER_TIME,
     });
 
-    expect(await within(card).findByText("Locked")).toBeInTheDocument();
+    expect(await within(card).findByText("Waiting for result")).toBeInTheDocument();
     expect(within(card).queryByLabelText("Coins")).not.toBeInTheDocument();
   });
 

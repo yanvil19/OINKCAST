@@ -2,7 +2,7 @@ import type { Prediction } from "../../api/predictions";
 import { Badge } from "../../components/Badge";
 import { formatDate } from "../../components/formatDate";
 import { formatTimeLeft } from "../../components/formatTimeLeft";
-import { ClockIcon, LockIcon } from "../../components/Icons";
+import { ClockIcon } from "../../components/Icons";
 
 // Under 5 minutes left, the countdown turns Peach: "picks close soon" (STYLES.md section 2).
 const CLOSING_SOON_MILLISECONDS = 5 * 60 * 1000;
@@ -13,7 +13,7 @@ type Props = {
   isLocked: boolean;
 };
 
-/** The line above the question: "Locks in 5m 12s", "Locked", or when it ended. */
+/** The line above the question: "Starts in 5m 12s", "Waiting for result", or when it ended. */
 export function PredictionTimeLabel({ prediction, serverNow, isLocked }: Props) {
   if (prediction.status === "resolved" && prediction.resolved_at !== null) {
     return <p className="mono-label text-ink-faint">Result on {formatDate(prediction.resolved_at)}</p>;
@@ -23,19 +23,14 @@ export function PredictionTimeLabel({ prediction, serverNow, isLocked }: Props) 
   }
 
   if (isLocked) {
-    return (
-      <Badge look="outline">
-        <LockIcon />
-        Locked
-      </Badge>
-    );
+    return <Badge look="outline">Waiting for result</Badge>;
   }
 
   const millisecondsLeft = Date.parse(prediction.locks_at) - serverNow;
   const countdown = (
     <>
       <ClockIcon />
-      Locks in {formatTimeLeft(millisecondsLeft)}
+      Starts in {formatTimeLeft(millisecondsLeft)}
     </>
   );
 

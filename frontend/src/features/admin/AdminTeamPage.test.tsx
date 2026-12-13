@@ -97,8 +97,7 @@ describe("AdminTeamPage", () => {
 
     await user.type(await screen.findByLabelText("Find a player by username, email or id"), "sunny");
     await user.click(await screen.findByRole("button", { name: "Make sunny_lemon an admin" }));
-    const dialog = screen.getByRole("dialog", { name: "Make sunny_lemon an admin?" });
-    await user.click(within(dialog).getByRole("button", { name: "Make admin" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     expect(
       await screen.findByText("sunny_lemon is an Oinkcast Admin now. They need 2FA to open the admin area."),
@@ -146,7 +145,6 @@ describe("AdminTeamPage", () => {
 
     await user.type(await screen.findByLabelText("Find a player by username, email or id"), "sunny");
     await user.click(await screen.findByRole("button", { name: "Make sunny_lemon an admin" }));
-    await user.click(screen.getByRole("button", { name: "Make admin" }));
     await user.type(await screen.findByLabelText("Password"), "Oink-Test-2026!");
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 

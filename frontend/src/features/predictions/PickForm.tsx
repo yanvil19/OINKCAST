@@ -5,7 +5,6 @@ import { describeApiError } from "../../api/client";
 import type { Me } from "../../api/me";
 import { makePick, type Prediction } from "../../api/predictions";
 import { Button } from "../../components/Button";
-import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
 import type { PixelDesign } from "../../components/pixelDesign";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
@@ -31,7 +30,7 @@ type PickRequest = {
 };
 
 /**
- * Make a pick (FRONTEND.md section 9): tap an answer on the card, enter coins, confirm. After the
+ * Make a pick (FRONTEND.md section 9): tap an answer on the card, enter coins, and submit. After the
  * first pick the answer stays the same, and more coins can be added to it. The form shows the
  * most coins that can still go in; the server checks it all again.
  */
@@ -61,7 +60,6 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
   const myPick = prediction.my_pick;
   const [coinChoice, setCoinChoice] = useState<CoinChoice | null>(null);
   const [customAmountText, setCustomAmountText] = useState("");
-  const [pickToConfirm, setPickToConfirm] = useState<PickRequest | null>(null);
   const [wasSentWithoutAnswer, setWasSentWithoutAnswer] = useState(false);
   const [wasSentWithoutCoins, setWasSentWithoutCoins] = useState(false);
 
@@ -78,17 +76,19 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       // Start fresh: after this pick, fewer coins may be left for the same amounts.
       setCoinChoice(null);
       setCustomAmountText("");
-      setPickToConfirm(null);
       await queryClient.invalidateQueries({ queryKey: COIN_HISTORY_QUERY_KEY });
     },
-    onError: () => setPickToConfirm(null),
   });
 
   const mostCoins = mostCoinsToAdd(me, prediction);
   if (mostCoins === 0) {
     return (
       <>
-        {isJoiningGame && <p className="mono-label text-ink-soft" aria-live="polite">{joinCountLabel}</p>}
+        {isJoiningGame && (
+          <p className="mono-label text-ink-soft" aria-live="polite">
+            {joinCountLabel}
+          </p>
+        )}
         <NoCoinsToAdd me={me} />
       </>
     );
@@ -96,6 +96,9 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pick.isPending) {
+      return;
+    }
     if (chosenAnswerId === null) {
       setWasSentWithoutAnswer(true);
       return;
@@ -105,7 +108,7 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       setWasSentWithoutCoins(true);
       return;
     }
-    setPickToConfirm({ answerId: chosenAnswerId, amount });
+    pick.mutate({ answerId: chosenAnswerId, amount });
   }
 
   const chosenAnswer = prediction.answers.find((answer) => answer.id === chosenAnswerId);
@@ -115,7 +118,7 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card-surface space-y-4 p-4">
+    <form onSubmit={handleSubmit} className="space-y-4 card-surface p-4">
       {isJoiningGame ? (
         <p className="text-sm text-ink-soft">Set the coins you'll put into the game.</p>
       ) : myPick === null ? (
@@ -144,6 +147,11 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       {wasSentWithoutCoins && coinChoice === null && (
         <Notice tone="error">Choose how many coins first.</Notice>
       )}
+      {!isJoiningGame && myPick === null && chosenAnswer !== undefined && (
+        <p className="text-sm text-ink-soft">
+          Once you place your pick, you can add coins to it later. Your answer stays the same.
+        </p>
+      )}
       {pick.error && <Notice tone="error">{describeApiError(pick.error)}</Notice>}
 
       <Button
@@ -156,39 +164,13 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
         }
         disabled={pick.isPending}
       >
-        {submitLabel}
-        {isJoiningGame && <span className="text-sm" aria-live="polite">{joinCountLabel}</span>}
+        {pick.isPending ? (isJoiningGame ? "Joining..." : "Saving...") : submitLabel}
+        {isJoiningGame && (
+          <span className="text-sm" aria-live="polite">
+            {joinCountLabel}
+          </span>
+        )}
       </Button>
-
-      {pickToConfirm !== null && chosenAnswer !== undefined && (
-        <Modal title={isJoiningGame ? "Join Pig Fart?" : "Confirm your pick"} onClose={() => setPickToConfirm(null)}>
-          <p className="text-ink-soft">
-            {isJoiningGame ? "Join with" : myPick === null ? "Put" : "Add"}{" "}
-            <span className="font-medium text-ink">{pickToConfirm.amount.toLocaleString("en")} coins</span>
-            {isJoiningGame ? "?" : (
-              <> {myPick === null ? "on" : "to"} <span className="font-medium text-ink">{chosenAnswer.text}</span>?</>
-            )}
-          </p>
-          {!isJoiningGame && myPick === null && (
-            <p className="text-sm text-ink-soft">
-              You can add more coins to this answer later, but you can't switch to another answer.
-            </p>
-          )}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              className="sm:flex-1"
-              variant={isJoiningGame ? "success" : "primary"}
-              disabled={pick.isPending}
-              onClick={() => pick.mutate(pickToConfirm)}
-            >
-              {isJoiningGame ? "Confirm join" : pick.isPending ? "Picking..." : "Confirm pick"}
-            </Button>
-            <Button variant="secondary" className="sm:flex-1" onClick={() => setPickToConfirm(null)}>
-              Back
-            </Button>
-          </div>
-        </Modal>
-      )}
     </form>
   );
 }
@@ -215,8 +197,6 @@ function NoCoinsToAdd({ me }: { me: Me }) {
     );
   }
   return (
-    <p className="card-surface p-4 text-sm text-ink-soft">
-      You put in the most coins one prediction allows.
-    </p>
+    <p className="card-surface p-4 text-sm text-ink-soft">You put in the most coins one prediction allows.</p>
   );
 }

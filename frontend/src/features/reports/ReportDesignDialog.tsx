@@ -21,40 +21,32 @@ const REASON_OPTIONS: { value: ReportReason; label: string }[] = [
 type Props = {
   /** "Report this coin" */
   title: string;
-  /** What happens next, e.g. "An Oinkcast admin will take a look at Snack Club's coin." */
-  thanksText: string;
   sendReport: (report: DesignReport) => Promise<void>;
+  onReported: () => void;
   onClose: () => void;
 };
 
 /** Report a room's coin or a player's frame (FRONTEND.md section 11): pick a reason, send, then a thank-you. */
-export function ReportDesignDialog({ title, thanksText, sendReport, onClose }: Props) {
+export function ReportDesignDialog({ title, sendReport, onReported, onClose }: Props) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
 
   const report = useMutation({
     mutationFn: (chosenReason: ReportReason) => sendReport({ reason: chosenReason, details }),
+    onSuccess: onReported,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "already_reported") {
+        onReported();
+      }
+    },
   });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (reason === null) {
+    if (reason === null || report.isPending) {
       return;
     }
     report.mutate(reason);
-  }
-
-  // Reporting twice is fine for the player: their first report is already with the admins.
-  const isAlreadyReported = report.error instanceof ApiError && report.error.code === "already_reported";
-  if (report.isSuccess || isAlreadyReported) {
-    return (
-      <Modal title="Thanks for telling us" onClose={onClose}>
-        <p className="text-ink-soft">{thanksText}</p>
-        <Button className="w-full" onClick={onClose}>
-          Close
-        </Button>
-      </Modal>
-    );
   }
 
   return (
