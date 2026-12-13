@@ -41,7 +41,7 @@ export function ModSettings({ room }: Props) {
             Mods
           </h2>
           <p className="text-sm text-ink-soft">
-            Mods can make predictions, lock them early, give the result and cancel them.
+            Mods can create predictions, start them early, give the result and cancel them.
           </p>
         </div>
 

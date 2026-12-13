@@ -76,6 +76,8 @@
   --animate-piggy-eyes-shut: piggy-eyes-shut 4s step-end infinite;
   --animate-header-coin-spin: header-coin-spin 5s ease-in-out infinite;
   --animate-prediction-progress: prediction-progress 1.4s ease-in-out infinite;
+  --animate-pig-fart-swallow: pig-fart-swallow 360ms steps(5, end) both;
+  --animate-pig-fart-cloud: pig-fart-cloud 850ms step-end both;
   /* An ongoing prediction's three pixel dots hop up one after another, in whole-pixel jumps
      (step-end holds each position until the next one). With reduced motion they only fade. */
   --animate-dot-hop: dot-hop 1200ms step-end infinite;
@@ -87,6 +89,26 @@
     }
     to {
       transform: translateX(300%);
+    }
+  }
+
+  @keyframes pig-fart-swallow {
+    from {
+      transform: translateY(28px) scale(1);
+    }
+    to {
+      transform: translateY(0) scale(0);
+    }
+  }
+
+  @keyframes pig-fart-cloud {
+    35% {
+      transform: translate(6px, -6px);
+    }
+    70%,
+    100% {
+      transform: translate(12px, -12px);
+      opacity: 0.65;
     }
   }
 

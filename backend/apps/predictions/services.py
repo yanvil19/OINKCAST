@@ -503,6 +503,7 @@ def resolve_locked_prediction(
     room: Room,
     correct_answer: Answer,
     resolved_by: User | None,
+    minigame_game: str | None = None,
 ) -> None:
     """
     Give out rewards for `correct_answer` and mark the prediction resolved.
@@ -552,8 +553,9 @@ def resolve_locked_prediction(
         "prediction_resolved",
         {
             "prediction_id": prediction.pk,
-            # A minigame's result comes with a replay, so the app can play it for everyone.
+            # Identify games with their own result scene so the app can skip the replay dialog.
             "kind": prediction.kind,
+            **({"minigame_game": minigame_game} if minigame_game is not None else {}),
             "correct_answer_id": correct_answer.pk,
             "was_refunded": outcome.is_refund,
         },

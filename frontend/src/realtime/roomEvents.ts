@@ -35,6 +35,7 @@ export type RoomEvent =
       type: "prediction_resolved";
       /** "minigame" when playing a minigame gave the result: then there's a replay to watch. */
       kind: PredictionKind;
+      minigame_game?: string;
       correct_answer_id: number;
       was_refunded: boolean;
     } & PredictionEventBase)

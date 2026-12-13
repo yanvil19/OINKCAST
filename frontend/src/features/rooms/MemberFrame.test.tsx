@@ -44,9 +44,8 @@ describe("MemberFrame", () => {
     await user.click(within(reportDialog).getByLabelText("It's inappropriate"));
     await user.click(within(reportDialog).getByRole("button", { name: "Send report" }));
 
-    expect(await screen.findByRole("dialog", { name: "Thanks for telling us" })).toHaveTextContent(
-      "An Oinkcast admin will take a look at sunny_lemon's frame.",
-    );
+    expect(await screen.findByText("Frame reported")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const report = sentRequests.find((request) => request.path === "/api/rooms/7/members/2/frame/report");
     expect(report?.body).toEqual({ reason: "inappropriate", details: "" });
   });

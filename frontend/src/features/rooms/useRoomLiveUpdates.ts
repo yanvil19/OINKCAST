@@ -2,6 +2,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import type { Me } from "../../api/me";
+import { PIG_FART_KEY } from "../../api/minigames";
 import { fetchPrediction, type Prediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
@@ -51,7 +52,12 @@ export function useRoomLiveUpdates(
         return;
       case "prediction_resolved": {
         if (event.kind === "minigame") {
-          onMinigamePlayed(event.prediction_id);
+          const game =
+            event.minigame_game ??
+            findPredictionInLists(queryClient, room.id, event.prediction_id)?.minigame?.game;
+          if (game !== PIG_FART_KEY) {
+            onMinigamePlayed(event.prediction_id);
+          }
           await refetchAfterPredictionFinished(queryClient, room.id);
           return;
         }

@@ -71,7 +71,7 @@ export function HelpPage() {
           items={[
             "If nobody picked the correct answer, or only one answer had picks, everyone gets their coins back.",
             "If a prediction is cancelled, everyone gets their coins back.",
-            "If nobody picks a result in time after a prediction locks, it's cancelled and everyone gets their coins back.",
+            "If nobody picks a result in time after a prediction starts, it's cancelled and everyone gets their coins back.",
           ]}
         />
       </LegalSection>

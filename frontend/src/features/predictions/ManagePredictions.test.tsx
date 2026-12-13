@@ -77,6 +77,7 @@ describe("Creating predictions", () => {
     const { user } = renderApp("/rooms/7");
 
     await user.click(await screen.findByRole("button", { name: "New prediction" }));
+    const form = screen.getByRole("dialog", { name: "New prediction" });
     await user.type(screen.getByLabelText("Question"), "Who wins the quiz?");
     await user.type(screen.getByLabelText("Answer 1"), "Team Oink");
     await user.type(screen.getByLabelText("Answer 2"), "Team Moo");
@@ -91,7 +92,9 @@ describe("Creating predictions", () => {
     await user.paste("The quiz host's score sheet decides.");
     await user.click(screen.getByRole("button", { name: "Start Prediction!" }));
 
-    const loading = await screen.findByRole("dialog", { name: "Starting prediction" });
+    await within(form).findByRole("progressbar");
+    const loading = screen.getByRole("dialog", { name: "New prediction" });
+    expect(loading).toBe(form);
     expect(within(loading).getByRole("status")).toHaveTextContent("Generating...");
     expect(within(loading).getByRole("progressbar")).toBeInTheDocument();
     await user.keyboard("{Escape}");
@@ -280,14 +283,14 @@ describe("Mod tools", () => {
     const card = await findPredictionCard();
 
     expect(within(card).queryByRole("button", { name: "Give the result" })).not.toBeInTheDocument();
-    await user.click(within(card).getByRole("button", { name: "Lock Voting" }));
+    await user.click(within(card).getByRole("button", { name: "Start Now" }));
     await user.click(
-      within(screen.getByRole("dialog", { name: "Lock Voting?" })).getByRole("button", { name: "Lock Voting" }),
+      within(screen.getByRole("dialog", { name: "Start Now?" })).getByRole("button", { name: "Start Now" }),
     );
 
-    expect(await within(card).findByText("Locked")).toBeInTheDocument();
+    expect(await within(card).findByText("Waiting for result")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Give the result" })).toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: "Lock Voting" })).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Start Now" })).not.toBeInTheDocument();
     expect(sentRequests.some((request) => request.path === "/api/predictions/11/lock")).toBe(true);
   });
 

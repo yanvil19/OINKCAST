@@ -1,88 +1,97 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { PixelArt } from "../../../components/PixelArt";
+import { FoodSprite } from "./pigFartFood";
 import { drawSittingPig, SITTING_PIG_COLORS } from "./sittingPig";
 
 const CALM_PIG = drawSittingPig(false);
+const HUNGRY_PIG = drawSittingPig(false, true);
 const STARTLED_PIG = drawSittingPig(true);
+const FART_CLOUD = [
+  "......ooo...",
+  "...ooommmoo.",
+  "..ommfmmmmo.",
+  "ooommmmmfooo",
+  ".ommmmfffmmo",
+  "..ooommmmmoo",
+  ".....ooooo..",
+] as const;
+const FART_COLORS = { o: "fill-coin-ink", m: "fill-mint", f: "fill-fog" };
+export const EAT_MILLISECONDS = 360;
 const FART_REACTION_MILLISECONDS = 850;
-const TAP_ANIMATION_MILLISECONDS = 100;
 
 type Props = {
-  tapCount: number;
+  feedCount: number;
+  feedStartedAt?: number;
   fartCount: number;
-  canTap: boolean;
-  onTap: () => void;
-  showLastFart?: boolean;
+  isFoodNear?: boolean;
 };
 
-/** A tappable pig that reacts to confirmed taps from anyone in the room. */
-export function PigFartPig({ tapCount, fartCount, canTap, onTap, showLastFart = false }: Props) {
-  const pig = useRef<HTMLSpanElement>(null);
-  const previousTap = useRef(tapCount);
+export function PigFartPig({ feedCount, feedStartedAt, fartCount, isFoodNear }: Props) {
+  const previousFeed = useRef(feedCount);
   const previousFart = useRef(fartCount);
-  const tapAnimation = useRef<Animation | undefined>(undefined);
-  const [startledBy, setStartledBy] = useState(showLastFart ? fartCount : 0);
+  const [eatingFeed, setEatingFeed] = useState<number | null>(null);
+  const [reactingToFart, setReactingToFart] = useState<number | null>(null);
 
   useEffect(() => {
-    if (showLastFart) {
-      const timer = window.setTimeout(() => setStartledBy(0), FART_REACTION_MILLISECONDS);
-      return () => window.clearTimeout(timer);
-    }
-  }, [showLastFart]);
-
-  function animateTap() {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    const justAte = feedCount > previousFeed.current;
+    previousFeed.current = feedCount;
+    if (!justAte) {
       return;
     }
-    tapAnimation.current?.cancel();
-    tapAnimation.current = pig.current?.animate?.(
-      [{ scale: "1" }, { scale: "1.08", offset: 0.45 }, { scale: "1" }],
-      TAP_ANIMATION_MILLISECONDS,
-    );
-  }
+    const frame = requestAnimationFrame(() => setEatingFeed(feedCount));
+    const settle = window.setTimeout(() => setEatingFeed(null), EAT_MILLISECONDS);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+    };
+  }, [feedCount]);
+
+  const getFartDelay = useEffectEvent(() =>
+    feedStartedAt === undefined
+      ? EAT_MILLISECONDS
+      : Math.max(0, feedStartedAt + EAT_MILLISECONDS - Date.now()),
+  );
 
   useEffect(() => {
-    if (previousTap.current === tapCount) {
+    if (previousFart.current === fartCount) {
       return;
     }
-    previousTap.current = tapCount;
-    animateTap();
-  }, [tapCount]);
-
-  useEffect(() => {
-    if (previousFart.current !== fartCount) {
+    const delay = getFartDelay();
+    const fart = window.setTimeout(() => {
       previousFart.current = fartCount;
-      const frame = requestAnimationFrame(() => setStartledBy(fartCount));
-      const timer = window.setTimeout(() => setStartledBy(0), FART_REACTION_MILLISECONDS);
-      return () => {
-        cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
-      };
-    }
+      setReactingToFart(fartCount);
+    }, delay);
+    const settle = window.setTimeout(() => setReactingToFart(null), delay + FART_REACTION_MILLISECONDS);
+    return () => {
+      window.clearTimeout(fart);
+      window.clearTimeout(settle);
+    };
   }, [fartCount]);
 
+  const reaction = eatingFeed === feedCount ? "eat" : reactingToFart === fartCount ? "fart" : null;
+  const pixels =
+    reaction === "eat" || isFoodNear ? HUNGRY_PIG : reaction === "fart" ? STARTLED_PIG : CALM_PIG;
   return (
-    <button
-      type="button"
-      aria-label="Tap the pig"
-      disabled={!canTap}
-      onClick={() => {
-        animateTap();
-        previousTap.current = tapCount + 1;
-        onTap();
-      }}
-      className="relative isolate grid size-44 touch-manipulation place-items-center rounded-xl enabled:cursor-pointer [&::after]:hidden"
-    >
-      {startledBy > 0 && (
-        <span key={startledBy} aria-hidden="true" className="absolute right-0 bottom-12 flex items-end">
-          <span className="size-9 rounded-full bg-mint motion-safe:animate-pulse" />
-          <span className="-ml-1 size-5 rounded-full bg-fog motion-safe:animate-pulse" />
+    <div data-reaction={reaction ?? undefined} className="relative isolate grid size-44 place-items-center">
+      {reaction === "fart" && (
+        <PixelArt
+          pixels={FART_CLOUD}
+          colors={FART_COLORS}
+          scale={6}
+          className="pointer-events-none absolute -right-5 bottom-10 motion-safe:animate-pig-fart-cloud"
+        />
+      )}
+      <PixelArt pixels={pixels} colors={SITTING_PIG_COLORS} scale={6} />
+      {reaction === "eat" && (
+        <span
+          key={feedCount}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[56%] left-1/2 -translate-x-1/2 motion-safe:animate-pig-fart-swallow"
+        >
+          <FoodSprite feedCount={Math.max(0, feedCount - 1)} scale={3} />
         </span>
       )}
-      <span ref={pig} className="relative block">
-        <PixelArt pixels={startledBy > 0 ? STARTLED_PIG : CALM_PIG} colors={SITTING_PIG_COLORS} scale={6} />
-      </span>
-    </button>
+    </div>
   );
 }

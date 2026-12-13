@@ -166,25 +166,8 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
     create.mutate(timerSeconds);
   }
 
-  if (create.isPending) {
-    return (
-      <Modal title="Starting prediction">
-        <div ref={(element) => element?.focus()} tabIndex={-1} className="space-y-4">
-          <Loader message="Generating..." />
-          <div
-            role="progressbar"
-            aria-label="Starting prediction"
-            className="h-2 overflow-hidden rounded-full bg-line"
-          >
-            <div className="h-full w-1/3 rounded-full bg-ink motion-safe:animate-prediction-progress" />
-          </div>
-        </div>
-      </Modal>
-    );
-  }
-
-  return (
-    <Modal title="New prediction" onClose={onClose} shouldCloseOnScrimClick={false}>
+  const fields = (
+    <>
       {isAiHelperOn && <PredictionHelper roomId={room.id} onSuggestion={fillFromSuggestion} />}
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -282,6 +265,29 @@ function PredictionFields({ room, limits, isAiHelperOn, onPosted, onClose }: Fie
           </Button>
         </div>
       </form>
+    </>
+  );
+
+  return (
+    <Modal
+      title="New prediction"
+      onClose={create.isPending ? undefined : onClose}
+      shouldCloseOnScrimClick={false}
+    >
+      {create.isPending ? (
+        <div ref={(element) => element?.focus()} tabIndex={-1} className="space-y-4">
+          <Loader message="Generating..." />
+          <div
+            role="progressbar"
+            aria-label="Starting prediction"
+            className="h-2 overflow-hidden rounded-full bg-line"
+          >
+            <div className="h-full w-1/3 rounded-full bg-ink motion-safe:animate-prediction-progress" />
+          </div>
+        </div>
+      ) : (
+        fields
+      )}
     </Modal>
   );
 }

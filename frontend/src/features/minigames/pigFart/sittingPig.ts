@@ -9,8 +9,8 @@ export const SITTING_PIG_COLORS = {
   w: "fill-coin-white",
 };
 
-/** The sitting mascot, with a startled mouth and flushed cheeks after a fart. */
-export function drawSittingPig(isStartled: boolean): string[] {
+/** The sitting mascot squints when eating and looks startled after a fart. */
+export function drawSittingPig(isStartled: boolean, isEating = false): string[] {
   const pig = new PixelCanvas(24, 24);
   drawRoundedBox(pig, 5, 11, 14, 11);
   drawRoundedBox(pig, 8, 14, 8, 7);
@@ -24,8 +24,13 @@ export function drawSittingPig(isStartled: boolean): string[] {
   pig.set(13, 11, "o");
 
   for (const eye of [6, 17]) {
-    pig.set(eye, 8, "o");
     pig.set(eye, 9, "o");
+    if (isEating) {
+      pig.set(eye - 1, 8, "o");
+      pig.set(eye + 1, 8, "o");
+    } else {
+      pig.set(eye, 8, "o");
+    }
     pig.set(eye, 12, "b");
     if (isStartled) {
       pig.set(eye, 7, "w");
@@ -33,7 +38,13 @@ export function drawSittingPig(isStartled: boolean): string[] {
       pig.set(eye + 1, 12, "p");
     }
   }
-  if (isStartled) {
+  if (isEating) {
+    for (let y = 14; y <= 16; y++) {
+      for (let x = 10; x <= 13; x++) {
+        pig.set(x, y, y === 16 && x > 10 && x < 13 ? "b" : "o");
+      }
+    }
+  } else if (isStartled) {
     pig.set(11, 14, "o");
     pig.set(12, 14, "o");
     pig.set(11, 15, "o");

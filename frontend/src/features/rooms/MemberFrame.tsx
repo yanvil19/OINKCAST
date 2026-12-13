@@ -19,6 +19,7 @@ type Props = {
  */
 export function MemberFrame({ room, member }: Props) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [wasReported, setWasReported] = useState(false);
 
   if (member.frame === null) {
     return (
@@ -39,17 +40,31 @@ export function MemberFrame({ room, member }: Props) {
         <FrameIcon frame={member.frame} size="small" />
       </button>
       {isDialogOpen && (
-        <MemberFrameDialog room={room} member={member} onClose={() => setIsDialogOpen(false)} />
+        <MemberFrameDialog
+          room={room}
+          member={member}
+          onReported={() => {
+            setWasReported(true);
+            setIsDialogOpen(false);
+          }}
+          onClose={() => setIsDialogOpen(false)}
+        />
+      )}
+      {wasReported && (
+        <span role="status" className="text-xs text-ink-soft">
+          Frame reported
+        </span>
       )}
     </>
   );
 }
 
 type DialogProps = Props & {
+  onReported: () => void;
   onClose: () => void;
 };
 
-function MemberFrameDialog({ room, member, onClose }: DialogProps) {
+function MemberFrameDialog({ room, member, onReported, onClose }: DialogProps) {
   const me = useMe();
   const [isReporting, setIsReporting] = useState(false);
   const username = member.user.username;
@@ -60,8 +75,8 @@ function MemberFrameDialog({ room, member, onClose }: DialogProps) {
     return (
       <ReportDesignDialog
         title="Report this frame"
-        thanksText={`An Oinkcast admin will take a look at ${username}'s frame.`}
         sendReport={(report) => reportFrame(room.id, member.user.id, report)}
+        onReported={onReported}
         onClose={onClose}
       />
     );
@@ -69,7 +84,7 @@ function MemberFrameDialog({ room, member, onClose }: DialogProps) {
 
   return (
     <Modal title={`${username}'s frame`} onClose={onClose}>
-      <div className="card-surface flex justify-center p-6">
+      <div className="flex justify-center card-surface p-6">
         <FrameIcon frame={member.frame} size="large" />
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">

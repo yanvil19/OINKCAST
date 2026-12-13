@@ -41,7 +41,7 @@ async function findPredictionCard() {
 }
 
 describe("PickForm", () => {
-  it("picks an answer after confirming, then shows my pick and my new balance", async () => {
+  it("picks an answer without a confirmation dialog, then shows my pick and my new balance", async () => {
     const pickedPrediction = samplePrediction({
       answers: [
         { id: 21, text: "Yes", order: 0, total_coins: 30, picker_count: 2 },
@@ -67,9 +67,7 @@ describe("PickForm", () => {
     await user.click(within(card).getByRole("radio", { name: "Custom" }));
     await user.type(within(card).getByLabelText("Coins"), "15");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
-    const dialog = screen.getByRole("dialog", { name: "Confirm your pick" });
-    expect(dialog).toHaveTextContent("Put 15 coins on No?");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm pick" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     expect(await within(card).findByText("Your pick")).toBeInTheDocument();
     expect(within(card).getByText(/You picked/)).toHaveTextContent("You picked No with 15 coins.");
@@ -98,7 +96,6 @@ describe("PickForm", () => {
     await user.click(within(card).getByRole("button", { name: "Use the most" }));
     expect(within(card).getByLabelText("Coins")).toHaveValue(30);
     await user.click(within(card).getByRole("button", { name: "Add coins" }));
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Confirm pick" }));
 
     const pick = sentRequests.find((request) => request.path === "/api/predictions/11/picks");
     expect(pick?.body).toEqual({ answer_id: 21, amount: 30 });
@@ -152,9 +149,7 @@ describe("PickForm", () => {
     await user.click(within(card).getByText("Yes"));
     await user.click(within(card).getByRole("radio", { name: "250 coins" }));
     await user.click(within(card).getByRole("button", { name: "Pick" }));
-    const dialog = screen.getByRole("dialog", { name: "Confirm your pick" });
-    expect(dialog).toHaveTextContent("Put 250 coins on Yes?");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm pick" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await waitFor(() => {
       const pick = sentRequests.find((request) => request.path === "/api/predictions/11/picks");
@@ -205,7 +200,7 @@ describe("PickForm", () => {
         extraAnswers: {
           "POST /api/predictions/11/picks": {
             status: 409,
-            body: { code: "prediction_locked", message: "Too late! This prediction is locked.", details: {} },
+            body: { code: "prediction_locked", message: "Too late! This prediction has already started.", details: {} },
           },
         },
       }),
@@ -217,9 +212,8 @@ describe("PickForm", () => {
     await user.click(within(card).getByRole("radio", { name: "Custom" }));
     await user.type(within(card).getByLabelText("Coins"), "10");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Confirm pick" }));
 
-    expect(await within(card).findByText("Too late! This prediction is locked.")).toBeInTheDocument();
+    expect(await within(card).findByText("Too late! This prediction has already started.")).toBeInTheDocument();
   });
 
   it("isn't offered to visitors of a public room who haven't joined", async () => {
