@@ -28,8 +28,8 @@ class StartMinigameRequest(Schema):
     timer_seconds: int = Field(..., ge=1, le=LONGEST_TIMER_SECONDS)
 
 
-class PigFartTapRequest(Schema):
-    tap_count: int = Field(..., ge=0)
+class PigFartFeedRequest(Schema):
+    feed_count: int = Field(..., ge=0)
 
 
 class MinigameReplayView(Schema):

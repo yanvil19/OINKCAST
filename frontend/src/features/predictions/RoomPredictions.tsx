@@ -151,10 +151,6 @@ function ActivePredictions({ room, search, deckStartKey, canManage }: ActiveProp
   if (pageOfTopCard === undefined) {
     return null;
   }
-  if (pageOfTopCard.count === 0) {
-    return <NoPredictions listState="active" search={search} />;
-  }
-
   return (
     <PredictionDeck
       key={deckStartKey}
@@ -164,6 +160,7 @@ function ActivePredictions({ room, search, deckStartKey, canManage }: ActiveProp
       room={room}
       serverNow={serverNow}
       canManage={canManage}
+      empty={<NoPredictions listState="active" search={search} />}
     />
   );
 }

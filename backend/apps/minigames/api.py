@@ -12,7 +12,7 @@ from apps.minigames.pig_fart import live_round
 from apps.minigames.schemas import (
     MinigameInfoView,
     MinigameReplayView,
-    PigFartTapRequest,
+    PigFartFeedRequest,
     StartMinigameRequest,
     build_minigame_info_view,
     build_minigame_replay_view,
@@ -27,7 +27,7 @@ router = Router(tags=["minigames"])
 
 @router.get("/predictions/{int:prediction_id}/pig-fart")
 def get_pig_fart(request: HttpRequest, prediction_id: int) -> dict[str, Any]:
-    """Read Pig Fart's public state, advancing a tap only once its deadline arrives."""
+    """Read Pig Fart's public state and feed the pig automatically if a turn expires."""
     viewer_is_admin = is_admin_session(request)
     round = live_round.find_visible_round(request.user, prediction_id, viewer_is_admin)
     if live_round.is_advance_due(round):
@@ -36,11 +36,11 @@ def get_pig_fart(request: HttpRequest, prediction_id: int) -> dict[str, Any]:
     return live_round.public_state(round)
 
 
-@router.post("/predictions/{int:prediction_id}/pig-fart/tap")
-def tap_pig_fart(request: HttpRequest, prediction_id: int, payload: PigFartTapRequest) -> dict[str, Any]:
-    """Tap the pig on the signed-in player's turn."""
+@router.post("/predictions/{int:prediction_id}/pig-fart/feed")
+def feed_pig_fart(request: HttpRequest, prediction_id: int, payload: PigFartFeedRequest) -> dict[str, Any]:
+    """Feed the pig on the signed-in player's turn."""
     round = live_round.find_visible_round(request.user, prediction_id, is_admin_session(request))
-    return live_round.public_state(live_round.manual_tap(request.user, round, payload.tap_count))
+    return live_round.public_state(live_round.manual_feed(request.user, round, payload.feed_count))
 
 
 @router.get("/minigames", response=list[MinigameInfoView])

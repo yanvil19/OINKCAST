@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+import { PIG_FART_KEY } from "../../api/minigames";
 import type { Prediction } from "../../api/predictions";
 import type { RoomDetail } from "../../api/rooms";
 import { Button } from "../../components/Button";
@@ -7,6 +8,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "../../components/Icons";
 import { joinClassNames } from "../../components/joinClassNames";
 import type { DeckPredictions } from "./deckPages";
 import { PredictionCard } from "./PredictionCard";
+import { isPredictionLocked } from "./predictionLock";
 import type { SwipeDirection } from "./swipeMath";
 import { useCardSwipe, type CardUnderneath } from "./useCardSwipe";
 
@@ -36,11 +38,12 @@ type Props = {
   /** The server's clock right now, in milliseconds (useServerNow). */
   serverNow: number;
   canManage: boolean;
+  empty: ReactNode;
 };
 
 /** Which card is on top: its prediction, and where it was in case it leaves the list. */
 type TopCard = {
-  predictionId: number | null;
+  prediction: Prediction | undefined;
   index: number;
 };
 
@@ -66,22 +69,35 @@ export function PredictionDeck({
   room,
   serverNow,
   canManage,
+  empty,
 }: Props) {
   const [topCard, setTopCard] = useState<TopCard>({
-    predictionId: predictions.get(0)?.id ?? null,
+    prediction: predictions.get(0),
     index: 0,
   });
   const topIndex = findTopIndex(predictions, totalCount, topCard);
   const topPrediction = predictions.get(topIndex);
-  if (topPrediction !== undefined && topPrediction.id !== topCard.predictionId) {
+  const previousPrediction = topCard.prediction;
+  // A finished Pig Fart moves to Past before its feeding animation can finish.
+  const retainedPigFart =
+    previousPrediction?.minigame?.game === PIG_FART_KEY &&
+    previousPrediction.id !== topPrediction?.id &&
+    isPredictionLocked(previousPrediction, serverNow)
+      ? previousPrediction
+      : undefined;
+  if (
+    !retainedPigFart &&
+    topPrediction !== undefined &&
+    (topPrediction !== previousPrediction || topIndex !== topCard.index)
+  ) {
     // Another card got on top without a swipe: the last one left the list, or this one was
     // still loading. From now on it's the one that stays on top, whatever is posted.
-    setTopCard({ predictionId: topPrediction.id, index: topIndex });
+    setTopCard({ prediction: topPrediction, index: topIndex });
   }
 
   /** The card a swipe brings, or null when there's no other card, or it's still loading. */
   function indexBroughtBy(direction: SwipeDirection): number | null {
-    if (totalCount < 2) {
+    if (retainedPigFart || totalCount < 2) {
       return null;
     }
     const step = direction === "left" ? 1 : -1;
@@ -101,7 +117,7 @@ export function PredictionDeck({
     }
     const prediction = predictions.get(index);
     if (prediction !== undefined) {
-      setTopCard({ predictionId: prediction.id, index });
+      setTopCard({ prediction, index });
     }
   }
 
@@ -113,14 +129,19 @@ export function PredictionDeck({
   // Swipes move the top card, and so do live updates (a new prediction pushes it down).
   useEffect(() => onTopIndexChange(topIndex), [topIndex, onTopIndexChange]);
 
-  if (topPrediction === undefined) {
+  if (!retainedPigFart && totalCount === 0) {
+    return empty;
+  }
+  if (!retainedPigFart && topPrediction === undefined) {
     return <p className="text-ink-soft">Loading...</p>;
   }
-  const position = `${topIndex + 1} of ${totalCount}`;
-  const deckCards = cardsAround(predictions, topIndex, {
-    previous: indexBroughtBy("right"),
-    next: indexBroughtBy("left"),
-  });
+  const position = retainedPigFart ? "Finished Pig Fart" : `${topIndex + 1} of ${totalCount}`;
+  const deckCards = retainedPigFart
+    ? [{ prediction: retainedPigFart, index: topIndex, isTop: true, broughtBy: [] }]
+    : cardsAround(predictions, topIndex, {
+        previous: indexBroughtBy("right"),
+        next: indexBroughtBy("left"),
+      });
 
   return (
     <section
@@ -140,6 +161,9 @@ export function PredictionDeck({
               serverNow={serverNow}
               canPick={room.my_role !== null}
               canManage={canManage}
+              onDismissPigFart={
+                retainedPigFart ? () => setTopCard({ prediction: topPrediction, index: topIndex }) : undefined
+              }
             />
           );
 
@@ -175,7 +199,7 @@ export function PredictionDeck({
         })}
       </div>
 
-      {totalCount > 1 && (
+      {!retainedPigFart && totalCount > 1 && (
         <div className="flex items-center justify-between gap-3">
           <Button
             variant="secondary"
@@ -255,7 +279,7 @@ function cardsAround(
  */
 function findTopIndex(predictions: DeckPredictions, totalCount: number, topCard: TopCard): number {
   for (const [index, prediction] of predictions) {
-    if (prediction.id === topCard.predictionId) {
+    if (prediction.id === topCard.prediction?.id) {
       return index;
     }
   }

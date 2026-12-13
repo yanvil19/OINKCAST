@@ -79,7 +79,7 @@ export const PIG_FART_KEY = "pig_fart";
 export type PigFartResult = {
   players: Record<string, string>;
   places: number[];
-  tap_count: number;
+  feed_count: number;
 };
 
 export type PigFartState = { server_time: string } & (
@@ -90,10 +90,8 @@ export type PigFartState = { server_time: string } & (
       players: Record<string, string>;
       safe_players: number[];
       current_player_id: number;
-      dice_roll: number;
-      taps_left: number;
-      tap_count: number;
-      next_automatic_tap_at: string;
+      feed_count: number;
+      next_automatic_feed_at: string;
       is_automatic: boolean;
     }
 );
@@ -102,9 +100,9 @@ export function fetchPigFart(predictionId: number): Promise<PigFartState> {
   return apiRequest<PigFartState>(`/api/predictions/${predictionId}/pig-fart`);
 }
 
-export function tapPigFart(predictionId: number, tapCount: number): Promise<PigFartState> {
-  return apiRequest<PigFartState>(`/api/predictions/${predictionId}/pig-fart/tap`, {
+export function feedPigFart(predictionId: number, feedCount: number): Promise<PigFartState> {
+  return apiRequest<PigFartState>(`/api/predictions/${predictionId}/pig-fart/feed`, {
     method: "POST",
-    body: { tap_count: tapCount },
+    body: { feed_count: feedCount },
   });
 }

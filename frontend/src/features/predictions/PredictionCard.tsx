@@ -28,6 +28,7 @@ type Props = {
   canPick: boolean;
   /** The room's owner and mods can lock, resolve and cancel. */
   canManage: boolean;
+  onDismissPigFart?: () => void;
 };
 
 /**
@@ -35,7 +36,7 @@ type Props = {
  * live totals of each answer (tap one to pick it), and how it ended. A minigame round also
  * shows its entrants (MINIGAMES.md).
  */
-export function PredictionCard({ prediction, coin, serverNow, canPick, canManage }: Props) {
+export function PredictionCard({ prediction, coin, serverNow, canPick, canManage, onDismissPigFart }: Props) {
   const questionId = useId();
   const me = useMe();
   const [chosenAnswerId, setChosenAnswerId] = useState<number | null>(null);
@@ -57,10 +58,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
   }
 
   return (
-    <article
-      aria-labelledby={questionId}
-      className="card-surface space-y-5 p-4 shadow-card sm:p-6"
-    >
+    <article aria-labelledby={questionId} className="space-y-5 card-surface p-4 shadow-card sm:p-6">
       <div className="space-y-2">
         <div className="flex items-center gap-3">
           <PredictionTimeLabel prediction={prediction} serverNow={serverNow} isLocked={isLocked} />
@@ -80,10 +78,16 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
         )}
       </div>
 
-      <MinigameLineup prediction={prediction} />
+      {!isPigFart && <MinigameLineup prediction={prediction} />}
 
       {isPigFart ? (
-        <PigFartPanel prediction={prediction} coin={coin} isLocked={isLocked} canJoin={isPickOpen} />
+        <PigFartPanel
+          prediction={prediction}
+          coin={coin}
+          isLocked={isLocked}
+          canJoin={isPickOpen}
+          onDismiss={onDismissPigFart}
+        />
       ) : (
         <PredictionAnswers prediction={prediction} coin={coin} choosing={choosing} />
       )}
@@ -103,7 +107,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
 
       <PredictionOutcome prediction={prediction} isLocked={isLocked} />
 
-      {canManage && prediction.status === "open" && (
+      {canManage && prediction.status === "open" && !onDismissPigFart && (
         <PredictionModTools prediction={prediction} isLocked={isLocked} />
       )}
     </article>
