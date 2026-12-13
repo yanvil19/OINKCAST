@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { Button } from "./Button";
+import { CloseIcon } from "./Icons";
+
 // Everything a keyboard can reach inside the dialog.
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 type Props = {
   title: string;
-  /** Called on Escape or a scrim click. Omit while a form submission is in progress. */
+  /** Called by the close button, Escape, or a scrim click. Omit during a blocking submission. */
   onClose?: () => void;
   /**
    * False for a long form: then a stray click on the dimmed background doesn't throw away what
@@ -100,11 +103,22 @@ export function Modal({ title, onClose, shouldCloseOnScrimClick = true, width = 
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className={`card-surface max-h-[90dvh] w-full ${MODAL_WIDTH_CLASSES[width]} space-y-4 overflow-y-auto p-6 text-ink shadow-card-hover`}
+        className={`max-h-[90dvh] w-full ${MODAL_WIDTH_CLASSES[width]} space-y-4 overflow-y-auto rounded-xl border border-card-border bg-surface p-6 text-ink shadow-card-hover`}
       >
-        <h2 id={titleId} className="text-xl">
-          {title}
-        </h2>
+        <div className="flex items-start justify-between gap-4">
+          <h2 id={titleId} className="min-w-0 self-center text-xl break-words">
+            {title}
+          </h2>
+          <Button
+            variant="secondary"
+            aria-label="Close dialog"
+            onClick={onClose}
+            disabled={!canClose}
+            className="size-11 shrink-0 px-0!"
+          >
+            <CloseIcon />
+          </Button>
+        </div>
         {children}
       </div>
     </div>,
