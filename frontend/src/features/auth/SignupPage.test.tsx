@@ -29,6 +29,10 @@ async function fillInSignupForm(user: UserEvent) {
   await user.type(await screen.findByLabelText("Email"), "new-oinker@example.com");
   await user.type(screen.getByLabelText("Username"), "new_oinker");
   await user.type(screen.getByLabelText("Password"), "Oink-Oink-2026!");
+  await user.click(screen.getByRole("checkbox", { name: "I'm at least 18 years old" }));
+  await user.click(
+    screen.getByRole("checkbox", { name: "I agree to the Terms of Service and Community Rules" }),
+  );
 }
 
 async function signUpWithEmail(user: UserEvent) {
@@ -58,6 +62,8 @@ describe("SignupPage", () => {
       username: "new_oinker",
       password: "Oink-Oink-2026!",
       country: "",
+      age_confirmed: true,
+      terms_accepted: true,
     });
   });
 

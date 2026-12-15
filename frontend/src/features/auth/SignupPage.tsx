@@ -4,6 +4,7 @@ import { Navigate } from "react-router";
 import { SIGNUP_CLOSED_MESSAGE } from "../../api/auth";
 import { BackLink } from "../../components/BackLink";
 import { CardPage } from "../../components/CardPage";
+import { LoadError } from "../../components/LoadError";
 import { Notice } from "../../components/Notice";
 import { TextLink } from "../../components/TextLink";
 import { useMe } from "../../hooks/useMe";
@@ -13,12 +14,7 @@ import { landingPathFor } from "./landingPath";
 import { ProviderLoginButtons } from "./ProviderLoginButtons";
 import { SignupForm, type SignupDetails } from "./SignupForm";
 
-/**
- * The sign-up page (FRONTEND.md section 6): Google and Discord when the server offers them, and
- * email with a username and the optional country. After an email sign-up it shows "Check your
- * inbox!". The welcome step (age and Terms, plus the username and country for Google and
- * Discord accounts) comes after the first login.
- */
+/** Email registration and verification. */
 export function SignupPage() {
   const me = useMe();
   const [signupDetails, setSignupDetails] = useState<SignupDetails | null>(null);
@@ -55,17 +51,21 @@ type SignupOptionsProps = {
 /** The ways to sign up, or a notice while an admin has closed registration. */
 function SignupOptions({ onSignedUp }: SignupOptionsProps) {
   const siteConfig = useSiteConfig();
-
   // The server checks too: a sign-up while registration is closed gets `signup_closed`.
   if (siteConfig.data?.registration_open === false) {
     return <Notice tone="info">{SIGNUP_CLOSED_MESSAGE}</Notice>;
   }
+  if (siteConfig.isError) {
+    return <LoadError error={siteConfig.error} onTryAgain={() => void siteConfig.refetch()} />;
+  }
+  if (siteConfig.data === undefined) {
+    return null;
+  }
 
-  const loginProviders = siteConfig.data?.login_providers ?? [];
   return (
     <>
-      <ProviderLoginButtons providers={loginProviders} />
-      <SignupForm onSignedUp={onSignedUp} />
+      <ProviderLoginButtons providers={siteConfig.data.login_providers} />
+      <SignupForm minimumAge={siteConfig.data.minimum_age} onSignedUp={onSignedUp} />
     </>
   );
 }

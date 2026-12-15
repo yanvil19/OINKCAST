@@ -91,13 +91,13 @@ def test_leftover_coin_tie_with_equal_picks_goes_to_the_earlier_pick() -> None:
     assert outcome.coins_by_pick_id[7] == 1
 
 
-def test_everyone_is_refunded_when_nobody_picked_the_correct_answer() -> None:
+def test_minigame_refunds_everyone_when_nobody_picked_the_correct_answer() -> None:
     picks = [
         make_pick_amount(pick_id=1, answer_id=WRONG_ANSWER_ID, amount=40),
         make_pick_amount(pick_id=2, answer_id=OTHER_WRONG_ANSWER_ID, amount=60),
     ]
 
-    outcome = calculate_resolve_outcome(picks, CORRECT_ANSWER_ID)
+    outcome = calculate_resolve_outcome(picks, CORRECT_ANSWER_ID, refund_without_winners=True)
 
     assert outcome.is_refund is True
     assert outcome.coins_by_pick_id == {1: 40, 2: 60}

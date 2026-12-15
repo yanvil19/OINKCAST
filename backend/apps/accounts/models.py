@@ -29,10 +29,11 @@ class User(AbstractUser):
     # country on the landing page's world map while they're online. An ISO code like "PH"
     # from countries.py, or "" when they don't share one. Never guessed from the IP address.
     country = models.CharField(max_length=2, blank=True, default="")
-    # Welcome step: only timestamps are stored, never a date of birth.
+    # Only the confirmation and acceptance timestamps are stored.
     age_confirmed_at = models.DateTimeField(null=True, blank=True)
     terms_accepted_at = models.DateTimeField(null=True, blank=True)
     terms_version = models.CharField(max_length=40, blank=True, default="")
+    signup_review_pending = models.BooleanField(default=False)
     # For the 30-day username change limit. Empty means a change is allowed now.
     username_changed_at = models.DateTimeField(null=True, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
@@ -48,9 +49,12 @@ class User(AbstractUser):
         ]
 
     @property
+    def needs_profile_setup(self) -> bool:
+        return self.age_confirmed_at is None or self.signup_review_pending
+
+    @property
     def has_finished_welcome_step(self) -> bool:
-        """Done when the age is confirmed and the current Terms version is accepted."""
-        return self.age_confirmed_at is not None and self.terms_version == settings.TERMS_VERSION
+        return not self.needs_profile_setup and self.terms_version == settings.TERMS_VERSION
 
     @property
     def is_oinkcast_admin(self) -> bool:

@@ -16,7 +16,7 @@ from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from apps.accounts.countries import COUNTRY_CODES
 from apps.accounts.errors import (
@@ -269,9 +269,11 @@ def release_refused_signup_username(user: User) -> None:
     refused_username = user.username
     # Only while the account still holds the refused name and hasn't finished the welcome step,
     # in case another request changed it in the meantime.
-    User.objects.filter(pk=user.pk, username=refused_username, age_confirmed_at__isnull=True).update(
-        username=generate_placeholder_username()
-    )
+    User.objects.filter(
+        Q(age_confirmed_at__isnull=True) | Q(signup_review_pending=True),
+        pk=user.pk,
+        username=refused_username,
+    ).update(username=generate_placeholder_username())
     user.refresh_from_db(fields=["username"])
 
 
@@ -284,28 +286,21 @@ def complete_welcome_step(
     country: str = "",
 ) -> int:
     """
-    Save the welcome step: age confirmation and Terms acceptance, plus the username and the
-    optional country ("" when the player doesn't share one) for accounts that haven't picked
-    them yet. Email sign-ups picked both on the sign-up form, so the username they chose is
-    checked by the AI here, before anyone can see it, and their country stays as it is. If Piggy
-    refuses that username, the account goes back to a placeholder, and the next try sends a new
-    username and the country, like a Google or Discord account.
-
-    The first time, it also gives the welcome coins (once only). When only the
-    Terms version changed, it just records the new acceptance: no new age check,
-    no new coins. Returns the number of welcome coins given (0 when none).
+    Review the username and grant welcome coins once. Accounts with a placeholder
+    choose a username and country here. Record any outstanding age or Terms confirmations.
+    Return the number of welcome coins granted.
     """
     if user.has_finished_welcome_step:
         raise WelcomeStepAlreadyDoneError()
-    if not terms_accepted:
+    if user.terms_version != settings.TERMS_VERSION and not terms_accepted:
         raise TermsNotAcceptedError()
 
-    is_first_time = user.age_confirmed_at is None
+    is_first_time = user.needs_profile_setup
     is_choosing_country = is_first_time and has_placeholder_username(user)
     username_to_save = ""
     moderation = None
     if is_first_time:
-        if not age_confirmed:
+        if user.age_confirmed_at is None and not age_confirmed:
             raise AgeNotConfirmedError()
         username_to_save = choose_welcome_step_username(user=user, typed_username=username)
         if is_choosing_country:
@@ -326,21 +321,30 @@ def complete_welcome_step(
             raise WelcomeStepAlreadyDoneError()
 
         current_time = clock.now()
-        update_fields = ["terms_accepted_at", "terms_version"]
-        if locked_user.age_confirmed_at is None:
+        update_fields = []
+        if locked_user.terms_version != settings.TERMS_VERSION:
+            if not terms_accepted:
+                raise TermsNotAcceptedError()
+            locked_user.terms_accepted_at = current_time
+            locked_user.terms_version = settings.TERMS_VERSION
+            update_fields += ["terms_accepted_at", "terms_version"]
+        if locked_user.needs_profile_setup:
             if moderation is None:
                 # The account changed between the checks above and the lock.
                 raise WelcomeStepAlreadyDoneError()
             locked_user.username = username_to_save
-            locked_user.age_confirmed_at = current_time
-            update_fields += ["username", "age_confirmed_at"]
+            locked_user.signup_review_pending = False
+            update_fields += ["username", "signup_review_pending"]
+            if locked_user.age_confirmed_at is None:
+                if not age_confirmed:
+                    raise AgeNotConfirmedError()
+                locked_user.age_confirmed_at = current_time
+                update_fields.append("age_confirmed_at")
             if is_choosing_country:
                 locked_user.country = country
                 update_fields.append("country")
             welcome_coins_given = piggybank_services.give_welcome_coins(locked_user)
 
-        locked_user.terms_accepted_at = current_time
-        locked_user.terms_version = settings.TERMS_VERSION
         save_username_or_raise_taken(locked_user, update_fields)
 
         if moderation is not None and moderation.needs_review:
@@ -354,12 +358,11 @@ def complete_welcome_step(
 
 def onboarding_status(user: User) -> dict[str, Any]:
     """
-    What the welcome step still needs from this user. The username (and the optional country)
-    only from accounts on a placeholder: Google and Discord accounts, and email sign-ups whose
-    sign-up username Piggy refused.
+    What the welcome step still needs from this user. Accounts with a placeholder
+    supply a username and optional country.
     """
     needs_age_confirmation = user.age_confirmed_at is None
-    needs_username = needs_age_confirmation and has_placeholder_username(user)
+    needs_username = user.needs_profile_setup and has_placeholder_username(user)
     needs_terms = user.terms_version != settings.TERMS_VERSION
     return {
         "needs_onboarding": not user.has_finished_welcome_step,

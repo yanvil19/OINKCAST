@@ -16,9 +16,7 @@ function sampleAdminSettings(overrides: Partial<AdminSettings> = {}): AdminSetti
     values: {
       daily_gift_coins: 50,
       welcome_coins: 100,
-      max_coins_per_pick: 1000,
       new_account_days: 3,
-      new_account_max_coins_per_pick: 50,
       max_owned_rooms: 3,
       free_room_member_limit: 30,
       prediction_timer_min_seconds: 30,
@@ -34,9 +32,7 @@ function sampleAdminSettings(overrides: Partial<AdminSettings> = {}): AdminSetti
     ranges: {
       daily_gift_coins: [1, 1000],
       welcome_coins: [0, 10000],
-      max_coins_per_pick: [1, 1000000],
       new_account_days: [0, 90],
-      new_account_max_coins_per_pick: [1, 1000000],
       max_owned_rooms: [1, 20],
       free_room_member_limit: [2, 30],
       prediction_timer_min_seconds: [10, 3600],
@@ -248,7 +244,7 @@ describe("SystemSettingsPage", () => {
     renderApp("/admin/settings");
 
     expect(await screen.findByText("Only the Super Admin can change these settings.")).toBeInTheDocument();
-    expect(screen.getByText("1,000 coins")).toBeInTheDocument();
+    expect(screen.getByText("50 coins")).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Review changes" })).not.toBeInTheDocument();
   });

@@ -372,6 +372,84 @@ describe("Pig Fart", () => {
     ]);
   });
 
+  it("lets players leave a retained round after it is removed", async () => {
+    let removed = false;
+    const nextPrediction = samplePrediction({ question: "What happens next?" });
+    const game: PigFartState = {
+      status: "playing",
+      server_time: SERVER_TIME,
+      players: { 1: "oinker", 2: "sunny_lemon" },
+      safe_players: [],
+      current_player_id: 1,
+      feed_count: 0,
+      next_automatic_feed_at: "2026-11-20T12:00:10Z",
+      is_automatic: false,
+    };
+    fakeApi(
+      roomAnswers({
+        activePredictions: () =>
+          removed ? [nextPrediction] : [samplePigFart({ is_locked: true }), nextPrediction],
+        extraAnswers: {
+          "GET /api/predictions/35/pig-fart": () =>
+            removed
+              ? { status: 404, body: { code: "minigame_round_not_found", message: "This game was removed." } }
+              : { status: 200, body: game },
+        },
+      }),
+    );
+    const { user } = renderApp("/rooms/7");
+    await screen.findByText("Your turn");
+
+    removed = true;
+    const socket = latestSocket();
+    socket.open();
+    socket.receive({ type: "prediction_removed", prediction_id: 35, server_time: SERVER_TIME });
+
+    const retained = await screen.findByRole("group", { name: "Finished Pig Fart" });
+    expect(await within(retained).findByRole("alert")).toHaveTextContent("This game was removed.");
+    expect(within(retained).queryByText("Your turn")).not.toBeInTheDocument();
+    await user.click(within(retained).getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("article", { name: nextPrediction.question })).toBeInTheDocument();
+  });
+
+  it("refreshes the balance when polling finds a finished round without a room event", async () => {
+    let finished = false;
+    const playing: PigFartState = {
+      status: "playing",
+      server_time: SERVER_TIME,
+      players: { 1: "oinker", 2: "sunny_lemon" },
+      safe_players: [],
+      current_player_id: 1,
+      feed_count: 1,
+      next_automatic_feed_at: "2026-11-20T12:00:10Z",
+      is_automatic: false,
+    };
+    const result: PigFartState = {
+      status: "finished",
+      server_time: SERVER_TIME,
+      players: playing.players,
+      places: [1, 2],
+      feed_count: 2,
+    };
+    fakeApi(
+      roomAnswers({
+        activePredictions: () => (finished ? [] : [samplePigFart({ is_locked: true })]),
+        extraAnswers: {
+          "GET /api/me": () => ({ status: 200, body: sampleMe({ balance: finished ? 200 : 150 }) }),
+          "GET /api/predictions/35/pig-fart": () => ({ status: 200, body: finished ? result : playing }),
+        },
+      }),
+    );
+    renderApp("/rooms/7");
+    await screen.findByText("Your turn");
+    expect(screen.getByRole("link", { name: "150 coins in your piggy bank" })).toBeInTheDocument();
+
+    finished = true;
+
+    expect(await screen.findByRole("link", { name: "200 coins in your piggy bank" })).toBeInTheDocument();
+    expect(await screen.findByText("Game finished")).toBeInTheDocument();
+  });
+
   it("finishes the feed on the same card after the round moves to Past", async () => {
     const prediction = samplePigFart({ is_locked: true });
     let resolveFeed!: (answer: FakeAnswer) => void;

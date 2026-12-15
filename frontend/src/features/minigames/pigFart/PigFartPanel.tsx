@@ -1,21 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 
-import { describeApiError } from "../../../api/client";
+import { ApiError, describeApiError } from "../../../api/client";
 import { feedPigFart, fetchPigFart } from "../../../api/minigames";
 import type { Prediction } from "../../../api/predictions";
 import { Button } from "../../../components/Button";
 import { Loader } from "../../../components/Loader";
 import { Notice } from "../../../components/Notice";
 import type { PixelDesign } from "../../../components/pixelDesign";
-import { useMe } from "../../../hooks/useMe";
+import { ME_QUERY_KEY, useMe } from "../../../hooks/useMe";
 import { PickForm } from "../../predictions/PickForm";
 import { roomPredictionsQueryKey } from "../../predictions/predictionQueries";
+import { COIN_HISTORY_QUERY_KEY } from "../../profile/useCoinHistory";
 import { PigFartFeedingBoard } from "./PigFartFeedingBoard";
 import { EAT_MILLISECONDS } from "./PigFartPig";
 import { PigFartResults } from "./PigFartResults";
 
 const LIVE_POLL_INTERVAL = 500;
+
+function isMissingRound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
 
 type Props = {
   prediction: Prediction;
@@ -75,9 +80,13 @@ function LivePigFart({ prediction, onDismiss }: { prediction: Prediction; onDism
   const state = useQuery({
     queryKey,
     queryFn: () => fetchPigFart(prediction.id),
+    retry: (failureCount, error) => !isMissingRound(error) && failureCount < 3,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status === "finished" || status === "cancelled" ? false : LIVE_POLL_INTERVAL;
+      if (status === "finished" || status === "cancelled" || isMissingRound(query.state.error)) {
+        return false;
+      }
+      return LIVE_POLL_INTERVAL;
     },
   });
   const feed = useMutation({
@@ -91,6 +100,8 @@ function LivePigFart({ prediction, onDismiss }: { prediction: Prediction; onDism
 
   const game = state.data;
   const isFinished = game?.status === "finished";
+  const isCancelled = game?.status === "cancelled";
+  const isUnavailable = isMissingRound(state.error);
   const confirmedFeedCount = game?.status === "playing" || isFinished ? game.feed_count : 0;
   const isFeedPending = feed.isPending && feed.variables === confirmedFeedCount;
   const feedStartedAt =
@@ -103,6 +114,7 @@ function LivePigFart({ prediction, onDismiss }: { prediction: Prediction; onDism
       ? game.safe_players.length
       : 0;
   const isRecap = prediction.status === "resolved";
+  const shouldRefreshSettlement = !isRecap && (isFinished || isCancelled || isUnavailable);
   const [revealedFarts, setRevealedFarts] = useState(0);
   const getRevealDelay = useEffectEvent(() =>
     feedStartedAt === undefined
@@ -110,10 +122,12 @@ function LivePigFart({ prediction, onDismiss }: { prediction: Prediction; onDism
       : Math.max(0, feedStartedAt + EAT_MILLISECONDS - Date.now()),
   );
   useEffect(() => {
-    if (isFinished && !isRecap) {
+    if (shouldRefreshSettlement) {
       void queryClient.invalidateQueries({ queryKey: roomPredictionsQueryKey(prediction.room_id) });
+      void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: COIN_HISTORY_QUERY_KEY });
     }
-  }, [isFinished, isRecap, prediction.room_id, queryClient]);
+  }, [shouldRefreshSettlement, prediction.room_id, queryClient]);
 
   useEffect(() => {
     if (isRecap || fartCount === 0) {
@@ -123,7 +137,7 @@ function LivePigFart({ prediction, onDismiss }: { prediction: Prediction; onDism
     return () => window.clearTimeout(timeout);
   }, [fartCount, isRecap]);
 
-  if (game?.status === "cancelled") {
+  if (isCancelled) {
     return (
       <div className="space-y-3">
         <p className="text-ink-soft">This game was cancelled.</p>
@@ -131,15 +145,17 @@ function LivePigFart({ prediction, onDismiss }: { prediction: Prediction; onDism
       </div>
     );
   }
-  if (game?.status !== "playing" && !isFinished) {
-    return state.error ? (
+  const hasLiveScene = game?.status === "playing" || isFinished;
+  if (state.error && (isUnavailable || onDismiss !== undefined || !hasLiveScene)) {
+    return (
       <div className="space-y-3">
         <Notice tone="error">{describeApiError(state.error)}</Notice>
         {onDismiss && <Button onClick={onDismiss}>Done</Button>}
       </div>
-    ) : (
-      <Loader message="Getting the pig ready..." />
     );
+  }
+  if (game?.status !== "playing" && !isFinished) {
+    return <Loader message="Getting the pig ready..." />;
   }
 
   const isMyTurn = !isFinished && me.data?.id === game.current_player_id;

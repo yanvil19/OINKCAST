@@ -6,9 +6,9 @@ import { joinClassNames } from "../../components/joinClassNames";
 import type { PixelDesign } from "../../components/pixelDesign";
 import { TextButton } from "../../components/TextButton";
 import { TextInput } from "../../components/TextInput";
-import { CUSTOM_COINS, type CoinChoice } from "./coinChoices";
+import { COIN_PRESETS, CUSTOM_COINS, type CoinChoice } from "./coinChoices";
 
-// Amounts I can't put in right now (not enough coins, or close to the limit) stay visible but dim.
+// Presets above the player's balance stay visible but dim.
 const COIN_CHIP_CLASSES = joinClassNames(
   CHOICE_CHIP_CLASSES,
   "has-disabled:cursor-not-allowed has-disabled:opacity-50",
@@ -19,9 +19,7 @@ type Props = {
   predictionId: number;
   /** The room's coin, or null for the default coin. */
   coin: PixelDesign | null;
-  /** Quick amounts within my per-prediction limit. */
-  presets: number[];
-  /** The most coins I can still put in: my balance, or what's left under the limit. */
+  /** The player's available balance. */
   mostCoins: number;
   choice: CoinChoice | null;
   customAmountText: string;
@@ -36,7 +34,6 @@ type Props = {
 export function CoinAmountField({
   predictionId,
   coin,
-  presets,
   mostCoins,
   choice,
   customAmountText,
@@ -55,7 +52,7 @@ export function CoinAmountField({
       <legend className="mb-3 mono-label text-ink-faint">Coins</legend>
 
       <div className="flex flex-wrap gap-2">
-        {presets.map((presetCoins) => (
+        {COIN_PRESETS.map((presetCoins) => (
           <label key={presetCoins} className={COIN_CHIP_CLASSES}>
             <input
               type="radio"
@@ -89,12 +86,10 @@ export function CoinAmountField({
       {choice === CUSTOM_COINS && (
         <TextInput
           label="Coins"
-          type="number"
+          type="text"
           inputMode="numeric"
           name={`coins-${predictionId}`}
-          min={1}
-          max={mostCoins}
-          required
+          autoComplete="off"
           value={customAmountText}
           onChange={(event) => onCustomAmountChange(event.target.value)}
         />

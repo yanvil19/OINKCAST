@@ -51,6 +51,8 @@ class Prediction(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     resolved_at = models.DateTimeField(null=True, blank=True)
+    # Null for older results, whose refund rule can be recovered from the answer totals.
+    was_refunded = models.BooleanField(null=True)
     # Empty for automatic refunds (overdue, room deleted by account deletion).
     cancelled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -91,7 +93,7 @@ class Answer(models.Model):
     text = models.CharField(max_length=ANSWER_MAX_LENGTH)
     # Display order, starting at 0. Also picks the answer's color in the app.
     order = models.IntegerField()
-    total_coins = models.IntegerField(default=0)
+    total_coins = models.BigIntegerField(default=0)
     picker_count = models.IntegerField(default=0)
 
     class Meta:
@@ -112,9 +114,9 @@ class Pick(models.Model):
     answer = models.ForeignKey(Answer, on_delete=models.PROTECT, related_name="picks")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="picks")
     # Total coins on this pick, including top-ups.
-    amount = models.IntegerField()
+    amount = models.BigIntegerField()
     # Coins given back when resolved or refunded (0 for a wrong answer).
-    reward = models.IntegerField(null=True, blank=True)
+    reward = models.BigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

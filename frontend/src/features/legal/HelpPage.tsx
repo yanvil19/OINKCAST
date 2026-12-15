@@ -40,9 +40,8 @@ export function HelpPage() {
       <LegalSection heading="Making a pick">
         <p>
           Pick one answer and put coins on it before the timer ends. You can add more coins to the same answer
-          later, up to {limits.max_coins_per_pick.toLocaleString("en")} coins in total per prediction. New
-          accounts can put in up to {limits.new_account_max_coins_per_pick} coins for their first{" "}
-          {limits.new_account_days} days.
+          until the timer ends. Each pick or top-up can use any whole number of coins from your available
+          balance.
         </p>
       </LegalSection>
 
@@ -52,7 +51,7 @@ export function HelpPage() {
           the coins they put in. They also get their own coins back. Everyone else loses the coins they put
           in.
         </p>
-        <div className="card-surface space-y-2 p-4 text-ink">
+        <div className="space-y-2 card-surface p-4 text-ink">
           <p className="mono-label text-ink-faint">Example</p>
           <p>
             The correct answer has {EXAMPLE_CORRECT_ANSWER_TOTAL} coins on it, and {EXAMPLE_YOUR_COINS} of
@@ -69,7 +68,7 @@ export function HelpPage() {
         </div>
         <LegalList
           items={[
-            "If nobody picked the correct answer, or only one answer had picks, everyone gets their coins back.",
+            "Wrong picks lose their coins even if nobody picked the correct answer. If everyone picked correctly, they get their coins back.",
             "If a prediction is cancelled, everyone gets their coins back.",
             "If nobody picks a result in time after a prediction starts, it's cancelled and everyone gets their coins back.",
           ]}
@@ -84,8 +83,8 @@ export function HelpPage() {
         <p>
           Minigames decide their own result. The owner or a mod starts one, and when picks close, the game is
           played. In the pig race, the first pig over the finish line is the correct answer. In the pig
-          splash, it's the first pig to overflow its glass of water. Nobody can change the result, and the
-          coins work the same as any prediction.
+          splash, it's the first pig to overflow its glass of water. If nobody picked the winning pig,
+          everyone gets their coins back.
         </p>
       </LegalSection>
 

@@ -10,8 +10,7 @@ import type { PixelDesign } from "../../components/pixelDesign";
 import { ME_QUERY_KEY, useMe } from "../../hooks/useMe";
 import { COIN_HISTORY_QUERY_KEY } from "../profile/useCoinHistory";
 import { CoinAmountField } from "./CoinAmountField";
-import { chosenCoinAmount, presetsWithinPickLimit, type CoinChoice } from "./coinChoices";
-import { mostCoinsToAdd } from "./pickLimits";
+import { chosenCoinAmount, type CoinChoice } from "./coinChoices";
 import { replacePredictionInLists } from "./predictionCache";
 
 type Props = {
@@ -32,7 +31,7 @@ type PickRequest = {
 /**
  * Make a pick (FRONTEND.md section 9): tap an answer on the card, enter coins, and submit. After the
  * first pick the answer stays the same, and more coins can be added to it. The form shows the
- * most coins that can still go in; the server checks it all again.
+ * available balance. The server checks it again when the pick is placed.
  */
 export function PickForm({ prediction, chosenAnswerId, coin, joinCountLabel }: Props) {
   const me = useMe();
@@ -61,7 +60,7 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
   const [coinChoice, setCoinChoice] = useState<CoinChoice | null>(null);
   const [customAmountText, setCustomAmountText] = useState("");
   const [wasSentWithoutAnswer, setWasSentWithoutAnswer] = useState(false);
-  const [wasSentWithoutCoins, setWasSentWithoutCoins] = useState(false);
+  const [wasAmountSubmitted, setWasAmountSubmitted] = useState(false);
 
   const pick = useMutation({
     mutationFn: (request: PickRequest) => makePick(prediction.id, request.answerId, request.amount),
@@ -76,12 +75,14 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       // Start fresh: after this pick, fewer coins may be left for the same amounts.
       setCoinChoice(null);
       setCustomAmountText("");
+      setWasAmountSubmitted(false);
       await queryClient.invalidateQueries({ queryKey: COIN_HISTORY_QUERY_KEY });
     },
   });
 
-  const mostCoins = mostCoinsToAdd(me, prediction);
-  if (mostCoins === 0) {
+  const amount = chosenCoinAmount(coinChoice, customAmountText);
+  const mostCoins = me.balance;
+  if (mostCoins <= 0) {
     return (
       <>
         {isJoiningGame && (
@@ -89,7 +90,9 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
             {joinCountLabel}
           </p>
         )}
-        <NoCoinsToAdd me={me} />
+        <p className="card-surface p-4 text-sm text-ink-soft">
+          Your piggy is empty. Come back tomorrow for your gift.
+        </p>
       </>
     );
   }
@@ -103,9 +106,8 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       setWasSentWithoutAnswer(true);
       return;
     }
-    const amount = chosenCoinAmount(coinChoice, customAmountText);
-    if (amount === null) {
-      setWasSentWithoutCoins(true);
+    if (amount === null || amount > mostCoins) {
+      setWasAmountSubmitted(true);
       return;
     }
     pick.mutate({ answerId: chosenAnswerId, amount });
@@ -133,7 +135,6 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       <CoinAmountField
         predictionId={prediction.id}
         coin={coin}
-        presets={presetsWithinPickLimit(me.max_coins_per_pick)}
         mostCoins={mostCoins}
         choice={coinChoice}
         customAmountText={customAmountText}
@@ -144,8 +145,14 @@ function PickFormFields({ prediction, chosenAnswerId, coin, me, joinCountLabel }
       {wasSentWithoutAnswer && chosenAnswerId === null && (
         <Notice tone="error">Tap an answer above first.</Notice>
       )}
-      {wasSentWithoutCoins && coinChoice === null && (
+      {wasAmountSubmitted && coinChoice === null && (
         <Notice tone="error">Choose how many coins first.</Notice>
+      )}
+      {wasAmountSubmitted && coinChoice !== null && amount === null && (
+        <Notice tone="error">Enter a whole number of coins greater than zero.</Notice>
+      )}
+      {wasAmountSubmitted && amount !== null && amount > mostCoins && (
+        <Notice tone="error">You have {mostCoins.toLocaleString("en")} coins available.</Notice>
       )}
       {!isJoiningGame && myPick === null && chosenAnswer !== undefined && (
         <p className="text-sm text-ink-soft">
@@ -184,19 +191,5 @@ function PickInstruction({ chosenAnswerText }: { chosenAnswerText: string | null
     <p className="text-sm text-ink-soft">
       Your answer: <span className="font-medium text-ink">{chosenAnswerText}</span>
     </p>
-  );
-}
-
-/** Nothing more can go in: an empty piggy bank, or the per-prediction limit is reached. */
-function NoCoinsToAdd({ me }: { me: Me }) {
-  if (me.balance === 0) {
-    return (
-      <p className="card-surface p-4 text-sm text-ink-soft">
-        Your piggy is empty. Come back tomorrow for your gift.
-      </p>
-    );
-  }
-  return (
-    <p className="card-surface p-4 text-sm text-ink-soft">You put in the most coins one prediction allows.</p>
   );
 }

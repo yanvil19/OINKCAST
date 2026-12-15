@@ -2,7 +2,8 @@
 import { createPortal } from "react-dom";
 
 import { PixelArt } from "../../../components/PixelArt";
-import { FoodSprite, pigFartFood } from "./pigFartFood";
+import { FoodSprite } from "./FoodSprite";
+import { pigFartFood } from "./pigFartFood";
 import { PigFartPig } from "./PigFartPig";
 
 type Props = {

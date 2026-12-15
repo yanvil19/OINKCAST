@@ -80,6 +80,8 @@ export type NewAccount = {
   password: string;
   /** An ISO code like "PH", or "" when the player doesn't share a country. */
   country: string;
+  age_confirmed: boolean;
+  terms_accepted: boolean;
 };
 
 /**

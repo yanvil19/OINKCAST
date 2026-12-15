@@ -5,11 +5,10 @@ import { ApiError, describeApiError } from "../../api/client";
 import type { OnboardingStatus } from "../../api/me";
 import { finishWelcomeStep, type WelcomeStepAnswers, type WelcomeStepResult } from "../../api/onboarding";
 import { Button } from "../../components/Button";
-import { Checkbox } from "../../components/Checkbox";
 import { Notice } from "../../components/Notice";
-import { TextLink } from "../../components/TextLink";
 import { ME_QUERY_KEY } from "../../hooks/useMe";
 import { CountryField } from "../account/CountryField";
+import { RegistrationConsent } from "../auth/RegistrationConsent";
 import { UsernameField } from "./UsernameField";
 
 type Props = {
@@ -22,12 +21,7 @@ type Props = {
 // The server's code when the AI thinks text might break the Community Rules (BACKEND.md section 7).
 const USERNAME_REFUSED_CODE = "content_flagged";
 
-/**
- * The welcome step's form (FRONTEND.md section 5): "I'm at least {minimum_age} years old" and the
- * Terms, plus a username and the optional country for accounts on a placeholder username (Google
- * and Discord, or an email sign-up whose username Piggy refused). Other email sign-ups picked
- * both on the sign-up form. When only the Terms changed, it shows just the Terms checkbox.
- */
+/** The welcome form shows any outstanding confirmations and lets players replace a placeholder username. */
 export function WelcomeForm({ onboarding, currentCountry, onFinished }: Props) {
   const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
@@ -51,8 +45,7 @@ export function WelcomeForm({ onboarding, currentCountry, onFinished }: Props) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // The username, age and country are only asked the first time. The server ignores them after
-    // that. Email sign-ups chose both on the sign-up form, so they send none.
+    // Players who already chose a username keep it and their country.
     let chosenUsername: string | null = null;
     let chosenCountry = "";
     if (onboarding.needs_username) {
@@ -73,22 +66,15 @@ export function WelcomeForm({ onboarding, currentCountry, onFinished }: Props) {
       {onboarding.needs_username && <UsernameField value={username} onChange={setUsername} />}
       {onboarding.needs_username && <CountryField value={country} onChange={setCountry} />}
 
-      <div>
-        {onboarding.needs_age_confirmation && (
-          <Checkbox
-            label={`I'm at least ${onboarding.minimum_age} years old`}
-            required
-            checked={isAgeConfirmed}
-            onChange={(event) => setIsAgeConfirmed(event.target.checked)}
-          />
-        )}
-        <Checkbox
-          label={<TermsLabel />}
-          required
-          checked={hasAcceptedTerms}
-          onChange={(event) => setHasAcceptedTerms(event.target.checked)}
-        />
-      </div>
+      <RegistrationConsent
+        minimumAge={onboarding.minimum_age}
+        ageConfirmed={isAgeConfirmed}
+        onAgeChange={setIsAgeConfirmed}
+        termsAccepted={hasAcceptedTerms}
+        onTermsChange={setHasAcceptedTerms}
+        needsAge={onboarding.needs_age_confirmation}
+        needsTerms={onboarding.needs_terms}
+      />
 
       {welcomeStep.error && <Notice tone="error">{describeApiError(welcomeStep.error)}</Notice>}
 
@@ -96,21 +82,5 @@ export function WelcomeForm({ onboarding, currentCountry, onFinished }: Props) {
         {welcomeStep.isPending ? "Saving..." : "Let's go!"}
       </Button>
     </form>
-  );
-}
-
-/** "I agree to the Terms of Service and Community Rules", with links that open in a new tab. */
-function TermsLabel() {
-  return (
-    <>
-      I agree to the{" "}
-      <TextLink to="/terms" target="_blank" rel="noreferrer">
-        Terms of Service
-      </TextLink>{" "}
-      and{" "}
-      <TextLink to="/rules" target="_blank" rel="noreferrer">
-        Community Rules
-      </TextLink>
-    </>
   );
 }

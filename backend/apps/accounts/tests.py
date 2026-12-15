@@ -589,6 +589,8 @@ def sign_up(client, **overrides: object) -> object:
         "email": "new-pig@example.com",
         "username": "NewPig",
         "password": "pink-piggy-password-42",
+        "age_confirmed": True,
+        "terms_accepted": True,
         **overrides,
     }
     return post_json(client, f"{ALLAUTH}/auth/signup", body)
@@ -603,7 +605,7 @@ def test_signup_is_refused_when_registration_is_closed(client, db) -> None:
     assert not User.objects.filter(email="new-pig@example.com").exists()
 
 
-def test_signup_saves_the_username_and_country_the_player_chose(client, db, mailoutbox) -> None:
+def test_signup_saves_profile_and_consent(client, db, mailoutbox) -> None:
     response = sign_up(client, country="PH")
 
     # Email verification is mandatory, so the account waits for the email link.
@@ -612,8 +614,36 @@ def test_signup_saves_the_username_and_country_the_player_chose(client, db, mail
     assert user.username == "NewPig"
     assert user.country == "PH"
     assert user.has_finished_welcome_step is False
-    assert account_services.onboarding_status(user)["needs_username"] is False
+    status = account_services.onboarding_status(user)
+    assert status["needs_username"] is False
+    assert status["needs_age_confirmation"] is False
+    assert status["needs_terms"] is False
+    assert user.age_confirmed_at is not None
+    assert user.terms_accepted_at is not None
     assert mailoutbox[0].to == ["new-pig@example.com"]
+
+
+@pytest.mark.parametrize("field", ["age_confirmed", "terms_accepted"])
+def test_signup_requires_both_confirmations(client, db, field) -> None:
+    response = sign_up(client, **{field: False})
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["param"] == field
+    assert not User.objects.filter(email="new-pig@example.com").exists()
+
+
+def test_registered_player_can_finish_welcome_without_reconfirming(client, db, fake_ai) -> None:
+    assert sign_up(client).status_code == 401
+    user = User.objects.get(email="new-pig@example.com")
+    accepted_at = user.terms_accepted_at
+
+    coins = account_services.complete_welcome_step(
+        user=user, username=None, age_confirmed=False, terms_accepted=False
+    )
+
+    assert coins > 0
+    assert user.has_finished_welcome_step
+    assert user.terms_accepted_at == accepted_at
 
 
 def test_signup_works_without_a_country(client, db) -> None:

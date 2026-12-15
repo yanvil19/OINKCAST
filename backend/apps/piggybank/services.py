@@ -54,7 +54,7 @@ def get_piggy_bank(user: User) -> PiggyBank:
 def total_coins_in_piggy_banks() -> int:
     """All the coins saved in players' piggy banks, for the landing page. Deleted accounts are left out."""
     totals = PiggyBank.objects.filter(user__deleted_at__isnull=True).aggregate(total_coins=Sum("balance"))
-    return totals["total_coins"] or 0
+    return int(totals["total_coins"] or 0)
 
 
 def get_gift_status(piggy_bank: PiggyBank) -> GiftStatus:

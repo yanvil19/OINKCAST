@@ -46,11 +46,6 @@ class AlreadyPickedOtherAnswerError(OinkcastError):
     message = "You already picked another answer. You can only add coins to that one."
 
 
-class PickLimitReachedError(OinkcastError):
-    code = "pick_limit_reached"
-    message = "That's more coins than one prediction allows."
-
-
 class InvalidPickAmountError(OinkcastError):
     code = "invalid_pick_amount"
     message = "Pick at least 1 coin."

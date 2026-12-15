@@ -14,7 +14,7 @@ class PiggyBank(models.Model):
     """One per user, used in every room."""
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="piggy_bank")
-    balance = models.IntegerField(default=0)
+    balance = models.BigIntegerField(default=0)
     last_gift_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -46,7 +46,7 @@ class CoinLedger(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="coin_ledger_entries"
     )
     # Positive for coins in, negative for coins out.
-    amount = models.IntegerField()
+    amount = models.BigIntegerField()
     reason = models.CharField(max_length=20, choices=Reason.choices)
     prediction = models.ForeignKey(
         "predictions.Prediction",
@@ -55,7 +55,7 @@ class CoinLedger(models.Model):
         on_delete=models.PROTECT,
         related_name="+",
     )
-    balance_after = models.IntegerField()
+    balance_after = models.BigIntegerField()
     admin = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

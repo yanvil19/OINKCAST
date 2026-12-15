@@ -107,7 +107,7 @@ function MyPickResult({ prediction }: PredictionProps) {
   }
   return (
     <Notice tone="error" shouldAnnounce={false}>
-      Not this time. Your {myPick.amount.toLocaleString("en")} coins went to the others.
+      Not this time. You lost the {myPick.amount.toLocaleString("en")} coins you put in.
     </Notice>
   );
 }
