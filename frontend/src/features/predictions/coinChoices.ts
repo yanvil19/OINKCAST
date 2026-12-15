@@ -6,21 +6,12 @@ export const CUSTOM_COINS = "custom";
 /** A quick amount (in coins), or "custom" for a typed amount. */
 export type CoinChoice = number | typeof CUSTOM_COINS;
 
-/**
- * The quick amounts one pick could ever hold for this player. The per-prediction limit comes
- * from the system settings (and is lower for new accounts), so bigger amounts aren't offered.
- */
-export function presetsWithinPickLimit(maxCoinsPerPick: number): number[] {
-  return COIN_PRESETS.filter((presetCoins) => presetCoins <= maxCoinsPerPick);
-}
-
-/** The coins to pick: the chosen quick amount, or the typed one. Null while nothing is chosen. */
+/** The chosen amount, or null unless the player entered a positive whole number. */
 export function chosenCoinAmount(choice: CoinChoice | null, customAmountText: string): number | null {
-  if (choice === null) {
-    return null;
+  if (choice !== CUSTOM_COINS) {
+    return choice;
   }
-  if (choice === CUSTOM_COINS) {
-    return Number(customAmountText);
-  }
-  return choice;
+  const digits = customAmountText.trim();
+  const amount = Number(digits);
+  return /^\d+$/.test(digits) && Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }

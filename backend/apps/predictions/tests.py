@@ -11,7 +11,6 @@ from apps.predictions import services as prediction_services
 from apps.predictions.errors import (
     AlreadyPickedOtherAnswerError,
     InvalidPredictionError,
-    PickLimitReachedError,
     PredictionAlreadyFinishedError,
     PredictionLockedError,
     PredictionNotOpenError,
@@ -108,33 +107,37 @@ def test_picking_a_second_answer_is_rejected(make_user, make_room, make_predicti
         make_pick(member, prediction, answer_index=1, amount=10)
 
 
-def test_pick_limit_counts_top_ups(make_user, make_room, make_prediction) -> None:
-    change_settings(max_coins_per_pick=100)
+def test_top_ups_can_use_the_entire_remaining_balance(make_user, make_room, make_prediction) -> None:
     member = make_user()
     room = make_room(members=(member,))
     prediction = make_prediction(room=room)
     make_pick(member, prediction, answer_index=0, amount=60)
 
-    with pytest.raises(PickLimitReachedError) as error:
-        make_pick(member, prediction, answer_index=0, amount=41)
-
-    assert error.value.details["most_you_can_add"] == 40
-    make_pick(member, prediction, answer_index=0, amount=40)
-    assert Pick.objects.get(user=member).amount == 100
+    make_pick(member, prediction, answer_index=0, amount=940)
+    assert Pick.objects.get(user=member).amount == 1_000
+    assert balance_of(member) == 0
 
 
-def test_new_accounts_get_the_lower_pick_limit(make_user, make_room, make_prediction) -> None:
-    change_settings(new_account_days=3, new_account_max_coins_per_pick=50, max_coins_per_pick=1_000)
-    new_member = make_user(account_age_days=1)
-    older_member = make_user(account_age_days=10)
-    room = make_room(members=(new_member, older_member))
+def test_new_accounts_can_make_large_picks_and_receive_large_refunds(
+    make_user, make_room, make_prediction, api_client
+) -> None:
+    stake = 2_500_000_000
+    member = make_user(coins=stake, account_age_days=1)
+    room = make_room(members=(member,))
     prediction = make_prediction(room=room)
 
-    with pytest.raises(PickLimitReachedError) as error:
-        make_pick(new_member, prediction, answer_index=0, amount=51)
-    make_pick(older_member, prediction, answer_index=0, amount=51)
+    response = api_client(member).post(
+        f"/api/predictions/{prediction.pk}/picks",
+        {"answer_id": answer_ids(prediction)[0], "amount": stake},
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    assert response.json()["balance"] == 0
+    assert response.json()["prediction"]["total_coin_pool"] == stake
 
-    assert error.value.details["is_new_account"] is True
+    prediction_services.cancel_prediction(user=owner_of(room), prediction_id=prediction.pk)
+    assert balance_of(member) == stake
+    assert Pick.objects.get(user=member).reward == stake
 
 
 def test_non_members_cannot_pick_in_a_private_room(make_user, make_room, make_prediction) -> None:
@@ -295,21 +298,27 @@ def test_resolving_before_the_timer_ends_locks_first(make_room, make_prediction)
     assert prediction.resolved_at == prediction.locks_at
 
 
-def test_nobody_on_the_correct_answer_refunds_everyone(make_user, make_room, make_prediction) -> None:
+@pytest.mark.parametrize("second_answer", [0, 1])
+def test_wrong_picks_lose_coins_even_without_a_winner(
+    make_user, make_room, make_prediction, api_client, second_answer
+) -> None:
     first, second = make_user(), make_user()
     room = make_room(members=(first, second))
     owner = room.memberships.get(role="owner").user
     prediction = make_prediction(room=room, answers=("Red", "Blue", "Green"))
     make_pick(first, prediction, answer_index=0, amount=40)
-    make_pick(second, prediction, answer_index=1, amount=60)
+    make_pick(second, prediction, answer_index=second_answer, amount=60)
 
     prediction_services.resolve_prediction(
         user=owner, prediction_id=prediction.pk, correct_answer_id=answer_ids(prediction)[2]
     )
 
-    assert balance_of(first) == 1_000
-    assert balance_of(second) == 1_000
-    assert CoinLedger.objects.filter(prediction=prediction, reason="refund").count() == 2
+    assert balance_of(first) == 960
+    assert balance_of(second) == 940
+    assert not CoinLedger.objects.filter(prediction=prediction, reason="refund").exists()
+    result = api_client(first).get(f"/api/predictions/{prediction.pk}").json()
+    assert result["was_refunded"] is False
+    assert result["my_pick"]["reward"] == 0
 
 
 def test_cancel_refunds_every_coin(make_user, make_room, make_prediction) -> None:

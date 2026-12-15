@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { signUp, type NewAccount } from "../../api/auth";
+import { signUp } from "../../api/auth";
 import { describeApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { MailIcon } from "../../components/Icons";
@@ -11,31 +11,34 @@ import { ME_QUERY_KEY } from "../../hooks/useMe";
 import { CountryField } from "../account/CountryField";
 import { UsernameField } from "../onboarding/UsernameField";
 import { NewPasswordField } from "./NewPasswordField";
+import { RegistrationConsent } from "./RegistrationConsent";
 
-/** The email and password the player signed up with, for "Resend email" (CheckInbox). */
+/** The email and password used to resend verification. */
 export type SignupDetails = {
   email: string;
   password: string;
 };
 
 type Props = {
+  minimumAge: number;
   /** Called when the account is made and its email needs verifying. */
   onSignedUp: (details: SignupDetails) => void;
 };
 
 /**
- * Email sign-up (FRONTEND.md section 6): email, username, password and the optional country.
- * The form shows the server's message when a rule fails (a weak password, a taken username).
+ * Collect email registration details and the required confirmations.
  */
-export function SignupForm({ onSignedUp }: Props) {
+export function SignupForm({ minimumAge, onSignedUp }: Props) {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [country, setCountry] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const signup = useMutation({
-    mutationFn: (newAccount: NewAccount) => signUp(newAccount),
+    mutationFn: signUp,
     onSuccess: async (result, newAccount) => {
       if (result === "needs_email_verification") {
         onSignedUp({ email: newAccount.email, password: newAccount.password });
@@ -49,7 +52,14 @@ export function SignupForm({ onSignedUp }: Props) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    signup.mutate({ email, username: username.trim(), password, country });
+    signup.mutate({
+      email,
+      username: username.trim(),
+      country,
+      age_confirmed: ageConfirmed,
+      terms_accepted: termsAccepted,
+      password,
+    });
   }
 
   return (
@@ -74,6 +84,13 @@ export function SignupForm({ onSignedUp }: Props) {
         onChange={(event) => setPassword(event.target.value)}
       />
       <CountryField value={country} onChange={setCountry} />
+      <RegistrationConsent
+        minimumAge={minimumAge}
+        ageConfirmed={ageConfirmed}
+        onAgeChange={setAgeConfirmed}
+        termsAccepted={termsAccepted}
+        onTermsChange={setTermsAccepted}
+      />
 
       {signup.error && <Notice tone="error">{describeApiError(signup.error)}</Notice>}
 

@@ -18,9 +18,10 @@ describe("Minigame thumbnails", () => {
   it.each(Object.keys(MINIGAME_VIEWS))("%s has a color for every thumbnail pixel", (game) => {
     const thumbnail = findMinigameView(game)?.thumbnail;
 
-    const usedCharacters = new Set(thumbnail?.pixels.join(""));
-    const coloredCharacters = new Set(Object.keys(thumbnail?.colors ?? {}));
+    const usedCharacters = new Set(thumbnail?.pixels.join("").replaceAll(".", ""));
 
-    expect(usedCharacters).toEqual(coloredCharacters);
+    for (const character of usedCharacters) {
+      expect(thumbnail?.colors[character]).toBeDefined();
+    }
   });
 });

@@ -30,7 +30,6 @@ from apps.predictions.errors import (
     InvalidAnswerError,
     InvalidPickAmountError,
     InvalidPredictionError,
-    PickLimitReachedError,
     PredictionAlreadyFinishedError,
     PredictionLockedError,
     PredictionNotFoundError,
@@ -178,16 +177,9 @@ def answer_totals(prediction_id: int) -> list[dict[str, int]]:
 
 
 def is_new_account(user: User, system_settings: SystemSettings) -> bool:
-    """Accounts younger than `new_account_days` get the lower pick limit (SECURITY.md section 6)."""
+    """Whether the account is within the configured new-account window."""
     new_account_age = timedelta(days=system_settings.new_account_days)
     return clock.now() - user.date_joined < new_account_age
-
-
-def max_coins_per_prediction(user: User, system_settings: SystemSettings) -> int:
-    """The most coins this user may have on one prediction, counting top-ups."""
-    if is_new_account(user, system_settings):
-        return system_settings.new_account_max_coins_per_pick
-    return system_settings.max_coins_per_pick
 
 
 # --- Creating ---------------------------------------------------------------
@@ -353,13 +345,11 @@ def make_pick(*, user: User, prediction_id: int, answer_id: int, amount: int) ->
 
     - One answer per user per prediction. Predicting again adds to the same answer.
     - Rejected once the server time reaches `locks_at`.
-    - The coins-per-pick limit counts the total on this prediction, top-ups included.
+    - The player can spend up to their available balance on each pick or top-up.
     """
     ensure_not_in_maintenance()
     if amount <= 0:
         raise InvalidPickAmountError()
-    system_settings = get_system_settings()
-    pick_limit = max_coins_per_prediction(user, system_settings)
 
     with transaction.atomic():
         # 1. The prediction first. Its status and lock time are checked while
@@ -392,14 +382,6 @@ def make_pick(*, user: User, prediction_id: int, answer_id: int, amount: int) ->
         if pick is not None and pick.answer_id != answer.pk:
             raise AlreadyPickedOtherAnswerError(details={"answer_id": pick.answer_id})
 
-        already_put_in = pick.amount if pick is not None else 0
-        if already_put_in + amount > pick_limit:
-            raise pick_limit_error(
-                pick_limit=pick_limit,
-                already_put_in=already_put_in,
-                is_new_account=is_new_account(user, system_settings),
-            )
-
         # 3. Last, the piggy bank. Raises NotEnoughCoinsError, which undoes everything.
         piggy_bank = piggybank_services.spend_coins_on_pick(
             user_id=user.pk, amount=amount, prediction_id=prediction.pk
@@ -424,25 +406,6 @@ def make_pick(*, user: User, prediction_id: int, answer_id: int, amount: int) ->
             {"prediction_id": prediction.pk, "answers": answer_totals(prediction.pk)},
         )
     return PickResult(prediction_id=prediction.pk, pick=pick, balance=piggy_bank.balance)
-
-
-def pick_limit_error(*, pick_limit: int, already_put_in: int, is_new_account: bool) -> PickLimitReachedError:
-    most_you_can_add = max(pick_limit - already_put_in, 0)
-    if is_new_account:
-        message = f"New accounts can put up to {pick_limit} coins on one prediction."
-    else:
-        message = f"You can put up to {pick_limit} coins on one prediction."
-    if already_put_in > 0:
-        message += f" You can add {most_you_can_add} more."
-    return PickLimitReachedError(
-        message,
-        details={
-            "limit": pick_limit,
-            "already_put_in": already_put_in,
-            "most_you_can_add": most_you_can_add,
-            "is_new_account": is_new_account,
-        },
-    )
 
 
 # --- Lock, resolve, cancel --------------------------------------------------
@@ -526,7 +489,9 @@ def resolve_locked_prediction(
         )
         for pick in picks
     ]
-    outcome = calculate_resolve_outcome(pick_amounts, correct_answer.pk)
+    outcome = calculate_resolve_outcome(
+        pick_amounts, correct_answer.pk, refund_without_winners=prediction.kind == Prediction.Kind.MINIGAME
+    )
     ledger_reason = CoinLedger.Reason.REFUND if outcome.is_refund else CoinLedger.Reason.REWARD
 
     coin_returns = []
@@ -547,7 +512,10 @@ def resolve_locked_prediction(
     prediction.correct_answer = correct_answer
     prediction.resolved_by = resolved_by
     prediction.resolved_at = current_time
-    prediction.save(update_fields=["status", "correct_answer", "resolved_by", "resolved_at", "locks_at"])
+    prediction.was_refunded = outcome.is_refund
+    prediction.save(
+        update_fields=["status", "correct_answer", "resolved_by", "resolved_at", "locks_at", "was_refunded"]
+    )
     broadcast.send_room_event_after_commit(
         room.pk,
         "prediction_resolved",

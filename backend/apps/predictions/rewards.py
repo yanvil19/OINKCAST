@@ -8,7 +8,7 @@ Pure functions with no database access, so they are easy to test.
 
 Integer math only, multiplying before dividing. Coins left over from rounding
 down go out one coin each by the largest remainder method, so the rewards always
-add up to the whole coin pool: no coins are created or lost.
+add up to the whole coin pool when there is a winning pick.
 """
 
 from dataclasses import dataclass
@@ -36,7 +36,7 @@ class ResolveOutcome:
     is_refund: bool
 
 
-def is_refund_outcome(coins_by_answer_id: dict[int, int], correct_answer_id: int) -> bool:
+def is_legacy_refund_outcome(coins_by_answer_id: dict[int, int], correct_answer_id: int) -> bool:
     """
     Everyone is refunded when nobody picked the correct answer, or when only one
     answer has picks (there's no other pool to share). BACKEND.md section 3.
@@ -53,19 +53,25 @@ def refund_everyone(picks: list[PickAmount]) -> ResolveOutcome:
     return ResolveOutcome(coins_by_pick_id=coins_by_pick_id, is_refund=True)
 
 
-def calculate_resolve_outcome(picks: list[PickAmount], correct_answer_id: int) -> ResolveOutcome:
+def calculate_resolve_outcome(
+    picks: list[PickAmount], correct_answer_id: int, *, refund_without_winners: bool = False
+) -> ResolveOutcome:
     """Work out every pick's reward when `correct_answer_id` is the result."""
     coins_by_answer_id: dict[int, int] = {}
     for pick in picks:
         coins_by_answer_id[pick.answer_id] = coins_by_answer_id.get(pick.answer_id, 0) + pick.amount
 
-    if is_refund_outcome(coins_by_answer_id, correct_answer_id):
+    correct_pool_total = coins_by_answer_id.get(correct_answer_id, 0)
+    if correct_pool_total == 0:
+        if refund_without_winners:
+            return refund_everyone(picks)
+        return ResolveOutcome(coins_by_pick_id={pick.pick_id: 0 for pick in picks}, is_refund=False)
+
+    other_pool_total = sum(coins_by_answer_id.values()) - correct_pool_total
+    if other_pool_total == 0:
         return refund_everyone(picks)
 
     correct_picks = [pick for pick in picks if pick.answer_id == correct_answer_id]
-    correct_pool_total = coins_by_answer_id[correct_answer_id]
-    total_coin_pool = sum(coins_by_answer_id.values())
-    other_pool_total = total_coin_pool - correct_pool_total
 
     # Each correct pick's share of the other answers' coins, rounded down.
     share_by_pick_id: dict[int, int] = {}

@@ -12,7 +12,8 @@ from apps.common import clock
 from apps.cosmetics.schemas import build_own_design_view
 from apps.frames import services as frame_services
 from apps.piggybank import services as piggybank_services
-from apps.predictions.services import is_new_account, max_coins_per_prediction
+from apps.predictions.schemas import MAX_SAFE_COIN_AMOUNT
+from apps.predictions.services import is_new_account
 from apps.sitesettings.services import get_system_settings
 
 
@@ -47,7 +48,8 @@ def describe_me(request: HttpRequest) -> dict[str, Any]:
         "login_providers": login_providers(user),
         "username_change_available_at": account_services.username_change_available_at(user),
         "ai_helper_uses_left": ai_services.prediction_helper_uses_left(user),
-        "max_coins_per_pick": max_coins_per_prediction(user, system_settings),
+        # Compatibility with clients that still expect a per-prediction limit.
+        "max_coins_per_pick": MAX_SAFE_COIN_AMOUNT,
         "is_new_account": is_new_account(user, system_settings),
         "joined_at": user.date_joined,
         "server_time": clock.now(),

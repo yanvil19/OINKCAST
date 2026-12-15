@@ -11,7 +11,6 @@ import { useAskToPlayAfterLock } from "../minigames/useAskToPlayAfterLock";
 import { OngoingDots } from "./OngoingDots";
 import { PickForm } from "./PickForm";
 import { PickTimeBar } from "./PickTimeBar";
-import { mostCoinsToAdd } from "./pickLimits";
 import { PredictionAnswers, type AnswerChoosing } from "./PredictionAnswers";
 import { PredictionOutcome } from "./PredictionOutcome";
 import { isPredictionLocked } from "./predictionLock";
@@ -50,7 +49,7 @@ export function PredictionCard({ prediction, coin, serverNow, canPick, canManage
   // Answers are only choices while coins can still go in (not with an empty piggy bank).
   let canChooseAnswer = false;
   if (isPickOpen && me.data) {
-    canChooseAnswer = mostCoinsToAdd(me.data, prediction) > 0;
+    canChooseAnswer = me.data.balance > 0;
   }
   let choosing: AnswerChoosing | null = null;
   if (canChooseAnswer) {

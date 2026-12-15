@@ -242,9 +242,9 @@ SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.OinkcastSocialAccountAdapter"
 # Players log in with their email, never with their username.
 ACCOUNT_LOGIN_METHODS = {"email"}
 # Email sign-ups pick their username on the sign-up form (checked by the adapter's clean_username),
-# and may share a country for the landing page's world map (SignupCountryForm).
+# and may share a country for the landing page's world map.
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*"]
-ACCOUNT_SIGNUP_FORM_CLASS = "apps.accounts.forms.SignupCountryForm"
+ACCOUNT_SIGNUP_FORM_CLASS = "apps.accounts.forms.RegistrationForm"
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_CHANGE_EMAIL = True

@@ -118,6 +118,25 @@ describe("Live room updates", () => {
     expect(within(card).getByText(/Coin pool/)).toHaveTextContent("80");
   });
 
+  it("keeps the countdown running when a vote updates the cached totals", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    fakeApi(roomAnswers());
+    const { card, socket } = await openRoomWithLiveUpdates();
+
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(within(card).getByText("Starts in 59m 30s")).toBeInTheDocument();
+
+    socket.receive({
+      type: "pick_made",
+      prediction_id: 11,
+      answers: [{ id: 22, total_coins: 50, picker_count: 3 }],
+      server_time: "2026-11-20T12:00:30Z",
+    });
+
+    expect(await within(card).findByText("50 coins")).toBeInTheDocument();
+    expect(within(card).getByText("Starts in 59m 30s")).toBeInTheDocument();
+  });
+
   it("shows that a prediction is waiting for a result when a mod starts it early", async () => {
     fakeApi(roomAnswers());
     const { card, socket } = await openRoomWithLiveUpdates();

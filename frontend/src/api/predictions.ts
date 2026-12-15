@@ -57,7 +57,7 @@ export type Prediction = {
   resolved_at: string | null;
   cancelled_at: string | null;
   cancel_reason: CancelReason | null;
-  /** Everyone got their coins back: cancelled, nobody picked the correct answer, or only one answer had picks. */
+  /** Everyone got their coins back. */
   was_refunded: boolean;
   /** When an open prediction is refunded automatically if nobody gives the result. */
   overdue_refund_at: string | null;
@@ -68,12 +68,14 @@ export type Prediction = {
 };
 
 /** A room's active (open and locked) or past (resolved and cancelled) predictions, newest first. */
-export function fetchRoomPredictions(
+export type PredictionPage = Page<Prediction> & { receivedAt: number };
+
+export async function fetchRoomPredictions(
   roomId: number,
   state: PredictionListState,
   search: string,
   page: number,
-): Promise<Page<Prediction>> {
+): Promise<PredictionPage> {
   const filters: Record<string, string> = { state };
   if (search !== "") {
     filters.search = search;
@@ -81,7 +83,8 @@ export function fetchRoomPredictions(
   // Past predictions are a list of tall cards. Active ones are a deck that shows one at a time.
   const pageSize = state === "past" ? SHORT_PAGE_SIZE : LONG_PAGE_SIZE;
   const query = pageQuery(page, pageSize, filters);
-  return apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${query}`);
+  const result = await apiRequest<Page<Prediction>>(`/api/rooms/${roomId}/predictions?${query}`);
+  return { ...result, receivedAt: Date.now() };
 }
 
 /** One prediction with my pick, for anyone who can see its room. */
@@ -97,7 +100,7 @@ export type PickResult = {
 
 /**
  * Pick an answer with some coins, or add coins to my pick (always the same answer). Throws
- * `prediction_locked`, `already_picked_other_answer`, `pick_limit_reached` or `not_enough_coins`.
+ * `prediction_locked`, `already_picked_other_answer`, or `not_enough_coins`.
  */
 export function makePick(predictionId: number, answerId: number, amount: number): Promise<PickResult> {
   return apiRequest<PickResult>(`/api/predictions/${predictionId}/picks`, {

@@ -9,9 +9,7 @@ import { apiRequest } from "./client";
 export type NumberSettingName =
   | "daily_gift_coins"
   | "welcome_coins"
-  | "max_coins_per_pick"
   | "new_account_days"
-  | "new_account_max_coins_per_pick"
   | "max_owned_rooms"
   | "free_room_member_limit"
   | "prediction_timer_min_seconds"

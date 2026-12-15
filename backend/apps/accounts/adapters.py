@@ -2,10 +2,7 @@
 django-allauth adapters: the hooks where Oinkcast changes allauth's default behavior.
 
 - Sign-up can be closed by an admin (`registration_open`).
-- Email sign-ups pick their username on the sign-up form, with the same rules as the
-  welcome step. Google and Discord accounts get a random placeholder like `piggy_k3m9qa`
-  (never one made from the email address or the provider's name) and pick their
-  username in the welcome step.
+- Email sign-ups choose a username and confirm the age and Terms requirements.
 - Every email goes through the daily limit guard and the email log.
 - A Google or Discord login whose email already has an account is only connected
   when the provider verified the email AND the existing account's email is
@@ -20,6 +17,7 @@ from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.models import SocialLogin
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.forms import BaseForm
@@ -29,6 +27,7 @@ from apps.accounts.emails import email_links, email_type_for_template, send_emai
 from apps.accounts.errors import InvalidUsernameError, ReservedUsernameError, UsernameTakenError
 from apps.accounts.models import User
 from apps.accounts.services import ensure_username_allowed, generate_placeholder_username, is_username_taken
+from apps.common import clock
 from apps.sitesettings.services import get_system_settings
 
 EMAIL_IN_USE_ERROR_CODE = "email_in_use"
@@ -40,15 +39,21 @@ class OinkcastAccountAdapter(DefaultAccountAdapter):
         return get_system_settings().registration_open
 
     def populate_username(self, request: HttpRequest, user: User) -> None:
-        """Start with a random placeholder. Google and Discord accounts keep it until the welcome step."""
+        """Generate a placeholder for accounts that do not have a username yet."""
         user.username = generate_placeholder_username()
 
     def save_user(self, request: HttpRequest, user: User, form: BaseForm, commit: bool = True) -> User:
-        """An email sign-up keeps the username the player chose on the sign-up form."""
+        """Save the registration details together with the new account."""
         user = super().save_user(request, user, form, commit=False)
         chosen_username = form.cleaned_data.get("username")
         if chosen_username:
             user.username = chosen_username
+        user.country = form.cleaned_data["country"]
+        current_time = clock.now()
+        user.age_confirmed_at = current_time
+        user.terms_accepted_at = current_time
+        user.terms_version = settings.TERMS_VERSION
+        user.signup_review_pending = True
         if commit:
             save_new_account(user)
         return user

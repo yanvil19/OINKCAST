@@ -12,10 +12,7 @@ import { WelcomeCoins } from "./WelcomeCoins";
 import { WelcomeForm } from "./WelcomeForm";
 
 /**
- * The welcome step at /welcome (FRONTEND.md section 5): every new account confirms their age and
- * accepts the Terms before playing, and Google and Discord accounts also pick a username (email
- * sign-ups picked theirs on the sign-up form, and only pick again if Piggy refuses it). Players
- * come back here when the Terms change, to accept the new ones.
+ * Complete the profile, grant welcome coins, and collect any outstanding confirmations.
  */
 export function WelcomePage() {
   const me = useMe();
@@ -51,11 +48,19 @@ export function WelcomePage() {
   }
 
   const onboarding = me.data.onboarding;
-  const isFirstTime = onboarding.needs_age_confirmation;
+  const isFirstTime =
+    onboarding.needs_age_confirmation || onboarding.needs_username || !onboarding.needs_terms;
 
   return (
     <section className="mx-auto max-w-md space-y-8">
-      {isFirstTime ? <FirstTimeHeading isPickingUsername={onboarding.needs_username} /> : <NewTermsHeading />}
+      {isFirstTime ? (
+        <FirstTimeHeading
+          isPickingUsername={onboarding.needs_username}
+          needsAgeConfirmation={onboarding.needs_age_confirmation}
+        />
+      ) : (
+        <NewTermsHeading />
+      )}
 
       <Card>
         <WelcomeForm onboarding={onboarding} currentCountry={me.data.country} onFinished={handleFinished} />
@@ -83,8 +88,14 @@ function LogOutLine() {
   );
 }
 
-function FirstTimeHeading({ isPickingUsername }: { isPickingUsername: boolean }) {
-  let instructions = "Confirm your age and accept the Terms, and you're in.";
+function FirstTimeHeading({
+  isPickingUsername,
+  needsAgeConfirmation,
+}: {
+  isPickingUsername: boolean;
+  needsAgeConfirmation: boolean;
+}) {
+  let instructions = needsAgeConfirmation ? "Confirm your age and accept the Terms, and you're in." : null;
   if (isPickingUsername) {
     instructions = "Pick a username and you're in.";
   }
@@ -93,7 +104,7 @@ function FirstTimeHeading({ isPickingUsername }: { isPickingUsername: boolean })
     <div className="space-y-4">
       <p className="mono-label text-ink-faint">One last step</p>
       <h1>Welcome to Oinkcast!</h1>
-      <p className="text-ink-soft">{instructions}</p>
+      {instructions !== null && <p className="text-ink-soft">{instructions}</p>}
     </div>
   );
 }

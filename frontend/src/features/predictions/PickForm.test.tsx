@@ -45,17 +45,17 @@ describe("PickForm", () => {
     const pickedPrediction = samplePrediction({
       answers: [
         { id: 21, text: "Yes", order: 0, total_coins: 30, picker_count: 2 },
-        { id: 22, text: "No", order: 1, total_coins: 25, picker_count: 2 },
+        { id: 22, text: "No", order: 1, total_coins: 125, picker_count: 2 },
       ],
-      total_coin_pool: 55,
-      my_pick: { answer_id: 22, amount: 15, reward: null },
+      total_coin_pool: 155,
+      my_pick: { answer_id: 22, amount: 115, reward: null },
     });
     const sentRequests = fakeApi(
       pickAnswers({
         extraAnswers: {
           "POST /api/predictions/11/picks": {
             status: 200,
-            body: { prediction: pickedPrediction, balance: 135 },
+            body: { prediction: pickedPrediction, balance: 35 },
           },
         },
       }),
@@ -65,25 +65,25 @@ describe("PickForm", () => {
 
     await user.click(within(card).getByLabelText("No"));
     await user.click(within(card).getByRole("radio", { name: "Custom" }));
-    await user.type(within(card).getByLabelText("Coins"), "15");
+    await user.type(within(card).getByLabelText("Coins"), "115");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     expect(await within(card).findByText("Your pick")).toBeInTheDocument();
-    expect(within(card).getByText(/You picked/)).toHaveTextContent("You picked No with 15 coins.");
-    expect(screen.getByText("135")).toBeInTheDocument();
+    expect(within(card).getByText(/You picked/)).toHaveTextContent("You picked No with 115 coins.");
+    expect(screen.getByRole("link", { name: "35 coins in your piggy bank" })).toBeInTheDocument();
     const pick = sentRequests.find((request) => request.path === "/api/predictions/11/picks");
-    expect(pick?.body).toEqual({ answer_id: 22, amount: 15 });
+    expect(pick?.body).toEqual({ answer_id: 22, amount: 115 });
   });
 
-  it("only offers what's left under the per-prediction limit, and adds to my answer", async () => {
+  it("can add the entire remaining balance to an existing pick", async () => {
     const sentRequests = fakeApi(
       pickAnswers({
         prediction: samplePrediction({ my_pick: { answer_id: 21, amount: 20, reward: null } }),
         extraAnswers: {
           "POST /api/predictions/11/picks": {
             status: 200,
-            body: { prediction: samplePrediction(), balance: 120 },
+            body: { prediction: samplePrediction(), balance: 0 },
           },
         },
       }),
@@ -91,14 +91,13 @@ describe("PickForm", () => {
     const { user } = renderApp("/rooms/7");
     const card = await findPredictionCard();
 
-    // 50 per prediction, 20 already in: 30 more.
-    expect(within(card).getByText(/Up to 30 coins/)).toBeInTheDocument();
+    expect(within(card).getByText(/Up to 150 coins/)).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Use the most" }));
-    expect(within(card).getByLabelText("Coins")).toHaveValue(30);
+    expect(within(card).getByLabelText("Coins")).toHaveValue("150");
     await user.click(within(card).getByRole("button", { name: "Add coins" }));
 
     const pick = sentRequests.find((request) => request.path === "/api/predictions/11/picks");
-    expect(pick?.body).toEqual({ answer_id: 21, amount: 30 });
+    expect(pick?.body).toEqual({ answer_id: 21, amount: 150 });
   });
 
   it("chooses an answer by tapping it on the card", async () => {
@@ -128,7 +127,7 @@ describe("PickForm", () => {
     expect(sentRequests.some((request) => request.path === "/api/predictions/11/picks")).toBe(false);
   });
 
-  it("picks a quick amount, offering only amounts within my limit", async () => {
+  it("picks a quick amount and disables presets above the balance", async () => {
     const sentRequests = fakeApi(
       pickAnswers({
         me: sampleMe({ balance: 300, max_coins_per_pick: 1_000 }),
@@ -143,8 +142,7 @@ describe("PickForm", () => {
     const { user } = renderApp("/rooms/7");
     const card = await findPredictionCard();
 
-    // 5,000 is over the per-prediction limit; 1,000 is more than my 300 coins.
-    expect(within(card).queryByRole("radio", { name: "5,000 coins" })).not.toBeInTheDocument();
+    expect(within(card).getByRole("radio", { name: "5,000 coins" })).toBeDisabled();
     expect(within(card).getByRole("radio", { name: "1,000 coins" })).toBeDisabled();
     await user.click(within(card).getByText("Yes"));
     await user.click(within(card).getByRole("radio", { name: "250 coins" }));
@@ -200,7 +198,11 @@ describe("PickForm", () => {
         extraAnswers: {
           "POST /api/predictions/11/picks": {
             status: 409,
-            body: { code: "prediction_locked", message: "Too late! This prediction has already started.", details: {} },
+            body: {
+              code: "prediction_locked",
+              message: "Too late! This prediction has already started.",
+              details: {},
+            },
           },
         },
       }),
@@ -213,7 +215,9 @@ describe("PickForm", () => {
     await user.type(within(card).getByLabelText("Coins"), "10");
     await user.click(within(card).getByRole("button", { name: "Pick" }));
 
-    expect(await within(card).findByText("Too late! This prediction has already started.")).toBeInTheDocument();
+    expect(
+      await within(card).findByText("Too late! This prediction has already started."),
+    ).toBeInTheDocument();
   });
 
   it("isn't offered to visitors of a public room who haven't joined", async () => {

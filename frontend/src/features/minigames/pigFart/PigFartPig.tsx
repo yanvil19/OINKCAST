@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { PixelArt } from "../../../components/PixelArt";
-import { FoodSprite } from "./pigFartFood";
+import { FoodSprite } from "./FoodSprite";
 import { drawSittingPig, SITTING_PIG_COLORS } from "./sittingPig";
 
 const CALM_PIG = drawSittingPig(false);

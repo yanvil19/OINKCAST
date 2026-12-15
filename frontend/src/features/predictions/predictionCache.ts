@@ -1,11 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import type { Page } from "../../api/pagination";
-import type { Prediction } from "../../api/predictions";
+import type { Prediction, PredictionPage } from "../../api/predictions";
 import { roomPredictionsQueryKey } from "./predictionQueries";
 
 /** What's saved for a list of predictions: the page showing, or the deck's pages. */
-type SavedList = Page<Prediction> | Page<Prediction>[];
+type SavedList = PredictionPage | PredictionPage[];
 
 /**
  * Change one prediction wherever the room's lists (active and past) show it, without loading
@@ -17,7 +16,7 @@ export function updatePredictionInLists(
   predictionId: number,
   makeUpdated: (prediction: Prediction) => Prediction,
 ): void {
-  function updatePage(page: Page<Prediction>): Page<Prediction> {
+  function updatePage(page: PredictionPage): PredictionPage {
     const items = page.items.map((prediction) => {
       if (prediction.id === predictionId) {
         return makeUpdated(prediction);
@@ -66,7 +65,7 @@ export function findPredictionInLists(
   return undefined;
 }
 
-function pagesOf(savedList: SavedList | undefined): Page<Prediction>[] {
+function pagesOf(savedList: SavedList | undefined): PredictionPage[] {
   if (savedList === undefined) {
     return [];
   }

@@ -1,6 +1,4 @@
-﻿import { PixelArt } from "../../../components/PixelArt";
-
-const FOODS = [
+﻿const FOODS = [
   {
     name: "Apple",
     pixels: [
@@ -45,7 +43,7 @@ const FOODS = [
   },
 ] as const;
 
-const FOOD_COLORS = {
+export const FOOD_COLORS = {
   o: "fill-coin-ink",
   l: "fill-mint",
   r: "fill-rose",
@@ -55,8 +53,4 @@ const FOOD_COLORS = {
 
 export function pigFartFood(feedCount: number) {
   return FOODS[feedCount % FOODS.length] ?? FOODS[0];
-}
-
-export function FoodSprite({ feedCount, scale = 5 }: { feedCount: number; scale?: number }) {
-  return <PixelArt pixels={pigFartFood(feedCount).pixels} colors={FOOD_COLORS} scale={scale} />;
 }

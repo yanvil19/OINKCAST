@@ -3,7 +3,7 @@
  * card is on and the pages right before and after it, however many predictions the room has.
  */
 import { countPages, type Page } from "../../api/pagination";
-import { fetchRoomPredictions, type Prediction } from "../../api/predictions";
+import { fetchRoomPredictions, type Prediction, type PredictionPage } from "../../api/predictions";
 
 /** The active predictions loaded so far, by their place in the whole deck (0 is the newest). */
 export type DeckPredictions = ReadonlyMap<number, Prediction>;
@@ -36,7 +36,7 @@ export async function fetchDeckPages(
   roomId: number,
   search: string,
   topPage: number,
-): Promise<Page<Prediction>[]> {
+): Promise<PredictionPage[]> {
   const pageOfTopCard = await fetchRoomPredictions(roomId, "active", search, topPage);
   const neighbors = pagesNextTo(pageOfTopCard.page, countPages(pageOfTopCard));
   const neighborPages = await Promise.all(

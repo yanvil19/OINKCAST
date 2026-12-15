@@ -8,12 +8,12 @@ const ONE_SECOND_MILLISECONDS = 1000;
  *
  * The browser's clock is corrected by how far it was from the server when the answer arrived:
  * `serverTime` is the answer's `server_time`, and `receivedAtMilliseconds` is when the browser got
- * it (TanStack Query's `dataUpdatedAt`).
+ * it.
  */
 export function useServerNow(serverTime: string, receivedAtMilliseconds: number): number {
   const browserNow = useTickingBrowserNow();
   const clockDifferenceMilliseconds = Date.parse(serverTime) - receivedAtMilliseconds;
-  return browserNow + clockDifferenceMilliseconds;
+  return Math.max(browserNow, receivedAtMilliseconds) + clockDifferenceMilliseconds;
 }
 
 function useTickingBrowserNow(): number {

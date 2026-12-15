@@ -15,11 +15,10 @@ from apps.predictions.models import (
     Pick,
     Prediction,
 )
-from apps.predictions.rewards import is_refund_outcome
+from apps.predictions.rewards import is_legacy_refund_outcome
 
-# The biggest number of coins one request may name. The real limit comes from
-# system settings and the user's balance; this only stops silly numbers.
-LARGEST_PICK_AMOUNT = 1_000_000
+# Largest integer that all JavaScript clients can send exactly in JSON.
+MAX_SAFE_COIN_AMOUNT = 2**53 - 1
 LONGEST_TIMER_SECONDS = 2_592_000
 
 
@@ -32,7 +31,7 @@ class CreatePredictionRequest(Schema):
 
 class MakePickRequest(Schema):
     answer_id: int
-    amount: int = Field(..., ge=1, le=LARGEST_PICK_AMOUNT)
+    amount: int = Field(..., strict=True, ge=1, le=MAX_SAFE_COIN_AMOUNT)
 
 
 class ResolvePredictionRequest(Schema):
@@ -73,8 +72,7 @@ class PredictionView(Schema):
     resolved_at: datetime | None
     cancelled_at: datetime | None
     cancel_reason: str | None
-    # Everyone got their coins back (cancelled, nobody picked the correct answer,
-    # or only one answer had picks).
+    # Everyone got their coins back.
     was_refunded: bool
     # When an open prediction is refunded automatically if nobody resolves it.
     overdue_refund_at: datetime | None
@@ -106,7 +104,9 @@ def build_prediction_view(
     if prediction.status == Prediction.Status.CANCELLED:
         was_refunded = True
     elif prediction.status == Prediction.Status.RESOLVED:
-        was_refunded = is_refund_outcome(coins_by_answer_id, prediction.correct_answer_id)
+        was_refunded = prediction.was_refunded
+        if was_refunded is None:
+            was_refunded = is_legacy_refund_outcome(coins_by_answer_id, prediction.correct_answer_id)
 
     overdue_refund_at = None
     if is_open:

@@ -136,8 +136,10 @@ function ActivePredictions({ room, search, deckStartKey, canManage }: ActiveProp
   const [topPage, setTopPage] = usePageNumber(deckStartKey);
   const deck = useDeckPages(room.id, search, topPage);
   const pageOfTopCard = deck.data?.[0];
-  // Before the first answer, the room's own server time keeps the clock correct.
-  const serverNow = useServerNow(pageOfTopCard?.server_time ?? room.server_time, deck.dataUpdatedAt);
+  const serverNow = useServerNow(
+    pageOfTopCard?.server_time ?? room.server_time,
+    pageOfTopCard?.receivedAt ?? 0,
+  );
   const predictions = useMemo(() => placeInDeck(deck.data ?? []), [deck.data]);
   const pageSize = pageOfTopCard?.page_size ?? LONG_PAGE_SIZE;
   const loadPagesAround = useCallback(
@@ -171,7 +173,7 @@ function PastPredictions({ room, search, canManage }: ListProps) {
   const predictions = useRoomPredictions(room.id, "past", search, page);
   const serverNow = useServerNow(
     predictions.data?.server_time ?? room.server_time,
-    predictions.dataUpdatedAt,
+    predictions.data?.receivedAt ?? 0,
   );
 
   if (predictions.isPending) {
